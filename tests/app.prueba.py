@@ -4,38 +4,63 @@ try:
     from playwright.sync_api import sync_playwright
 except ImportError:
     print('omitida: falta playwright'); sys.exit(0)
-URL = 'file://' + os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'index.html'))
+AQUI = os.path.dirname(os.path.abspath(__file__)); URL = 'file://' + os.path.join(AQUI, '..', 'index.html'); DAT = os.path.join(AQUI, '..', 'datos'); TMP = tempfile.mkdtemp()
 def ok(c, t):
     if not c: print('FALLA:', t); sys.exit(1)
     print('  ✔', t)
 with sync_playwright() as p:
     b = p.chromium.launch(); c = b.new_context(viewport={'width': 1300, 'height': 900}, accept_downloads=True); g = c.new_page(); err = []
     g.on('pageerror', lambda e: err.append(str(e)))
-    g.goto(URL); g.wait_for_selector('.cuad')
-    ok('Todo correcto' in g.inner_text('#estado'), 'abre con el recomendado y sin puntos pendientes')
-    ok(g.locator('.cuad tr.t td[data-i]').count() == 365, 'dibuja los 365 días')
-    g.select_option('#cal', 'cpbv-2027-aprobado'); ok('2 normas incumplidas' in g.inner_text('#estado'), 'el aprobado sale con 2 normas incumplidas')
-    g.click('text=Revisión'); g.locator('summary', has_text='Mínimo 12 h').click(); ok('48 h seguidas' in g.inner_text('#v-revision'), 'la revisión explica las 48 h seguidas')
-    g.locator('#v-revision .ir:visible').first.click(); g.wait_for_selector('#ficha:not([hidden])'); ok('c23' in g.inner_text('#ficha'), 'del aviso se salta al día')
-    g.select_option('#cal', 'cpbv-2027-recomendado'); g.locator('.cuad tr.t td[data-i="20"]').click(); antes = g.input_value('#e-t'); otro = 'A' if antes != 'A' else 'B'; g.select_option('#e-t', otro); g.wait_for_timeout(200)
-    ok('Copia de' in g.locator('#cal option:checked').inner_text(), 'editar crea una copia'); ok('Todo correcto' not in g.inner_text('#estado'), 'la revisión reacciona al cambio')
-    g.click('#cierra'); g.click('#deshacer'); ok('Todo correcto' in g.inner_text('#estado'), 'deshacer recupera el estado'); g.reload(); g.wait_for_selector('.cuad'); ok(g.locator('#cal option', has_text='Copia de').count() == 1, 'la copia sigue tras recargar')
+    ve = lambda v: (g.click(f'.nav [data-v={v}]'), g.wait_for_timeout(120)); abre = lambda i: (ve('inicio'), g.click(f'[data-abre="{i}"]'), g.wait_for_timeout(150)); nombre = lambda: g.inner_text('#a-nombre'); estado = lambda: g.inner_text('#estado')
+    mios = lambda: json.loads(g.evaluate("localStorage.getItem('cpbv-calendarios-v1')||'[]'"))
+    g.goto(URL); g.wait_for_selector('.cal')
+    # V5: siempre se sabe qué se mira
+    ok('Qué calendario quieres mirar' in g.inner_text('#v-inicio') and g.locator('.cal').count() == 6, 'V5: al entrar pregunta qué calendario mirar'); ok('Propuesta corregida' in g.locator('[data-abre="cpbv-2027-recomendado"]').inner_text() and 'No es oficial' in g.locator('[data-abre="cpbv-2027-recomendado"]').inner_text(), 'V5: el recomendado se presenta como propuesta, no como oficial')
+    abre('cpbv-2027-recomendado'); ok(nombre() == 'Recomendado 2027' and 'Cumple todo' in estado(), 'el recomendado no tiene puntos pendientes')
+    abre('cpbv-2027-aprobado'); ok('2 normas incumplidas' in estado() and 'Aprobado' in g.inner_text('#a-tipo'), 'el aprobado sale con 2 normas incumplidas')
+    g.locator('summary', has_text='Mínimo 12 h').click(); ok('48 h seguidas' in g.inner_text('#v-revision') and 'al menos 12 horas' in g.inner_text('#v-revision'), 'la revisión explica qué pide la regla y las 48 h seguidas')
+    g.locator('#v-revision .ir:visible').first.click(); g.wait_for_selector('#ficha:not([hidden])'); ok('c23' in g.inner_text('#ficha'), 'del aviso se salta al día'); g.click('#cierra')
+    # V6: cuadro explicativo
+    ve('comparar'); g.locator('[data-globo="cpbv-2027-aprobado|descanso12"]').hover(); g.wait_for_selector('#globo:not([hidden])'); t = g.inner_text('#globo'); ok('12 horas' in t and 'Fuente' in t and '48 h seguidas' in t, 'V6: al pasar por un número sale qué pide la regla y qué casos hay')
+    g.mouse.move(5, 500); g.wait_for_timeout(300); ok(g.locator('#globo').is_hidden(), 'V6: el cuadro se va al salir'); g.locator('[data-globo="cpbv-2027-aprobado|descanso12"]').click(); g.click('[data-ver]'); g.wait_for_selector('#v-revision:visible'); ok(g.locator('#v-revision').is_visible() and nombre() == 'Aprobado 2027', 'V6: desde el cuadro se abre la revisión de ese calendario')
+    # V7: compensación
+    abre('cpbv-2027-recomendado'); ve('contadores'); t = g.inner_text('#v-contadores'); ok('Compensación con 2026' in t and 'Suma' in t, 'V7: los contadores enseñan la compensación'); ok('Compensación con 2026' in g.evaluate("document.getElementById('imp-nota').textContent"), 'V7: también sale en el impreso')
+    # edición
+    ve('calendario'); ok(g.locator('.cuad tr.t td[data-i]').count() == 365, 'dibuja los 365 días'); g.locator('.cuad tr.t td[data-i="20"]').click(); antes = g.input_value('#e-t'); g.select_option('#e-t', 'A' if antes != 'A' else 'B'); g.wait_for_timeout(200)
+    ok('Copia de' in nombre() and g.inner_text('#a-tipo').startswith('Tu copia'), 'editar crea una copia'); ok('Cumple todo' not in estado(), 'la revisión reacciona al cambio')
+    g.click('#cierra'); g.click('#deshacer'); ok('Cumple todo' in estado(), 'deshacer recupera el estado'); g.reload(); g.wait_for_selector('.cuad'); ok('Copia de' in nombre(), 'la copia sigue abierta tras recargar')
+    abre('cpbv-2027-recomendado'); ve('calendario'); g.click('#menu summary')
     with g.expect_download() as d: g.click('#x-excel')
-    f = os.path.join(tempfile.mkdtemp(), 'x.xlsx'); d.value.save_as(f); ok(open(f, 'rb').read(2) == b'PK' and os.path.getsize(f) > 20000, 'exporta Excel')
+    xl = os.path.join(TMP, 'x.xlsx'); d.value.save_as(xl); ok(open(xl, 'rb').read(2) == b'PK' and os.path.getsize(xl) > 20000, 'exporta Excel')
     g.select_option('#ver', 'e31'); ok(g.locator('.cuad .yo').count() == 64, 'el subíndice e31 ve sus 64 guardias')
     with g.expect_download() as d: g.click('#x-ics')
-    t = open(d.value.path(), encoding='utf8').read(); ok(t.count('SUMMARY:Guardia') == 60 and t.count('SUMMARY:Refuerzo') == 4 and t.count('Vacaciones') == 3, 'calendario personal con 60 guardias, 4 refuerzos y 3 vacaciones')
-    m = os.path.join(tempfile.mkdtemp(), 'malo.json'); open(m, 'w').write('{"id":"<img src=x onerror=alert(1)>","anyo":2027}'); g.set_input_files('#abrir', m); g.wait_for_timeout(150); ok('no es un calendario' in g.inner_text('#tip'), 'rechaza un fichero que no es un calendario')
-    trampa = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'datos', 'cpbv-2027-aprobado.json'))); trampa.update(nombre='<img src=x onerror=window.mal=1>', reglas={'descansoSemanalH': 0, 'descansoMinH': 0}, fallas={'turnos': '<b>x'})
-    m = os.path.join(tempfile.mkdtemp(), 'trampa.json'); json.dump(trampa, open(m, 'w')); g.set_input_files('#abrir', m); g.wait_for_timeout(250); ok('2 normas incumplidas' in g.inner_text('#estado') and not g.evaluate('window.mal'), 'un fichero importado no puede relajar normas ni meter código')
-    g.reload(); g.wait_for_selector('.cuad')
-    g.click('.nav >> text=Generar'); g.select_option('#g-intentos', 'rapido'); g.click('#g-ir'); g.wait_for_function("document.querySelectorAll('.cand').length===2", timeout=240000); ok('normas incumplidas' not in g.locator('.cand').first.inner_text(), 'genera dos calendarios sin incumplir normas'); print('   ', g.locator('.cand').first.inner_text().replace('\n', ' | '))
-    g.locator('.cand button').first.click(); g.wait_for_selector('.cuad:visible'); ok('Generado 2027' in g.locator('#cal option:checked').inner_text(), 'abre el generado')
-    g.click('.nav >> text=Generar'); g.fill('#g-anyo', '2028'); g.press('#g-anyo', 'Tab'); g.wait_for_timeout(200); ok(g.input_value('#g-anyo') == '2028' and g.locator('#v-generar .f:not(.n)').count() == 18, 'prepara 2028 con las vacaciones rotadas')
-    g.locator('summary', has_text='Jornada').click(); g.fill('#g-jornada', '1523.7'); g.press('#g-jornada', 'Tab'); g.click('#g-ir'); g.wait_for_selector('#g-error .nota', timeout=20000); ok('59 guardias' in g.inner_text('#g-error'), 'con 35 h explica por qué no cabe')
+    t = open(d.value.path(), encoding='utf8').read(); ok(t.count('SUMMARY:Guardia') == 60 and t.count('SUMMARY:Refuerzo') == 4 and t.count('Vacaciones') == 3, 'calendario personal con 60 guardias, 4 refuerzos y 3 vacaciones'); g.select_option('#ver', '')
+    # V4: ficheros de fuera
+    m = os.path.join(TMP, 'malo.json'); open(m, 'w').write('{"id":"<img src=x onerror=alert(1)>","anyo":2027}'); ve('inicio'); g.set_input_files('#fich', m); g.wait_for_selector('.nota.error'); ok('no es un calendario' in g.inner_text('#lectura'), 'rechaza un fichero que no es un calendario')
+    trampa = json.load(open(os.path.join(DAT, 'cpbv-2027-aprobado.json'))); trampa.update(nombre='<img src=x onerror=window.mal=1>', reglas={'descansoSemanalH': 0, 'descansoMinH': 0}, fallas={'turnos': '<b>x'})
+    m = os.path.join(TMP, 'trampa.json'); json.dump(trampa, open(m, 'w')); g.set_input_files('#fich', m); g.wait_for_selector('#v-revision:visible'); ok('2 normas incumplidas' in estado() and not g.evaluate('window.mal'), 'un fichero importado no puede relajar normas ni meter código'); g.click('#borrar'); g.click('#borrar')
+    rec = json.load(open(os.path.join(DAT, 'cpbv-2027-recomendado.json'))); ve('inicio'); g.set_input_files('#fich', xl); g.wait_for_selector('.leido'); ok('Todas las casillas se han leído' in g.inner_text('#lectura'), 'V4: lee un Excel'); g.click('#l-ok'); k = mios()[-1]
+    ok(k['titular'] == rec['titular'] and k['refuerzo'] == rec['refuerzo'] and k['vacaciones'] == rec['vacaciones'] and 'Cumple' in estado(), 'V4: el Excel leído es igual que el original'); g.click('#borrar'); g.click('#borrar')
+    mu = json.load(open(os.path.join(AQUI, 'muestras', 'cuadrante-inventado-2026.json'))); ve('inicio'); g.set_input_files('#fich', os.path.join(AQUI, 'muestras', 'cuadrante-inventado-2026.png')); g.wait_for_selector('.leido'); nd = g.locator('.duda').count(); ok(g.locator('.duda canvas').count() == nd, f'V4: lee una imagen y enseña recortadas sus {nd} casillas dudosas')
+    dud = set(g.evaluate("[...document.querySelectorAll('[data-duda]')].map(x=>x.dataset.duda)"));
+    if nd: g.click('#l-todas')
+    g.click('#l-ok'); g.wait_for_timeout(200); k = mios()[-1]; mal = [f't{i}' for i in range(365) if k['titular'][i] != mu['titular'][i]] + [f'r{i}' for i in range(365) if (k['refuerzo'][i] or '') != (mu['refuerzo'][i] or '')]; ok(k['anyo'] == 2026 and not [x for x in mal if x not in dud] and len(mal) <= 3, f'V4: la imagen se lee bien ({len(mal)} fallos, todos avisados)'); ok(len(k['vacaciones']) == 18, 'V4: saca los 18 periodos de vacaciones'); g.click('#borrar'); g.click('#borrar')
+    # V8: asistente sin conexión
+    abre('cpbv-2027-aprobado'); g.click('#b-as'); dice = lambda q: (g.fill('#as-q', q), g.click('#as-f button'), g.wait_for_function("!/Probando/.test(document.getElementById('as-log').lastElementChild.innerText) && !document.getElementById('as-log').lastElementChild.classList.contains('yo')", timeout=90000), g.locator('.msg').last.inner_text())[-1]
+    ok('turno B' in dice('¿Quién trabaja en Navidad?'), 'V8: dice quién trabaja un día'); ok('c23' in dice('¿Qué hay que revisar?'), 'V8: resume lo que falla'); ok('Turno' in dice('¿Por qué unos turnos hacen más que otros?'), 'V8: explica la compensación'); ok('refuerzo' in dice('resumen de e31'), 'V8: resume un subíndice')
+    n0 = len(mios()); t = dice('cambia el 5 de mayo por el 7 de mayo'); ok('Antes' in t and 'Después' in t and len(mios()) == n0, 'V8: propone un cambio sin aplicarlo'); g.locator('[data-no]').last.click(); t = dice('Arregla el 5 de mayo'); ok('Arregla: f12: 48 h' in t, 'V8: busca un arreglo: ' + t.split('\n')[0][:70])
+    if g.locator('[data-si]').count(): g.locator('[data-si]').last.click(); g.wait_for_timeout(300); ok(len(mios()) == n0 + 1 and 'Copia de' in nombre(), 'V8: solo al aceptarlo se crea la copia con el cambio')
+    ok('Copiar pregunta' in dice('¿cómo está la economía?'), 'V8: si no sabe, lo dice y ofrece copiar los datos'); g.click('#as-x')
+    # V3: años que faltan
+    ve('generar'); g.fill('#g-anyo', '2029'); g.press('#g-anyo', 'Tab'); g.wait_for_selector('.falta'); ok('Falta el calendario de 2028' in g.inner_text('.falta'), 'V3: para 2029 avisa de que falta 2028'); g.click('#g-ir'); ok('Falta el calendario de 2028' in g.inner_text('#g-error'), 'V3: no genera sin aceptarlo'); g.click('#v-generar [data-crear="2028"]'); ok(g.input_value('#g-anyo') == '2028' and g.locator('.falta').count() == 0, 'V3: lleva a crear antes 2028')
+    # V1: refuerzos por mes
+    ok('Suman 270 de 270' in g.inner_text('#v-generar') and g.input_value('[data-ref="6"]') == '31', 'V1: temporada completa por defecto'); g.fill('[data-ref="0"]', '5'); g.press('[data-ref="0"]', 'Tab'); ok(g.locator('#g-cuadra').count() == 1, 'V1: avisa si los meses no suman'); g.click('#g-cuadra'); ok('Suman 270 de 270' in g.inner_text('#v-generar'), 'V1: los cuadra')
+    g.fill('#g-anyo', '2027'); g.press('#g-anyo', 'Tab'); g.select_option('#g-intentos', 'rapido'); g.click('#g-ir'); g.wait_for_function("document.querySelectorAll('.cand').length===2", timeout=400000); ok('norma' not in g.locator('.cand').first.inner_text(), 'genera dos calendarios sin incumplir normas'); print('   ', g.locator('.cand').first.inner_text().replace('\n', ' | '))
+    g.locator('.cand button').first.click(); g.wait_for_selector('.cuad:visible'); ok('Generado 2027' in nombre() and g.inner_text('#a-tipo').startswith('Generado'), 'abre el generado')
+    ve('generar'); g.locator('summary', has_text='Jornada').click(); g.fill('#g-jornada', '1523.7'); g.press('#g-jornada', 'Tab'); g.click('#g-ir'); g.wait_for_selector('#g-error .nota', timeout=20000); ok('59 guardias' in g.inner_text('#g-error'), 'con 35 h explica por qué no cabe')
     for w in (360, 820):
         g.set_viewport_size({'width': w, 'height': 800})
-        for v in ('calendario', 'revision', 'contadores', 'comparar', 'generar'):
+        for v in ('inicio', 'calendario', 'revision', 'contadores', 'comparar', 'generar'):
             g.evaluate(f"location.hash='{v}'"); g.wait_for_timeout(120)
             if g.evaluate('document.documentElement.scrollWidth-innerWidth') > 0: ok(False, f'{v} se desborda a {w}px')
     ok(True, 'ninguna pantalla se desborda en móvil ni tableta'); ok(not err, 'sin errores de JavaScript ' + '; '.join(err[:3])); b.close()

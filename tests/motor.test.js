@@ -78,6 +78,11 @@ test('V3 · Historia: detecta el año que falta y elige el calendario que cuenta
   const h = M.historia([c26, apr, rec], 2029); A.deepEqual(h.falta, [2028]); A.deepEqual(h.cals.map(c => c.id), []);
   A.equal(M.historia([c26, apr, rec], 2028).cals[0].id, 'cpbv-2027-aprobado'); A.equal(M.historia([c26, apr, rec], 2028, { 2027: 'cpbv-2027-recomendado' }).cals[0].id, 'cpbv-2027-recomendado');
 });
+test('Cremà: quien trabajó el 19 o el 20 de marzo de un año no trabaja ninguno de los dos el siguiente; la víspera no cuenta', () => {
+  for (const c of [rec, min]) A.equal(regla(c, 'crema').estado, 'ok');
+  const c = copia(rec); pon(c, '2027-03-18', c26.titular[M.fechas.idx('2026-03-18')]); A.equal(regla(c, 'crema').estado, 'ok'); pon(c, '2027-03-19', 'C'); const r = regla(c, 'crema'); A.equal(r.estado, 'aviso'); A.match(r.casos[0].t, /turno C .*19\/03/);
+  const q = regla(apr, 'crema'); A.equal(q.casos.length, 1); A.match(q.casos[0].t, /20\/03.*turno C/);
+});
 test('V7 · Compensación: explica por qué E hace dos días negros y F ninguno', () => {
   const x = M.compensacion(rec, [c26]), e = x.find(k => k.turno === 'E'), f = x.find(k => k.turno === 'F'); A.deepEqual([e.negrosAntes, e.negros, f.negrosAntes, f.negros], [0, 2, 2, 0]); A.ok(e.texto && f.texto);
 });

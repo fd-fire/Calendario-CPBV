@@ -26,6 +26,7 @@ Fuente principal: Acuerdo sobre condiciones de trabajo del personal empleado pú
 | Refuerzos de una misma persona a 60 días o más, contando el último del año anterior | Art. 8.2.a y revisión independiente |
 | Refuerzo todos los días de junio a septiembre | Así es en los cuadrantes aprobados de 2026 y de 2027 |
 | Ningún refuerzo a dos días o menos de las vacaciones | Así es en el aprobado de 2027 |
+| La cremà (19 de marzo) y el día siguiente (20): quien trabajó uno de los dos un año no trabaja ninguno el siguiente | Regla del servicio, 21/12/2026 |
 | Ningún turno trabaja tres fines de semana seguidos | Revisión independiente |
 
 ## Supuestos (cambiables en la aplicación)

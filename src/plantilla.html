@@ -4,30 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Calendario de guardias CPBV</title>
-<meta name="claude:search" content="Aplicación para revisar, comparar y generar calendarios anuales de guardias de bomberos con seis turnos. Muestra el cuadrante del año, un semáforo de reglas, contadores y gráficas por turno y por subíndice, y un generador automático. Se puede editar cada día a mano y exportar a Excel. Es un cuadrante de turnos o planificador de guardias.">
+<meta name="claude:search" content="Aplicación para revisar, comparar y crear calendarios anuales de guardias de bomberos con seis turnos. Lee un cuadrante en PDF, imagen o Excel, dice qué reglas incumple, muestra contadores por turno y persona, y tiene un generador y un asistente. Cada día se puede cambiar a mano y se exporta a Excel. Es un cuadrante o planificador de turnos.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap" rel="stylesheet">
 <style>
 /*CSS*/
 </style>
 </head>
 <body>
-<header class="top">
-  <div class="fila"><h1>Calendario de guardias</h1>
-    <div class="elige"><select id="cal" aria-label="Calendario"></select><span id="estado"></span></div></div>
-  <nav class="nav" role="tablist" id="nav"></nav>
-</header>
+<header class="top"><div class="fila"><h1>Calendario de guardias</h1><nav class="nav" role="tablist" id="nav"></nav><button id="b-as">Asistente</button></div></header>
+<div class="actual" id="actual" hidden><div class="fila">
+  <div class="a-que"><p id="a-tipo"></p><h2 id="a-nombre"></h2><p id="a-desc"></p></div>
+  <div class="a-res"><span id="estado"></span><span id="a-tira"></span>
+  <div class="barra"><button class="b" id="a-cambiar">Cambiar de calendario</button><details class="menu" id="menu"><summary class="b">Descargar</summary><div><button id="x-excel">Excel</button><button id="x-print">Imprimir o guardar en PDF</button><button id="x-json">Copia para esta aplicación</button></div></details><button class="b" id="borrar" hidden>Eliminar</button></div></div>
+</div></div>
 <main>
-<section id="v-calendario">
+<section id="v-inicio" hidden></section>
+<section id="v-calendario" hidden>
   <div class="imp" id="imp"></div>
+  <div class="barra"><label for="ver">Ver</label><select id="ver"></select><button class="b" id="deshacer" disabled>Deshacer</button><button class="b" id="x-ics" hidden>Pasar a mi calendario</button></div>
   <p class="lead" id="cal-lead"></p>
-  <div class="barra">
-    <label for="ver">Ver</label><select id="ver"></select>
-    <button class="b" id="deshacer" disabled>Deshacer</button>
-    <button class="b" id="x-excel">Excel</button><button class="b" id="x-print">Imprimir o PDF</button><button class="b" id="x-ics" hidden>Pasar a mi calendario</button><button class="b" id="x-json">Guardar copia</button>
-    <label class="b" style="display:inline-flex;align-items:center;cursor:pointer;color:inherit;font-size:16px">Abrir copia<input type="file" id="abrir" accept=".json,application/json" hidden></label>
-    <button class="b" id="borrar" hidden>Eliminar</button>
-  </div>
   <div class="scroll" id="cuadro"></div>
   <div class="meses" id="meses"></div>
   <div class="imp" id="imp-nota"></div>
@@ -39,9 +35,13 @@
 <section id="v-generar" hidden></section>
 </main>
 <aside class="ficha" id="ficha" aria-label="Detalle del día" hidden></aside>
+<aside class="asis" id="asistente" aria-label="Asistente" hidden><div class="as-cab"><div><h2>Asistente</h2><p class="peq mut" id="as-que"></p></div><button class="b" id="as-x">Cerrar</button></div><div id="as-log" aria-live="polite"></div><div id="as-sug"></div><form id="as-f"><input id="as-q" autocomplete="off" maxlength="600" aria-label="Tu pregunta" placeholder="Escribe tu pregunta"><button class="b pri">Enviar</button></form><p class="peq mut" id="as-pie">Funciona sin conexión y sin coste. Las reglas las comprueba siempre la aplicación.</p></aside>
+<div id="globo" class="globo" role="dialog" aria-label="Explicación de la regla" hidden></div>
 <div id="tip" role="status"></div>
 <script id="motor">/*MOTOR*/</script>
 <script>/*EXCEL*/</script>
+<script>/*LEER*/</script>
+<script>/*MODELO*/</script>
 <script id="datos" type="application/json">/*DATOS*/</script>
 <script>/*APP*/</script>
 </body>
