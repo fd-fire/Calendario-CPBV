@@ -16,6 +16,8 @@
 
 ## Decisiones que no están en el código
 - Coste cero: ni claves, ni servicios, ni suscripciones que puedan cobrar. El asistente de la web pública no usa IA externa; dentro de claude.ai usa la cuenta de cada persona.
+- Se enseña una sola propuesta de 2027, la que no tiene errores («Corregido 2027», fichero `cpbv-2027-recomendado`). `cpbv-2027-minimos` se conserva para las pruebas y no sale en la aplicación.
+- «Firmado» es la palabra para el calendario aprobado por decreto.
 - El asistente no cambia nada por su cuenta: propone, el motor calcula el efecto y la persona acepta.
 - Un dato que no se lee con seguridad se enseña para confirmarlo. No se rellena en silencio.
 - Refuerzos: todos los días de mayo a septiembre y algo más que el aprobado en enero y febrero. Con eso, 18 personas se quedan sin refuerzo en un cuatrimestre como mínimo.

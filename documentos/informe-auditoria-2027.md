@@ -37,28 +37,31 @@ Además, el decreto es del 18 de diciembre, y el art. 8.4 pide que los cuadrante
 | Ocho casos de guardia el día antes de vacaciones | **Solo dos son correctos** (F el 31/12 y D el 28/03). En los otros seis (A 22/05, B 02/06, C 13/06, E 05/07, F 16/07 y B 07/08) ese turno no está de guardia ese día. **Faltan dos** que sí ocurren: C el 10/03 y B el 24/12. En total son cuatro |
 | Pendiente: días de vacaciones, refuerzos por subíndice, reparto de festivos y vísperas | Comprobado todo en los apartados 1 y 2 |
 
-## 4. Las dos alternativas
-| | Aprobado | Cambios mínimos | Recomendado |
-|---|---|---|---|
-| Normas incumplidas | 2 | 0 | 0 |
-| Criterios de reparto a revisar | 14 | 7 | 0 |
-| Días negros en dos años, por turno | de 1 a 3 | 2 todos | 2 todos |
-| Días rojos en dos años, por turno | de 36 a 44 | de 36 a 44 | de 39 a 41 |
-| Vísperas de vacaciones trabajadas | 4 | 0 | 0 |
-| Guardia el 19 y el 20 de marzo (en 2026, C y D) | A y C | E y B | E y F |
-| Personas sin refuerzo en algún cuatrimestre (el mínimo es 18) | 30 | 26 | 18, ninguna repite de 2026 |
-| Refuerzos en enero y en febrero | 6 y 8 | 6 y 8 | 14 y 13 |
-| Refuerzos en rojo por persona | de 0 a 3 | de 0 a 3 | 1 todos |
-| Refuerzos con 48 h o más de descanso a cada lado | 1 de 285 | 28 de 285 | 132 de 285 |
-| Días que cambian de turno | – | 52 | 192 |
+## 4. El calendario corregido
+| | Firmado | Corregido |
+|---|---|---|
+| Normas incumplidas | 2 | 0 |
+| Criterios de reparto a revisar | 14 | 0 |
+| Días negros en dos años, por turno | de 1 a 3 | 2 todos |
+| Días rojos en dos años, por turno | de 36 a 44 | de 39 a 41 |
+| Vísperas de vacaciones trabajadas | 4 | 0 |
+| Guardia el 19 y el 20 de marzo (en 2026, C y D) | A y C | E y F |
+| Personas sin refuerzo en algún cuatrimestre (el mínimo es 18) | 30 | 18, ninguna repite de 2026 |
+| Refuerzos en enero y en febrero | 6 y 8 | 14 y 13 |
+| Refuerzos en rojo por persona | de 0 a 3 | 1 todos |
+| Refuerzos con 48 h o más de descanso a cada lado | 1 de 285 | 132 de 285 |
 
-Las dos respetan las vacaciones publicadas, salvo cuatro periodos que se ajustan un día: F del 2 al 9 de enero, D del 29 de marzo al 5 de abril, E del 16 al 23 de diciembre y B del 24 al 31 de diciembre. Con eso, todos los turnos tienen 30 días.
+**Qué cambia para la gente.** Los refuerzos del año y las guardias por persona son los mismos. De los 365 días, en 173 está de guardia el mismo turno que en el firmado y en 192 está otro.
 
-**Lo que cuesta el recomendado:**
+Respeta las vacaciones publicadas, salvo cuatro periodos que se ajustan un día: F del 2 al 9 de enero, D del 29 de marzo al 5 de abril, E del 16 al 23 de diciembre y B del 24 al 31 de diciembre. Con eso, todos los turnos tienen 30 días.
+
+**Lo que cuesta:**
 - Cambia la mitad del año a pocos días de empezar.
 - Mirado solo 2027 parece desigual, porque compensa 2026: F hace 17 días rojos y ningún día negro; E, 21 y dos (San José y Nochebuena). La aplicación y el impreso lo explican.
 - Con refuerzo todos los días de mayo a septiembre no caben los tres cuatrimestres para todos: 18 personas se quedan sin refuerzo en uno, que es lo mínimo. A ninguna le pasó en 2026.
 - La noche de Fallas refuerzan A, C y D. C ya hizo la cremà en 2026, pero no hay otra combinación con descanso completo: E está de guardia, F entra al día siguiente y B sale esa mañana.
+
+**¿Y tocar menos días?** Se puede arreglar solo lo que incumple normas cambiando el turno de 52 días, pero quedan siete criterios de reparto sin cumplir. Se calcula en la aplicación, en «Crear un año», partiendo del firmado.
 
 **Lo que no se puede conseguir:** que todos los refuerzos tengan más de 32 h de descanso a los dos lados. Con un turno de vacaciones quedan cinco, y entre dos guardias hay cuatro días libres: un refuerzo en medio deja 24 h en un lado. Pasa 180 días al año. Lo que sí se logra es bajar de 284 a 153.
 
@@ -66,7 +69,7 @@ Las dos respetan las vacaciones publicadas, salvo cuatro periodos que se ajustan
 El art. 7 iguala la jornada a la del personal de la Generalitat (Decreto 42/2019 «o norma legal que lo sustituya»). El Consell aprobó el 27/11/2026 las 35 h desde el 1/1/2027. En proporción, la jornada bajaría a unas 1.523,7 h, que son 63 guardias completas (63,5 exactas); menos 4, quedan 59. El ritmo de seis turnos ya exige 60 o 61, así que **no se arregla moviendo días**: haría falta otro turno, compensar una o dos guardias por persona o pagarlas. El mismo artículo también fija 37,5 h, de modo que la aplicación debe aclararla un jurista o la Comisión de Seguimiento (art. 6).
 
 ## 6. Límites
-- Los días rojos incluyen el 24 y el 31 de diciembre y el 20 de marzo, aunque caigan entre semana, porque van en negro en el cuadrante. Sin ellos, el acumulado de dos años va de 36 a 43 en el aprobado y de 38 a 40 en el recomendado.
+- Los días rojos incluyen el 24 y el 31 de diciembre y el 20 de marzo, aunque caigan entre semana, porque van en negro en el cuadrante. Sin ellos, el acumulado de dos años va de 36 a 43 en el firmado y de 38 a 40 en el corregido.
 - La continuidad de cada persona en su subíndice de un año a otro es un supuesto.
 - No se ha tenido en cuenta a personas concretas, zonas ni permisos.
 - No es un dictamen jurídico. El decreto indica un mes para recurso de reposición y dos para el contencioso.

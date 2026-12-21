@@ -11,7 +11,7 @@ const cambios = { '2027-01-01': ['2027-01-02', '2027-01-09'], '2027-03-29': ['20
 const vacaciones = aprobado.vacaciones.map(v => cambios[v.ini] ? { turno: v.turno, ini: cambios[v.ini][0], fin: cambios[v.ini][1] } : { ...v });
 const cfg = { anyo: 2027, vacaciones, festivos: aprobado.festivos, negros: aprobado.negros, senalados: aprobado.senalados, turnosCortos: ['E'] };
 
-const recomendado = M.generar({ ...cfg, id: 'cpbv-2027-recomendado', nombre: 'Recomendado 2027', fuente: 'Generador, semilla 506. Reparto completo contando 2026' }, [c2026], { semilla: 506, intentos: 12, pasos: 1500000, pasos2: 8000000, pesos: { refSeparacion: 4 } });
+const recomendado = M.generar({ ...cfg, id: 'cpbv-2027-recomendado', nombre: 'Corregido 2027', fuente: 'Generador, semilla 506. Reparto completo contando 2026' }, [c2026], { semilla: 506, intentos: 12, pasos: 1500000, pasos2: 8000000, pesos: { refSeparacion: 4 } });
 const minimos = M.generar({ ...cfg, id: 'cpbv-2027-minimos', nombre: 'Cambios mínimos 2027', fuente: 'Generador, semilla 5. Corrige el aprobado tocando lo menos posible' }, [c2026],
   { semilla: 5, base: aprobado, intentos: 6, pasos: 900000, pasos2: 3000000, pesos: { cambio: 14, rojosAcumulados: 1, findes: .5, festivos: .5, repetirFestivo: 3, descansoCorto: .3, refRojos: 1, refCuatr: 1, hueco: 300, huecos: 0, ritmo: 1.6, findesSeguidos: 10, diasSemana: .1 } });
 for (const c of [recomendado, minimos]) {
