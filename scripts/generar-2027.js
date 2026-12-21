@@ -1,7 +1,14 @@
 #!/usr/bin/env node
 /* Regenera los dos calendarios corregidos de 2027. Mismo resultado siempre (semilla fija).
    Uso: node scripts/generar-2027.js [carpeta de salida]   (tarda unos tres minutos) */
-const fs = require('fs'), path = require('path'), M = require('../src/motor.js');
+/* Se generaron con el motor de la versión 3 (commit 3aef639), que se usa aquí tal cual para que salgan idénticos.
+   Después solo se cambia quién va a la noche de Fallas: los tres turnos que no trabajan ni el 18, ni el 19, ni el 20 de marzo
+   (el que sale de guardia el 19 por la mañana no va, para no apurar el descanso). Con eso el motor actual no encuentra ningún fallo. */
+const fs = require('fs'), path = require('path'), os = require('os'), { execSync } = require('child_process');
+const v3 = path.join(os.tmpdir(), 'motor-v3-' + process.pid + '.js'); fs.writeFileSync(v3, execSync('git show 3aef639:src/motor.js', { cwd: path.join(__dirname, '..') }));
+const M = require(v3), actual = require('../src/motor.js');
+const conFallas = c => { const i = M.fechas.idx(c.anyo + '-03-19'), fuera = [c.titular[i - 1], c.titular[i], c.titular[i + 1]], vac = t => c.vacaciones.some(v => v.turno === t && v.ini <= c.anyo + '-03-19' && v.fin >= c.anyo + '-03-19');
+  return { ...c, fallas: { ...c.fallas, turnos: M.TURNOS.filter(t => !fuera.includes(t) && !vac(t)) } }; };
 const D = path.join(__dirname, '..', 'datos'), salida = process.argv[2] || D, lee = f => JSON.parse(fs.readFileSync(path.join(D, f + '.json')));
 const c2026 = lee('cpbv-2026'), aprobado = lee('cpbv-2027-aprobado');
 
@@ -14,7 +21,8 @@ const cfg = { anyo: 2027, vacaciones, festivos: aprobado.festivos, negros: aprob
 const recomendado = M.generar({ ...cfg, id: 'cpbv-2027-recomendado', nombre: 'Corregido 2027', fuente: 'Generador, semilla 506. Reparto completo contando 2026' }, [c2026], { semilla: 506, intentos: 12, pasos: 1500000, pasos2: 8000000, pesos: { refSeparacion: 4 } });
 const minimos = M.generar({ ...cfg, id: 'cpbv-2027-minimos', nombre: 'Cambios mínimos 2027', fuente: 'Generador, semilla 5. Corrige el aprobado tocando lo menos posible' }, [c2026],
   { semilla: 5, base: aprobado, intentos: 6, pasos: 900000, pasos2: 3000000, pesos: { cambio: 14, rojosAcumulados: 1, findes: .5, festivos: .5, repetirFestivo: 3, descansoCorto: .3, refRojos: 1, refCuatr: 1, hueco: 300, huecos: 0, ritmo: 1.6, findesSeguidos: 10, diasSemana: .1 } });
-for (const c of [recomendado, minimos]) {
+for (const c of [recomendado, minimos].map(conFallas)) {
   fs.mkdirSync(salida, { recursive: true }); fs.writeFileSync(path.join(salida, c.id + '.json'), JSON.stringify(c, null, 1));
-  const a = M.auditar(c, [c2026]); console.log(c.nombre, JSON.stringify(a.resumen), JSON.stringify(M.diferencias(c, aprobado)), 'Fallas', c.fallas.turnos.join(''), 'negros', c.negros.map(x => c.titular[M.fechas.idx(x.f)]).join(''));
+  const a = actual.auditar(c, [c2026]); console.log(c.nombre, JSON.stringify(a.resumen), JSON.stringify(M.diferencias(c, aprobado)), 'Fallas', c.fallas.turnos.join(''), 'negros', c.negros.map(x => c.titular[M.fechas.idx(x.f)]).join(''));
 }
+fs.unlinkSync(v3);

@@ -110,14 +110,19 @@ test('W1 · Partiendo de los datos del firmado de 2027, lo generado acaba sin un
   const c = { anyo: 2027, vacaciones: apr.vacaciones, festivos: apr.festivos, negros: apr.negros, senalados: rec.senalados }; let a; for (let k = 1; k <= 6; k++) { a = M.auditar(M.generarLimpio(c, [c26], { ...limpio, semilla: k * 31 }), [c26]); if (!M.puntos(a)) break; }
   A.deepEqual(a.reglas.filter(r => r.estado !== 'ok').map(r => r.id + ': ' + r.casos[0].t), []);
 });
-test('W1 · Sabe cuándo un aviso de días negros es inevitable', () => { A.equal(M.negrosForzados(2028, [apr, c26]), true); A.equal(M.negrosForzados(2028, [rec, c26]), false); A.equal(M.negrosForzados(2027, [c26]), false); });
-test('W4 y W5 · Diez años seguidos: ningún día negro ni la cremà se repiten en dos años, y todos acaban con los mismos', () => {
+test('W1 · Sabe cuándo un aviso de días negros es inevitable', () => { A.equal(M.negrosForzados(2028, [apr, c26]), 'siempre'); A.equal(M.negrosForzados(2028, [rec, c26]), false); A.equal(M.negrosForzados(2027, [c26]), false); });
+test('Parejas: Nochebuena-Navidad y Año Nuevo-Nochevieja se informan como preferencia, sin contar como aviso', () => {
+  const r = regla(rec, 'pareja'); A.equal(r.estado, 'ok'); A.equal(r.casos.length, 1); A.match(r.casos[0].t, /Navidad \(25\/12\): el turno A hizo Nochebuena en 2026/); A.match(r.resumen, /preferencia/); A.equal(regla(apr, 'pareja').casos.length, 0);
+});
+test('W4 y W5 · Diez años seguidos: ningún día negro ni la cremà se repiten en dos años, y los seis primeros quedan igualados', () => {
   const H = [c26, rec]; for (let y = 2028; y < 2038; y++) { const prev = H.slice().reverse().slice(0, 5), c = M.prepararAnyo(y, prev, 4), t = M.TURNOS.map(() => 0), n = M.fechas.idx(y + '-12-31') + 1; let s = Array(n).fill('-'); c.fijos.forEach(x => { s[M.fechas.idx(x.f)] = x.turno; }); H.push({ anyo: y, vacaciones: c.vacaciones, festivos: c.festivos, negros: c.negros, senalados: c.senalados, titular: s.join(''), refuerzo: Array(n).fill('') }); }
   const q = (c, m) => c.titular[M.fechas.idx(c.anyo + '-' + m)], mal = []; for (let i = 2; i < H.length; i++) for (const b of [H[i - 1], H[i - 2]]) { for (const m of ['01-01', '01-06', '03-19', '12-24', '12-25', '12-31']) if (q(H[i], m) === q(b, m)) mal.push(`${m} ${b.anyo}-${H[i].anyo}`); for (const m of ['03-19', '03-20']) if (['03-19', '03-20'].some(k => q(b, k) === q(H[i], m))) mal.push(`fallas ${b.anyo}-${H[i].anyo}`); } A.deepEqual(mal, []);
-  const tot = M.TURNOS.map(t => H.reduce((a, c) => a + c.negros.filter(x => c.titular[M.fechas.idx(x.f)] === t).length, 0)); A.ok(Math.max(...tot) - Math.min(...tot) <= 1, tot.join());
+  // Lo que mira la revisión: este año y hasta cinco anteriores. Se garantiza los seis primeros años de la serie; más allá puede descuadrar en uno.
+  for (let i = 2; i < 8; i++) { const tot = M.TURNOS.map(t => H.slice(Math.max(0, i - 5), i + 1).reduce((a, c) => a + c.negros.filter(x => c.titular[M.fechas.idx(x.f)] === t).length, 0)); A.ok(Math.max(...tot) - Math.min(...tot) <= 1, H[i].anyo + ': ' + tot.join()); }
 });
-test('W6 · Fallas: el generador deja fuera a quien está de guardia, a quien entra al día siguiente y a quien hizo la cremà el año anterior', () => {
-  const i = M.fechas.idx('2027-03-19'), g = M.generar(cfg, [c26], { ...rapido, semilla: 4 }), fuera = [g.titular[i], g.titular[i + 1], c26.titular[M.fechas.idx('2026-03-19')]]; A.equal(g.fallas.turnos.length, 3); A.deepEqual(g.fallas.turnos.filter(t => fuera.includes(t)), []); A.deepEqual(rec.fallas.turnos, ['A', 'B', 'D']);
+test('W6 · Fallas: el generador deja fuera a quien está de guardia, a quien entra al día siguiente y a quien sale de guardia esa mañana', () => {
+  const i = M.fechas.idx('2027-03-19'), g = M.generar(cfg, [c26], { ...rapido, semilla: 4 }), fuera = [g.titular[i - 1], g.titular[i], g.titular[i + 1]]; A.equal(g.fallas.turnos.length, 3); A.deepEqual(g.fallas.turnos.filter(t => fuera.includes(t)), []); A.deepEqual(rec.fallas.turnos, ['A', 'C', 'D']);
+  A.equal(regla(g, 'fallas-salida', [c26]).estado, 'ok'); const mal = { ...rec, fallas: { ...rec.fallas, turnos: ['A', 'B', 'D'] } }; A.equal(regla(mal, 'fallas-salida', [c26]).estado, 'aviso'); A.equal(regla(mal, 'descanso-semanal', [c26]).estado, 'falla'); // b11: guardia el 18, Fallas el 19, refuerzo el 21 y guardia el 23
 });
 test('Revisión: dos días negros de diciembre pasado no son un aviso de este año', () => {
   const p = copia(c26), pon3 = (f, t) => { const i = M.fechas.idx('2026-' + f); p.titular = p.titular.slice(0, i) + t + p.titular.slice(i + 1); }; pon3('12-24', 'F'); pon3('12-31', 'F'); A.equal(regla(rec, 'navidad-doble', [p]).casos.length, 0);

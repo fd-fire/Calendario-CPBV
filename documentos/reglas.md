@@ -23,11 +23,14 @@ Fuente principal: Acuerdo sobre condiciones de trabajo del personal empleado pú
 | No salir de guardia el mismo día que empiezan las vacaciones | UGT y criterios de reparto |
 | Mismos días de vacaciones para todos | Criterios de reparto |
 | Refuerzos en rojo iguales para todos los subíndices | UGT (casos A12 y F22) |
-| Refuerzos de una misma persona a 60 días o más, contando el último del año anterior | Art. 8.2.a y revisión independiente |
+| Refuerzos de una misma persona a 60 días o más, contando el último del año anterior | Criterio de esta revisión, a partir del art. 8.2.a |
 | Refuerzo todos los días de mayo a septiembre (temporada forestal) | Decisión del 21/12/2026. Así es en los cuadrantes aprobados de 2026 y de 2027 |
-| Ningún refuerzo a dos días o menos de las vacaciones | Así es en el aprobado de 2027 |
+| Ningún refuerzo a dos días o menos de las vacaciones | Así es en el firmado de 2027 |
 | La cremà (19 de marzo) y el día siguiente (20): quien trabajó uno de los dos no trabaja ninguno en los dos años siguientes | Regla del servicio, 21/12/2026 |
 | Ningún turno trabaja tres fines de semana seguidos | Revisión independiente |
+| A la noche de Fallas no va quien sale de guardia o de refuerzo esa mañana a las 8:00. En la práctica van los tres turnos que no trabajan el 18, el 19 ni el 20 de marzo | Criterio de esta revisión, 21/12/2026, para no apurar el descanso de 12 h |
+| La noche de Fallas cuenta como trabajo para el descanso semanal de 32 h. Como el acuerdo no fija la hora, se toma de 23:00 del 19 a 8:00 del 20 (9 h) | Supuesto de esta revisión, 21/12/2026 |
+| Preferencia, no cuenta como fallo: quien hace Nochebuena o Navidad no hace ninguno de los dos en los dos años siguientes; lo mismo con Nochevieja y Año Nuevo. Se procura sin descuadrar los días negros, que importan más | Petición del usuario, 21/12/2026 |
 
 ## Supuestos (cambiables en la aplicación)
 - **Días rojos:** sábados, domingos, los seis días negros, el 20 de marzo y todo día que sea festivo en el cuadrante **o** en la lista del decreto. No coinciden del todo: el cuadrante de 2027 pinta el 25 de marzo y el 24 de junio, que no están en la lista; y el de 2026 no pinta el 22 de enero (San Vicente Mártir), que sí está en la lista de su decreto.

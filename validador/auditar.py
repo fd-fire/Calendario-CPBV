@@ -61,8 +61,9 @@ NORMAS = ["cobertura", "jornada", "descanso12", "maximo-mes", "descanso-semanal"
           "vac-sin-guardias", "vac-periodos", "fallas"]
 EQUIDAD = ["negro-repetido", "navidad-doble", "negros-acumulado", "vispera-vacaciones",
            "vac-iguales", "ref-cuatrimestre", "ref-separacion", "ref-rojos",
-           "rojos-acumulado", "ritmo", "crema"]
-IDS = NORMAS + EQUIDAD
+           "rojos-acumulado", "ritmo", "crema", "fallas-salida"]
+PREFERENCIAS = ["pareja"]  # se informan, no cuentan como aviso
+IDS = NORMAS + EQUIDAD + PREFERENCIAS
 H = timedelta(hours=1)
 DIAS = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"]
 
@@ -163,7 +164,7 @@ def agrupa_por_turno(casos_persona):
     return out
 
 
-def auditar(cal, prev=None, prev2=None):
+def auditar(cal, prev=None, prev2=None, antiguos=()):
     R = {i: [] for i in IDS}
     P = personas()
     dias = cal.dias()
@@ -218,8 +219,14 @@ def auditar(cal, prev=None, prev2=None):
                 R["maximo-mes"].append(f"{p}: {n} guardias en {cal.anyo}-{m:02d}")
 
     # ---------- descanso-semanal ----------
+    # La noche de Fallas se toma como trabajo de 23:00 del 19 a 8:00 del 20 (9 h)
+    # para cada persona de los turnos que van.
+    fx = cal.fallas or {}
+    fdia = s2d(fx["f"]) if fx.get("f") else None
     for p in P:
         ocupado = {d for d, _ in G[p]} | {d for d, _ in Gp[p]}
+        tramos = sorted([(inicio(d), fin(d)) for d in ocupado] +
+                        ([(inicio(fdia) + 15 * H, fin(fdia))] if fdia and p[0].upper() in (fx.get("turnos") or []) else []))
         primer = cal.d0 - timedelta(days=6) if prev else cal.d0
         ultimo = cal.dia(cal.ndias - 7)
         fallos = []
@@ -230,12 +237,12 @@ def auditar(cal, prev=None, prev2=None):
             t1 = t0 + 7 * 24 * H
             cur = t0
             mejor = timedelta(0)
-            for k in range(7):
-                d = w + timedelta(days=k)
-                if d in ocupado:
-                    mejor = max(mejor, inicio(d) - cur)
-                    cur = fin(d)
-            mejor = max(mejor, t1 - cur)
+            for a, b in tramos:
+                if b <= t0 or a >= t1:
+                    continue
+                mejor = max(mejor, max(a, cur) - cur)
+                cur = max(cur, b)
+            mejor = max(mejor, t1 - min(cur, t1))
             if mejor < 32 * H:
                 fallos.append((w, mejor / H))
             w += timedelta(days=1)
@@ -314,6 +321,13 @@ def auditar(cal, prev=None, prev2=None):
                     R["fallas"].append(f"{d2s(fd)}: el turno {t} va a Fallas y entra de guardia al día siguiente ({d2s(sig)})")
                 if cal.en_vacaciones(t, fd):
                     R["fallas"].append(f"{d2s(fd)}: el turno {t} va a Fallas y está de vacaciones")
+            ayer = fd - timedelta(days=1)
+            for t in ts:
+                if cal.tit(ayer) == t:
+                    R["fallas-salida"].append(f"{d2s(fd)}: el turno {t} sale de guardia a las 8:00 y va esa noche a Fallas")
+            r18 = cal.ref(ayer)
+            if r18 and r18[0].upper() in ts:
+                R["fallas-salida"].append(f"{d2s(ayer)}: {r18} sale de refuerzo a las 8:00 del {d2s(fd)} y su turno va esa noche a Fallas")
             for d in (fd, sig):
                 r = cal.ref(d)
                 if r and r[0].upper() in ts:
@@ -374,7 +388,9 @@ def auditar(cal, prev=None, prev2=None):
     cont = contadores(cal)
     contp = contadores(prev) if prev else None
     contp2 = contadores(prev2) if prev2 else None
-    acum = {t: {k: cont[t][k] + (contp[t][k] if contp else 0) + (contp2[t][k] if contp2 else 0) for k in cont[t]} for t in TURNOS}
+    # Los acumulados suman todos los años cargados: el anterior, el de antes y los más antiguos que se den.
+    contv = [contadores(c) for c in antiguos]
+    acum = {t: {k: cont[t][k] + (contp[t][k] if contp else 0) + (contp2[t][k] if contp2 else 0) + sum(q[t][k] for q in contv) for k in cont[t]} for t in TURNOS}
 
     for rid, clave, tol in (("negros-acumulado", "negros", 1), ("rojos-acumulado", "rojos", 2)):
         vals = {t: acum[t][clave] for t in TURNOS}
@@ -449,6 +465,19 @@ def auditar(cal, prev=None, prev2=None):
                 R["crema"].append(
                     f"{r}: su turno fue titular el {hizo} de {ant.anyo} y tiene refuerzo el {d2s(d)}")
 
+    # ---------- parejas: Nochebuena-Navidad y Año Nuevo-Nochevieja ----------
+    PAREJAS = [((12, 24), (12, 25), "Nochebuena", "Navidad"), ((1, 1), (12, 31), "Año Nuevo", "Nochevieja")]
+    for ant in [c for c in (prev, prev2) if c]:
+        for a, b, na, nb in PAREJAS:
+            for (m, d), (mo, do), nd, no in (((a, b, na, nb)), ((b, a, nb, na))):
+                hoy, otro = date(cal.anyo, m, d), date(ant.anyo, mo, do)
+                t = cal.tit(hoy)
+                if t and t == ant.tit(otro):
+                    R["pareja"].append(f"turno {t}: {no} de {ant.anyo} y {nd} de {cal.anyo}")
+                r = cal.ref(hoy)
+                if r and r[0].upper() in (ant.tit(date(ant.anyo, m, d)), ant.tit(otro)):
+                    R["pareja"].append(f"{r}: refuerza {nd} de {cal.anyo} y su turno hizo uno de los dos días en {ant.anyo}")
+
     reglas = {i: {"casos": len(R[i]), "detalle": R[i]} for i in IDS}
     incumplidas = sum(1 for i in NORMAS if R[i])
     info = {
@@ -519,6 +548,7 @@ def main():
     ap.add_argument("calendario")
     ap.add_argument("--previo", help="calendario del año anterior")
     ap.add_argument("--previo2", help="calendario de dos años antes")
+    ap.add_argument("--antiguos", nargs="*", default=[], help="años más antiguos: solo cuentan para los acumulados")
     ap.add_argument("--json", action="store_true", help="salida en JSON")
     ap.add_argument("--todo", action="store_true", help="en texto, lista todo el detalle")
     a = ap.parse_args()
@@ -534,7 +564,11 @@ def main():
     if a.previo2:
         with open(a.previo2, encoding="utf-8") as fh:
             prev2 = Cal(json.load(fh))
-    res = auditar(cal, prev, prev2)
+    antiguos = []
+    for q in a.antiguos:
+        with open(q, encoding="utf-8") as fh:
+            antiguos.append(Cal(json.load(fh)))
+    res = auditar(cal, prev, prev2, antiguos)
     if a.json:
         print(json.dumps(res, ensure_ascii=False, indent=1))
     else:

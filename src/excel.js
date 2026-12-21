@@ -6,7 +6,7 @@
   function zip(fich) {
     const enc = new TextEncoder(), partes = [], dir = []; let pos = 0;
     for (const [nom, txt] of fich) {
-      const n = enc.encode(nom), d = enc.encode(txt), c = crc(d), h = new DataView(new ArrayBuffer(30));
+      const n = enc.encode(nom), d = typeof txt === 'string' ? enc.encode(txt) : txt, c = crc(d), h = new DataView(new ArrayBuffer(30));
       h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(12, 0x5821, true); h.setUint32(14, c, true); h.setUint32(18, d.length, true); h.setUint32(22, d.length, true); h.setUint16(26, n.length, true);
       partes.push(new Uint8Array(h.buffer), n, d);
       const e = new DataView(new ArrayBuffer(46)); e.setUint32(0, 0x02014b50, true); e.setUint16(4, 20, true); e.setUint16(6, 20, true); e.setUint16(8, 0x0800, true); e.setUint16(14, 0x5821, true); e.setUint32(16, c, true); e.setUint32(20, d.length, true); e.setUint32(24, d.length, true); e.setUint16(28, n.length, true); e.setUint32(42, pos, true);
@@ -66,5 +66,5 @@
     for (const r of aud.reglas) rv.push([r.nombre, r.grupo === 'norma' ? 'Norma' : 'Equidad', { ok: 'Correcto', falla: 'Incumple', aviso: 'A revisar' }[r.estado], r.casos.length ? r.casos.map(c => (c.f ? c.f.slice(8) + '/' + c.f.slice(5, 7) + ': ' : '') + c.t).join('; ') : r.resumen, r.base].map((v, k) => ({ v, e: { borde: 1, ajuste: 1, ...(k === 2 && r.estado !== 'ok' ? { negrita: 1, tinta: r.estado === 'falla' ? 'C8160F' : '8A5A00' } : {}) } })));
     return libro([{ nombre: 'Calendario', filas, anchos: [13, ...Array(37).fill(4.6)], uniones: un, horizontal: 1 }, { nombre: 'Contadores', filas: ct, anchos: [12, 12, 12, 12, 12, 12, 14, 18, 12, 16, 12] }, { nombre: 'Revisión', filas: rv, anchos: [48, 10, 12, 90, 44], horizontal: 1 }]);
   }
-  const Excel = { libro, calendario }; if (typeof module !== 'undefined' && module.exports) module.exports = Excel; else raiz.Excel = Excel;
+  const Excel = { libro, calendario, zip }; if (typeof module !== 'undefined' && module.exports) module.exports = Excel; else raiz.Excel = Excel;
 })(typeof self !== 'undefined' ? self : this);

@@ -11,7 +11,7 @@ def ok(c, t):
 with sync_playwright() as p:
     b = p.chromium.launch(); c = b.new_context(viewport={'width': 1300, 'height': 900}, accept_downloads=True); g = c.new_page(); err = []
     g.on('pageerror', lambda e: err.append(str(e)))
-    ve = lambda v: (g.click(f'.nav [data-v={v}]'), g.wait_for_timeout(120)); abre = lambda i: (ve('inicio'), g.click(f'[data-abre="{i}"]'), g.wait_for_timeout(150)); nombre = lambda: g.inner_text('#a-nombre'); estado = lambda: g.inner_text('#estado')
+    ve = lambda v: ((g.click(f'.nav [data-v={v}]') if g.locator(f'.nav [data-v={v}]:visible').count() else (g.evaluate("location.hash=''"), g.evaluate(f"location.hash='{v}'"))), g.wait_for_timeout(150)); abre = lambda i: (ve('inicio'), g.click(f'[data-abre="{i}"]'), g.wait_for_timeout(150)); nombre = lambda: g.inner_text('#a-nombre'); estado = lambda: g.inner_text('#estado')
     mios = lambda: json.loads(g.evaluate("localStorage.getItem('cpbv-calendarios-v1')||'[]'"))
     g.goto(URL); g.wait_for_selector('.cal')
     # V5: siempre se sabe qué se mira
@@ -26,9 +26,24 @@ with sync_playwright() as p:
     g.locator('.comp [data-globo="cpbv-2027-aprobado|descanso12"]').hover(); g.wait_for_selector('#globo:not([hidden])'); t = g.inner_text('#globo'); ok('12 horas' in t and 'Fuente' in t and '48 h seguidas' in t, 'V6: al pasar por un número sale qué pide la regla y qué casos hay')
     g.mouse.move(5, 500); g.wait_for_timeout(300); ok(g.locator('#globo').is_hidden(), 'V6: el cuadro se va al salir'); g.locator('.comp [data-globo="cpbv-2027-aprobado|descanso12"]').click(); g.click('[data-ver]'); g.wait_for_selector('#v-revision:visible'); ok(g.locator('#v-revision').is_visible() and nombre() == 'Firmado 2027', 'V6: desde el cuadro se abre la revisión de ese calendario')
     # V7: compensación
-    abre('cpbv-2027-recomendado'); ve('contadores'); t = g.inner_text('#v-contadores'); ok('Compensación con 2026' in t and 'Suma' in t, 'V7: los contadores enseñan la compensación'); ok('Compensación con 2026' in g.evaluate("document.getElementById('imp-nota').textContent"), 'V7: también sale en el impreso')
+    abre('cpbv-2027-recomendado'); ve('contadores'); ok('Todavía no hay ninguno' in g.inner_text('#v-contadores'), 'X3: el análisis no carga calendarios por su cuenta')
+    g.select_option('#an-mas', 'cpbv-2027-recomendado'); g.wait_for_timeout(150); g.select_option('#an-mas', 'cpbv-2026'); g.wait_for_timeout(150); ok(g.locator('.selan li').count() == 2 and '2027' in g.locator('.selan li').first.inner_text(), 'X3: se eligen los calendarios y su orden')
+    g.click('[data-an-baja="0"]'); g.wait_for_timeout(150); ok('2026' in g.locator('.selan li').first.inner_text() and g.locator('#v-contadores svg').count() >= 3, 'X3: se cambia el orden y salen los gráficos')
+    g.select_option('#an-det', 'cpbv-2027-recomendado'); g.wait_for_timeout(200); t = g.inner_text('#v-contadores'); ok('Compensación con 2026' in t and 'Suma' in t, 'V7: el análisis enseña la compensación'); ok('Compensación con 2026' in g.evaluate("document.getElementById('imp-nota').textContent"), 'V7: también sale en el impreso'); g.click('#an-vacia')
+    # X1-X2: cuadrante con la revisión al lado
+    abre('cpbv-2027-aprobado'); ok(g.locator('#v-revision').is_visible() and g.locator('.cuad').is_visible(), 'X1: al abrir un calendario se ven el cuadrante y la revisión al lado'); ok('falla' in (g.get_attribute('#b-rev', 'class') or ''), 'X1: el botón de la revisión se marca si hay fallos'); ok(g.locator('#r-arregla').count() == 1, 'X1: la revisión ofrece arreglarlo')
+    g.click('#r-cerrar'); ok(g.locator('#v-revision').is_hidden() and g.locator('.cuad').is_visible(), 'X1: la revisión se cierra y queda el cuadrante'); ve('reglas'); ok(g.locator('.cuad:visible').count() == 0, 'X1: el cuadrante no sale en otras páginas')
+    # X4: reglas que se pueden cambiar
+    t = g.inner_text('#v-reglas'); ok('Fallas' in t and 'Nochebuena' in t and 'Fuente' in t or 'Acuerdo' in t, 'X4: la página de reglas las enseña todas con su fuente'); g.fill('[data-p="descansoSemanalH"]', '24'); g.press('[data-p="descansoSemanalH"]', 'Tab'); g.wait_for_timeout(200); abre('cpbv-2027-aprobado'); ok('1 norma incumplida' in estado(), 'X4: cambiar el descanso semanal a 24 h cambia la revisión')
+    ve('reglas'); g.fill('[data-p="descansoSemanalH"]', '32'); g.press('[data-p="descansoSemanalH"]', 'Tab'); g.wait_for_timeout(200); abre('cpbv-2027-aprobado'); ok('2 normas incumplidas' in estado(), 'X4: y volver a 32 h la deja como estaba'); ve('reglas'); g.locator('#rg-reset').click() if g.locator('#rg-reset').count() else None; g.wait_for_timeout(150); ok(g.evaluate("localStorage.getItem('cpbv-reglas')") in (None, '{}'), 'X4: «volver a las del acuerdo» borra los cambios')
+    # X5: tema oscuro
+    g.click('#b-tema'); ok(g.evaluate("document.documentElement.dataset.theme") == 'dark', 'X5: se pasa al tema oscuro'); g.reload(); g.wait_for_selector('#b-tema'); g.wait_for_timeout(300); ok(g.evaluate("document.documentElement.dataset.theme") == 'dark', 'X5: lo recuerda'); g.click('#b-tema'); ok(g.evaluate("document.documentElement.dataset.theme") != 'dark', 'X5: y vuelve al claro')
+    # X6: descargar varios a la vez
+    ve('inicio'); g.click('[data-tab=bajar]'); g.wait_for_timeout(150); g.locator('[data-bajar]').nth(0).check(); g.wait_for_timeout(100); g.locator('[data-bajar]').nth(1).check(); g.wait_for_timeout(100)
+    with g.expect_download() as d: g.click('#d-bajar')
+    zp = os.path.join(TMP, 'v.zip'); d.value.save_as(zp); import zipfile; ok(len(zipfile.ZipFile(zp).namelist()) >= 2, 'X6: descarga varios calendarios en un .zip'); g.click('[data-tab=elegir]')
     # edición
-    ve('calendario'); ok(g.locator('.cuad tr.t td[data-i]').count() == 365, 'dibuja los 365 días'); g.locator('.cuad tr.t td[data-i="20"]').click(); antes = g.input_value('#e-t'); g.select_option('#e-t', 'A' if antes != 'A' else 'B'); g.wait_for_timeout(200)
+    abre('cpbv-2027-recomendado'); ok(g.locator('.cuad tr.t td[data-i]').count() == 365, 'dibuja los 365 días'); g.locator('.cuad tr.t td[data-i="20"]').click(); antes = g.input_value('#e-t'); g.select_option('#e-t', 'A' if antes != 'A' else 'B'); g.wait_for_timeout(200)
     ok('Copia de' in nombre() and g.inner_text('#a-tipo').startswith('Tu copia'), 'editar crea una copia'); ok('Cumple todo' not in estado(), 'la revisión reacciona al cambio')
     g.click('#cierra'); g.click('#deshacer'); ok('Cumple todo' in estado(), 'deshacer recupera el estado'); g.reload(); g.wait_for_selector('.cuad'); ok('Copia de' in nombre(), 'la copia sigue abierta tras recargar')
     abre('cpbv-2027-recomendado'); ve('calendario'); g.click('#menu summary')
@@ -76,7 +91,7 @@ with sync_playwright() as p:
     for k in s2: abre(k['id']); g.click('#borrar'); g.click('#borrar')
     abre('cpbv-2027-minimos') if g.locator('[data-abre="cpbv-2027-minimos"]').is_visible() else abre('cpbv-2027-aprobado'); ve('revision'); ok('Tengo que hacer algo' in g.inner_text('#v-revision') and g.locator('#r-arregla').count() == 1, 'W1: la revisión dice si hay que hacer algo y ofrece arreglarlo')
     # W4: contadores explicados
-    abre('cpbv-2027-recomendado'); ve('contadores'); t = g.inner_text('#v-contadores'); ok(all(x in t for x in ('Día rojo', 'Día negro', 'Cada casilla es una persona', 'fila A y columna 11 es a11')), 'W3: los contadores explican sus palabras'); g.click('[data-calor="sep"]'); g.click('[data-persona="e31"]'); t = g.inner_text('.persona'); ok('persona 31 del turno E' in t and t.count(' de ') >= 4, 'W3: al tocar una casilla salen sus refuerzos')
+    abre('cpbv-2027-recomendado'); ve('contadores'); g.select_option('#an-mas', 'cpbv-2027-recomendado'); g.wait_for_timeout(200); t = g.inner_text('#v-contadores'); ok(all(x in t for x in ('Día rojo', 'Día negro', 'Cada casilla es una persona', 'fila A y columna 11 es a11')), 'W3: los contadores explican sus palabras'); g.click('[data-calor="sep"]'); g.click('[data-persona="e31"]'); t = g.inner_text('.persona'); ok('persona 31 del turno E' in t and t.count(' de ') >= 4, 'W3: al tocar una casilla salen sus refuerzos')
     ve('generar'); g.select_option('#g-cuantos', '1'); g.locator('summary', has_text='Jornada').click(); g.fill('#g-jornada', '1523.7'); g.press('#g-jornada', 'Tab'); g.click('#g-ir'); g.wait_for_selector('#g-error .nota', timeout=20000); ok('59 guardias' in g.inner_text('#g-error'), 'con 35 h explica por qué no cabe')
     for w in (360, 820):
         g.set_viewport_size({'width': w, 'height': 800})

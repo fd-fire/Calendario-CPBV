@@ -103,19 +103,51 @@ async function conClaude(q) {
   catch (e) { const i = chat.indexOf(m); if (i >= 0) chat.splice(i, 1); if (e.code === 'not_granted') muestraClaude = null; chat.push({ de: 'app', texto: e.code === 'rate_limited' ? 'Claude está ocupado o has llegado a tu límite de uso. Te contesto con lo que sé yo.' : 'No he podido preguntar a Claude. Te contesto con lo que sé yo.' }, { de: 'app', ...await responde(q) }); }
   pensando = null; pintaChat();
 }
+/* ---- IA gratuita en Cloudflare, solo en la web pública: contesta lo que la aplicación no sabe y puede pedir acciones de una lista cerrada ---- */
+const NUBE = '/*NUBE*/', hayNube = () => /^https:/.test(NUBE) && location.origin === 'https://fd-fire.github.io';
+const PAGINAS = { calendarios: 'inicio', calendario: 'calendario', analisis: 'contadores', reglas: 'reglas', generador: 'generar' };
+function contextoNube() { return [contexto(), 'Calendarios guardados (id: nombre, año): ' + todos().filter(x => !viejo(x)).map(x => `${x.id}: ${x.nombre}, ${x.anyo}`).join('; ') + '.', `Página abierta: ${E.vista}.`, 'Si la persona pide crear o hacer calendarios de uno o varios años, usa la acción generar (anyo = el primero, cuantos = cuántos años seguidos). Si pide arreglar uno, usa arreglar con su id.'].join('\n').slice(0, 11500); }
+const leeJSON = s => { const a = s.indexOf('{'), b = s.lastIndexOf('}'); if (a < 0 || b < a) return null; try { return JSON.parse(s.slice(a, b + 1)); } catch (e) { return null; } };
+/* Solo pasa lo que está en la lista y con datos válidos. Generar y arreglar crean calendarios nuevos: se confirman antes. */
+function validaAccion(x) {
+  if (!x || typeof x !== 'object') return null; const t = x.tipo, c = act();
+  if (t === 'abrir_calendario' && busca(String(x.id))) return { tipo: t, id: String(x.id), txt: `Abrir ${busca(String(x.id)).nombre}` };
+  if (t === 'ver_revision') return { tipo: t, txt: 'Abrir la revisión' };
+  if (t === 'ver_dia' && /^\d{4}-\d\d-\d\d$/.test(x.fecha) && !isNaN(Date.parse(x.fecha)) && +x.fecha.slice(0, 4) === c.anyo) return { tipo: t, fecha: x.fecha, txt: `Ver el ${larga(x.fecha)}` };
+  if (t === 'ver_persona' && subs.includes(String(x.subindice).toLowerCase())) return { tipo: t, s: String(x.subindice).toLowerCase(), txt: `Ver el calendario de ${String(x.subindice).toLowerCase()}` };
+  if (t === 'ir' && PAGINAS[x.pagina]) return { tipo: t, v: PAGINAS[x.pagina], txt: 'Ir a ' + x.pagina };
+  if (t === 'generar' && Number.isInteger(+x.anyo) && +x.anyo >= 2020 && +x.anyo <= 2100) { const n = Math.max(1, Math.min(10, +x.cuantos || 1)); return { tipo: t, y: +x.anyo, n, confirmar: 1, txt: n > 1 ? `Generar de ${x.anyo} a ${+x.anyo + n - 1}` : `Generar ${x.anyo}` }; }
+  if (t === 'arreglar' && busca(String(x.id))) return { tipo: t, id: String(x.id), confirmar: 1, txt: `Arreglar una copia de ${busca(String(x.id)).nombre}` };
+  return null;
+}
+async function hazAccion(a) {
+  if (a.tipo === 'abrir_calendario') abreCal(a.id); else if (a.tipo === 'ver_revision') ir('revision'); else if (a.tipo === 'ver_dia') { ir('calendario'); abrir(FX.idx(a.fecha)); } else if (a.tipo === 'ver_persona') { E.ver = a.s; ir('calendario'); } else if (a.tipo === 'ir') ir(a.v);
+  else if (a.tipo === 'generar') return (await ordenCrear(`genera el calendario de ${a.y}${a.n > 1 ? ' a ' + (a.y + a.n - 1) : ''}`))?.texto || '';
+  else if (a.tipo === 'arreglar') { abreCal(a.id, 'revision'); await new Promise(r => setTimeout(r, 60)); if (!$('r-arregla')) return 'Ese calendario no tiene nada que arreglar.'; arregla(); return 'Arreglando una copia. Sale en «Calendarios» con «(arreglado)» en el nombre.'; }
+  return 'Hecho.';
+}
+async function conNube(q) {
+  const m = { de: 'app', texto: 'Pensando…' }; chat.push(m); pintaChat(); pensando = new AbortController();
+  try { const hist = chat.filter(x => x !== m && x.texto && !x.cam).slice(-7, -1).map(x => ({ de: x.de, texto: x.texto }));
+    const r = await fetch(NUBE, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pregunta: q, contexto: contextoNube(), historial: hist }), signal: pensando.signal }), d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.respuesta) throw new Error(d.error || String(r.status)); const j = leeJSON(d.respuesta); m.texto = (j && typeof j.texto === 'string' ? j.texto : d.respuesta).trim().slice(0, 2000) || 'No ha habido respuesta.'; m.deIA = 1;
+    const a = validaAccion(j && j.accion); if (a) { m.accion = a; if (!a.confirmar) m.hecho = await hazAccion(a) === 'Hecho.' ? a.txt + '.' : ''; }
+  } catch (e) { const i = chat.indexOf(m); if (i >= 0) chat.splice(i, 1); chat.push({ de: 'app', texto: e.message === 'limite' ? 'Has hecho muchas preguntas seguidas. Espera unos minutos. Mientras, te contesto con lo que sé yo.' : 'La IA gratuita no contesta ahora; puede que se haya acabado el cupo de hoy. Te contesto con lo que sé yo.' }, { de: 'app', ia: q, ...await responde(q) }); }
+  pensando = null; pintaChat();
+}
 /* ---- panel ---- */
-async function pregunta(q) { q = q.trim().slice(0, 600); if (!q || pensando) return; chat.push({ de: 'yo', texto: q }); $('as-q').value = ''; pintaChat(); if (muestraClaude) return conClaude(q); const r = await responde(q); chat.push({ de: 'app', ia: q, ...r }); pintaChat(); }
+async function pregunta(q) { q = q.trim().slice(0, 600); if (!q || pensando) return; chat.push({ de: 'yo', texto: q }); $('as-q').value = ''; pintaChat(); if (muestraClaude) return conClaude(q); const r = await responde(q); if (r.ia && hayNube()) return conNube(q); chat.push({ de: 'app', ia: q, ...r }); pintaChat(); }
 function tarjeta(m, k) {
   const e = m.efe || (m.efe = efecto(m.cam)), r = x => `${pl(x.reglas.filter(q => q.estado === 'falla').reduce((s, q) => s + q.casos.length, 0), 'caso contra las normas', 'casos contra las normas')} y ${pl(x.resumen.avisan, 'aviso de reparto', 'avisos de reparto')}`, vale = m.id === E.id && m.v === (act().v || 0);
   return `<ul class="cam">${(m.lin = m.lin || enTexto(m.cam)).map(x => `<li>${esc(x)}</li>`).join('')}</ul><p class="peq">Antes: ${r(e.a)}. Después: <b>${r(e.b)}</b>.</p>${e.van.length ? `<p class="peq bien">Arregla: ${esc(e.van.slice(0, 4).map(q => q[1].t).join('; '))}${e.van.length > 4 ? ` y ${e.van.length - 4} más` : ''}.</p>` : ''}${e.nuevos.length ? `<p class="peq alerta">Estropea: ${esc(e.nuevos.slice(0, 4).map(q => q[1].t).join('; '))}${e.nuevos.length > 4 ? ` y ${e.nuevos.length - 4} más` : ''}.</p>` : ''}${m.hecho ? `<p class="peq mut">${m.hecho}</p>` : vale ? `<div class="barra"><button class="b pri" data-si="${k}">Aplicar</button><button class="b" data-no="${k}">Descartar</button></div>` : '<p class="peq mut">El calendario ha cambiado desde esta propuesta. Vuelve a preguntar.</p>'}`;
 }
-function pintaChat() { const e = $('as-log'); if ($('asistente').hidden) return; e.innerHTML = chat.map((m, k) => `<div class="msg ${m.de}"><p>${esc(m.texto)}</p>${m.cam ? tarjeta(m, k) : ''}${m.ia && k === chat.length - 1 ? botonesIA(m.ia, k) : ''}</div>`).join(''); e.scrollTop = e.scrollHeight; }
+function pintaChat() { const e = $('as-log'); if ($('asistente').hidden) return; e.innerHTML = chat.map((m, k) => `<div class="msg ${m.de}"><p>${esc(m.texto)}</p>${m.accion ? (m.hecho !== undefined ? (m.hecho ? `<p class="peq mut">${esc(m.hecho)}</p>` : '') : `<div class="barra"><button class="b pri" data-acc-si="${k}">${esc(m.accion.txt)}</button><button class="b" data-acc-no="${k}">No</button></div>`) : ''}${m.deIA ? '<p class="peq mut">Lo ha contestado una IA gratuita. Puede equivocarse; las reglas las comprueba la aplicación.</p>' : ''}${m.cam ? tarjeta(m, k) : ''}${m.ia && k === chat.length - 1 ? botonesIA(m.ia, k) : ''}</div>`).join(''); e.scrollTop = e.scrollHeight; }
 function sugerencias() { const e = $('as-sug'); if (!e || $('asistente').hidden) return; pintaChat(); const c = act(), r = audita(c).resumen; $('as-que').textContent = `Sobre ${c.nombre}`; e.innerHTML = [r.fallan + r.avisan ? '¿Qué hay que revisar?' : '¿Qué diferencia hay con el firmado?', '¿Por qué unos turnos hacen más que otros?', '¿Quién trabaja en Navidad?', ...(r.fallan + r.avisan ? ['Arregla lo más grave'] : ['Resumen de e31'])].map(x => `<button class="b" data-sug="${esc(x)}">${esc(x)}</button>`).join(''); }
 const abreAsistente = () => { $('asistente').hidden = false; document.body.classList.add('con-as'); if (!chat.length) chat.push({ de: 'app', texto: 'Pregúntame por un día, un turno, un subíndice o una regla. También puedo probar cambios: te enseño qué arreglan y qué estropean, y decides tú.' }); sugerencias(); pintaChat(); if (matchMedia('(min-width:821px)').matches) $('as-q').focus(); };
 const cierraAsistente = () => { $('asistente').hidden = true; document.body.classList.remove('con-as'); };
 $('b-as').onclick = () => $('asistente').hidden ? abreAsistente() : cierraAsistente(); $('as-x').onclick = cierraAsistente;
 $('as-f').onsubmit = e => { e.preventDefault(); pregunta($('as-q').value); };
-$('asistente').addEventListener('click', async e => { const d = e.target.dataset; if (d.sug) return pregunta(d.sug); if (d.no !== undefined) { chat[+d.no].hecho = 'Descartado.'; return pintaChat(); }
+$('asistente').addEventListener('click', async e => { const d = e.target.dataset; if (d.sug) return pregunta(d.sug); if (d.accNo !== undefined) { chat[+d.accNo].hecho = 'Descartado.'; return pintaChat(); } if (d.accSi !== undefined) { const m = chat[+d.accSi]; m.hecho = 'En marcha.'; pintaChat(); m.hecho = await hazAccion(m.accion) || 'Hecho.'; return pintaChat(); } if (d.no !== undefined) { chat[+d.no].hecho = 'Descartado.'; return pintaChat(); }
   if (d.si !== undefined) { const m = chat[+d.si]; if (m.id !== E.id || m.v !== (act().v || 0)) return pintaChat(); m.hecho = 'Aplicado. Con «Deshacer», en el cuadrante, vuelve atrás.'; cambia(k => { const n = aplica(k, m.cam); k.titular = n.titular; k.refuerzo = n.refuerzo; }); return pintaChat(); }
   if (d.copiar !== undefined) { const t = `${contexto()}\n\nCuadrante (día, turno y refuerzo):\n${todoTexto()}\n\nPregunta: ${chat[+d.copiar].ia}`; try { await navigator.clipboard.writeText(t); e.target.textContent = 'Copiado'; } catch (x) { e.target.outerHTML = `<textarea readonly rows="5">${esc(t)}</textarea>`; } } });
 if (window.claude?.use) window.claude.use('sample').then(s => { muestraClaude = s; if (s) { $('as-pie').textContent = 'Contesta Claude con tu cuenta y tu límite de uso. Las reglas las comprueba siempre la aplicación.'; sugerencias(); } }).catch(() => {});

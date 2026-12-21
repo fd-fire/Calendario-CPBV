@@ -3,7 +3,7 @@
 import json, os, subprocess, sys
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); D = os.path.join(R, 'datos'); PREV = os.path.join(D, 'cpbv-2026.json')
 JS = "const M=require('./src/motor.js'),fs=require('fs'),l=f=>JSON.parse(fs.readFileSync(f)),a=M.auditar(l(process.argv[1]),process.argv.slice(2).map(l));console.log(JSON.stringify({r:Object.fromEntries(a.reglas.map(x=>[x.id,x.casos.length])),c:Object.fromEntries(M.TURNOS.map(t=>{const k=a.contadores.turnos[t];return[t,[k.titulares,k.sabados,k.domingos,k.rojos,k.vacDias]]}))}))"
-IGUAL = ['cobertura', 'jornada', 'descanso12', 'maximo-mes', 'descanso-semanal', 'vac-sin-guardias', 'vac-periodos', 'negro-repetido', 'navidad-doble', 'vispera-vacaciones', 'ref-separacion', 'ritmo', 'crema']  # mismo número de casos
+IGUAL = ['cobertura', 'jornada', 'descanso12', 'maximo-mes', 'descanso-semanal', 'vac-sin-guardias', 'vac-periodos', 'negro-repetido', 'navidad-doble', 'vispera-vacaciones', 'ref-separacion', 'ritmo', 'crema', 'pareja', 'fallas-salida']  # mismo número de casos
 SI_NO = ['negros-acumulado', 'vac-iguales', 'rojos-acumulado']  # cada auditor cuenta los casos a su manera: se compara si hay o no
 mal = 0
 MU = os.path.join(R, 'tests', 'muestras'); FIR = os.path.join(D, 'cpbv-2027-aprobado.json')

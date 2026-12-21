@@ -1,6 +1,6 @@
 # Plan: hablar con una IA dentro de la aplicación
 
-Estado: **propuesta, sin construir**. Consultado el 21/12/2026.
+Estado: **construido (opción A)** el 21/12/2026. Worker `cpbv-asistente` en la cuenta gratuita de Cloudflare del usuario, modelo `@cf/zai-org/glm-4.7-flash` con el razonamiento apagado (con él encendido devolvía respuestas vacías). Código en `servicios/chat-worker.js`.
 
 ## Qué se quiere
 Escribir una pregunta en el asistente y que una IA conteste ahí mismo, con los datos del calendario abierto. Y que pueda manejar la aplicación: «hazme el calendario de 2028» y que lo genere. Gratis siempre, para todo el mundo, sin riesgo de cobro.
