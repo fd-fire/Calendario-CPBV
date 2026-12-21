@@ -1,0 +1,37 @@
+# Reglas del calendario y de dónde sale cada una
+
+Fuente principal: Acuerdo sobre condiciones de trabajo del personal empleado público del CPBV 2026-2029 (BOP de València nº 76, 23/04/2026, anuncio 2026/04366). Leído el 21/12/2026 en https://bop.dival.es/bop/downloads?anuncioNumReg=2026/04366&lang=es
+
+## Normas (si no se cumplen, el calendario está mal)
+| Regla | Qué dice | Fuente |
+|---|---|---|
+| Jornada | 1.632,5 h al año = 68 guardias de 24 h. 2 son de formación y 2 se descuentan por los 6 días de asuntos propios. Quedan **64 en cuadrante** | Art. 7, 8.2.a, 14 y 24 |
+| Seis turnos | 60 o 61 guardias a ritmo ordinario para cada turno. Las 4 o 3 que faltan hasta 64 son refuerzos en otros turnos | Art. 8.2.a |
+| Descanso entre guardias | Mínimo 12 h. Con guardias de 24 h (8:00 a 8:00), dos días seguidos son 48 h sin descanso: no vale | Art. 10 y 11 |
+| Máximo mensual | 9 guardias de 24 h | Art. 10 |
+| Descanso semanal | 32 h seguidas. Con guardias de 24 h, equivale a dos días libres seguidos en cada ventana de 7 días | Regla del servicio (documento «Reglas»); no está en número en el acuerdo |
+| Vacaciones | Turno completo; en ellas no se hacen guardias; mínimo 7 días naturales por periodo; 165 h ya descontadas | Art. 16 |
+| Periodos de vacaciones | El mismo número para cada turno | README del servicio |
+| Noche de Fallas | 9 h. No van quienes trabajan esa noche ni quienes entran al día siguiente, tampoco de refuerzo | Art. 18 |
+
+## Equidad (criterios de reparto)
+| Criterio | Fuente |
+|---|---|
+| Refuerzos repartidos «equitativamente a lo largo del año» | Art. 8.2.a |
+| Días negros: 1 y 6 de enero, 19 de marzo, 24, 25 y 31 de diciembre. Un turno no repite el mismo día dos años seguidos, ni hace dos en la misma Navidad | Lista: art. 9.2. Criterio: README |
+| Quien hizo de más un año hace de menos el siguiente (contadores) | README |
+| No salir de guardia el mismo día que empiezan las vacaciones | UGT y README |
+| Mismos días de vacaciones para todos | README |
+| Refuerzos en rojo iguales para todos los subíndices | UGT (casos A12 y F22) |
+| Refuerzos de una misma persona a 60 días o más, contando el último del año anterior | Art. 8.2.a y revisión independiente |
+| Refuerzo todos los días de junio a septiembre | Así es en los cuadrantes aprobados de 2026 y de 2027 |
+| Ningún refuerzo a dos días o menos de las vacaciones | Así es en el aprobado de 2027 |
+| Ningún turno trabaja tres fines de semana seguidos | Revisión independiente |
+
+## Supuestos (cambiables en la aplicación)
+- **Días rojos:** sábados, domingos, los seis días negros, el 20 de marzo y todo día que sea festivo en el cuadrante **o** en la lista del decreto. No coinciden del todo: el cuadrante de 2027 pinta el 25 de marzo y el 24 de junio, que no están en la lista; y el de 2026 no pinta el 22 de enero (San Vicente Mártir), que sí está en la lista de su decreto.
+- **20 de marzo:** va en negro en el cuadrante, pero no está en la lista del art. 9.2. Cuenta como día rojo, no como día negro.
+- **Subíndices:** 15 por turno (x11 a x53). Cada persona hace las guardias de su turno y los refuerzos de su subíndice.
+
+## Las 35 horas
+El art. 7 iguala la jornada a la del personal de la Generalitat, según el Decreto 42/2019 o la norma que lo sustituya. El Consell aprobó el 27/11/2026 las 35 h semanales desde el 1/1/2027. Si se aplicaran en proporción: 1.632,5 × 35 / 37,5 = 1.523,7 h, es decir, 63 guardias completas (63,5 exactas); menos 4, quedan 59. Son **menos que las 60 o 61 del ritmo de seis turnos**, así que no se arregla moviendo días: haría falta otro turno, compensar guardias o pagarlas. Decidir si se aplica es una cuestión jurídica, no del calendario.

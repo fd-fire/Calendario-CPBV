@@ -1,0 +1,9 @@
+# Configuración personal de agentes (fuera de git)
+CLAUDE.local.md
+.claude/settings.local.json
+
+# Secretos
+.env
+.env.*
+
+__pycache__/
