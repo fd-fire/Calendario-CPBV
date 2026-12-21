@@ -12,7 +12,7 @@ Fuente principal: Acuerdo sobre condiciones de trabajo del personal empleado pú
 | Descanso semanal | 32 h seguidas. Con guardias de 24 h, equivale a dos días libres seguidos en cada ventana de 7 días | Regla del servicio (documento «Reglas»); no está en número en el acuerdo |
 | Vacaciones | Turno completo; en ellas no se hacen guardias; mínimo 7 días naturales por periodo; 165 h ya descontadas | Art. 16 |
 | Periodos de vacaciones | El mismo número para cada turno | README del servicio |
-| Noche de Fallas | 9 h. No van quienes trabajan esa noche ni quienes entran al día siguiente, tampoco de refuerzo | Art. 18 |
+| Noche de Fallas | Se pagan 9 h, sean cuales sean las trabajadas. El acuerdo no fija la hora de inicio ni cuántos turnos refuerzan: lo decide la Jefatura. No van quienes trabajan esa noche ni quienes entran al día siguiente, tampoco de refuerzo | Art. 18 |
 
 ## Equidad (criterios de reparto)
 | Criterio | Fuente |
