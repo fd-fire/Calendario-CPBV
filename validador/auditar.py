@@ -1,0 +1,506 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Auditor independiente de calendarios de guardias (CPBV).
+
+Uso:
+    python3 validador/auditar.py datos/X.json --previo datos/cpbv-2026.json [--json]
+
+Parte solo de documentos/reglas.md y de los datos. No usa el motor.
+Trabaja persona a persona (turno + subíndice) con horas reales: cada guardia
+empieza a las 8:00 del día y termina a las 8:00 del día siguiente.
+
+Convenios (los que no fija reglas.md se han decidido aquí y se pueden discutir):
+  - Una persona = un subíndice. Hace las guardias titulares de su turno y los
+    refuerzos de su subíndice. Con --previo se enlaza con la misma persona del
+    año anterior (última guardia, refuerzos, Navidad).
+  - Una guardia «cae» en el día en que empieza (mes, día rojo, día negro).
+  - rojos = sábados + domingos + festivos + negros + señalados.
+  - descanso12: menos de 12 h entre el fin de una guardia y el inicio de la
+    siguiente de la misma persona.
+  - descanso-semanal: en cada ventana de 7 días (de 8:00 a 8:00) tiene que haber
+    32 h libres seguidas. Las ventanas que fallan y se solapan se agrupan en un
+    solo caso (episodio) por persona.
+  - maximo-mes: más de 9 guardias de una persona en un mes natural.
+  - jornada: cada persona 64 guardias en cuadrante; cada turno 60 o 61 titulares.
+  - vac-periodos: mismo número de periodos por turno y mínimo 7 días naturales.
+  - fallas: 9 h; turnos asignados; no puede ir quien hace guardia ese día ni
+    quien entra al día siguiente (titular o refuerzo), ni quien está de vacaciones.
+  - negro-repetido / navidad-doble: persona a persona (titular o refuerzo). Si
+    afecta a las 15 personas del turno se cuenta un solo caso del turno.
+    Navidad = 24, 25 y 31 de diciembre de un año y 1 y 6 de enero del siguiente.
+  - negros-acumulado / rojos-acumulado: titulares por turno, año previo + este;
+    avisa si máximo - mínimo > 1 (negros) o > 2 (rojos). Casos = turnos que
+    superan el mínimo en más de la tolerancia.
+  - vispera-vacaciones: guardia que empieza el día anterior al inicio de las
+    vacaciones (se sale a las 8:00 del primer día de vacaciones).
+  - vac-iguales: mismos días de vacaciones por turno.
+  - ref-cuatrimestre: cada persona con 3 o más refuerzos debe tener al menos uno
+    y como mucho dos en cada cuatrimestre (ene-abr, may-ago, sep-dic).
+  - ref-separacion: menos de 60 días entre dos refuerzos de la misma persona
+    (incluye el último del año previo).
+  - ref-rojos: refuerzos en día rojo por persona; casos = personas fuera de
+    {suelo(media), techo(media)}.
+  - ritmo: menos de 72 h de descanso entre el fin de una guardia titular y el
+    inicio de la siguiente del mismo turno (es decir, titulares a 3 días o menos).
+"""
+import argparse
+import json
+import math
+import sys
+from collections import Counter, defaultdict
+from datetime import date, datetime, timedelta
+
+TURNOS = "ABCDEF"
+SUBS = [f"{i}{j}" for i in range(1, 6) for j in range(1, 4)]
+NORMAS = ["cobertura", "jornada", "descanso12", "maximo-mes", "descanso-semanal",
+          "vac-sin-guardias", "vac-periodos", "fallas"]
+EQUIDAD = ["negro-repetido", "navidad-doble", "negros-acumulado", "vispera-vacaciones",
+           "vac-iguales", "ref-cuatrimestre", "ref-separacion", "ref-rojos",
+           "rojos-acumulado", "ritmo"]
+IDS = NORMAS + EQUIDAD
+H = timedelta(hours=1)
+DIAS = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"]
+
+
+def d2s(d):
+    return d.isoformat()
+
+
+def s2d(s):
+    return date.fromisoformat(s)
+
+
+class Cal:
+    """Un calendario cargado, con sus guardias por persona."""
+
+    def __init__(self, raw):
+        self.raw = raw
+        self.anyo = raw["anyo"]
+        self.d0 = date(self.anyo, 1, 1)
+        self.ndias = (date(self.anyo + 1, 1, 1) - self.d0).days
+        self.titular = raw.get("titular", "")
+        self.refuerzo = [(r.lower() if isinstance(r, str) else r) for r in raw.get("refuerzo", [])]
+        self.vac = defaultdict(list)
+        for v in raw.get("vacaciones", []):
+            self.vac[v["turno"]].append((s2d(v["ini"]), s2d(v["fin"])))
+        for t in self.vac:
+            self.vac[t].sort()
+        self.festivos = {s2d(x["f"]) for x in raw.get("festivos", [])}
+        self.negros = {s2d(x["f"]): x.get("n", "") for x in raw.get("negros", [])}
+        self.senalados = {s2d(x["f"]) for x in raw.get("senalados", [])}
+        self.fallas = raw.get("fallas") or {}
+
+    def dia(self, i):
+        return self.d0 + timedelta(days=i)
+
+    def dias(self):
+        return [self.dia(i) for i in range(self.ndias)]
+
+    def es_rojo(self, d):
+        return d.weekday() >= 5 or d in self.festivos or d in self.negros or d in self.senalados
+
+    def tit(self, d):
+        i = (d - self.d0).days
+        if 0 <= i < len(self.titular):
+            return self.titular[i]
+        return None
+
+    def ref(self, d):
+        i = (d - self.d0).days
+        if 0 <= i < len(self.refuerzo):
+            return self.refuerzo[i]
+        return None
+
+    def dias_titular(self, turno):
+        return [self.dia(i) for i, c in enumerate(self.titular[:self.ndias]) if c == turno]
+
+    def dias_refuerzo(self, persona):
+        p = persona.lower()
+        return [self.dia(i) for i, r in enumerate(self.refuerzo[:self.ndias]) if r == p]
+
+    def guardias(self, persona):
+        """Lista ordenada de (dia, tipo) de la persona. tipo: 'T' o 'R'."""
+        g = [(d, "T") for d in self.dias_titular(persona[0].upper())]
+        g += [(d, "R") for d in self.dias_refuerzo(persona)]
+        g.sort()
+        return g
+
+    def en_vacaciones(self, turno, d):
+        return any(a <= d <= b for a, b in self.vac.get(turno, []))
+
+
+def inicio(d):
+    return datetime(d.year, d.month, d.day, 8)
+
+
+def fin(d):
+    return inicio(d) + 24 * H
+
+
+def personas():
+    return [t.lower() + s for t in TURNOS for s in SUBS]
+
+
+def agrupa_por_turno(casos_persona):
+    """casos_persona: dict clave -> {persona: texto}. Si la clave afecta a las 15
+    personas de un turno, deja un solo caso de turno."""
+    out = []
+    for clave, pers in casos_persona.items():
+        por_turno = defaultdict(list)
+        for p in pers:
+            por_turno[p[0]].append(p)
+        for t, lista in sorted(por_turno.items()):
+            if len(lista) == 15:
+                out.append(f"turno {t.upper()}: {pers[lista[0]]}")
+            else:
+                for p in sorted(lista):
+                    out.append(f"{p}: {pers[p]}")
+    return out
+
+
+def auditar(cal, prev=None):
+    R = {i: [] for i in IDS}
+    P = personas()
+    dias = cal.dias()
+
+    # ---------- cobertura ----------
+    if len(cal.titular) != cal.ndias:
+        R["cobertura"].append(f"la cadena titular tiene {len(cal.titular)} días y el año {cal.ndias}")
+    if len(cal.refuerzo) != cal.ndias:
+        R["cobertura"].append(f"la lista de refuerzos tiene {len(cal.refuerzo)} días y el año {cal.ndias}")
+    validos = set(P)
+    for d in dias:
+        t = cal.tit(d)
+        r = cal.ref(d)
+        if t not in TURNOS or t is None:
+            R["cobertura"].append(f"{d2s(d)}: sin turno titular válido ({t!r})")
+        if r is not None:
+            if r not in validos:
+                R["cobertura"].append(f"{d2s(d)}: refuerzo no válido ({r!r})")
+            elif t and r[0].upper() == t:
+                R["cobertura"].append(f"{d2s(d)}: el refuerzo {r} es del mismo turno que está de guardia ({t})")
+    sin_ref = [d for d in dias if cal.ref(d) is None]
+
+    # guardias por persona (con enlace al año previo)
+    G = {p: cal.guardias(p) for p in P}
+    Gp = {p: (prev.guardias(p) if prev else []) for p in P}
+
+    # ---------- jornada ----------
+    for t in TURNOS:
+        n = len(cal.dias_titular(t))
+        if n not in (60, 61):
+            R["jornada"].append(f"turno {t}: {n} guardias titulares (deben ser 60 o 61)")
+    for p in P:
+        n = len(G[p])
+        if n != 64:
+            nt = sum(1 for _, k in G[p] if k == "T")
+            R["jornada"].append(f"{p}: {n} guardias en cuadrante ({nt} titulares + {n - nt} refuerzos), "
+                                f"{n * 24} h; deben ser 64 ({64 * 24} h)")
+
+    # ---------- descanso12 ----------
+    for p in P:
+        g = ([x for x in Gp[p]][-1:] if Gp[p] else []) + G[p]
+        for (a, ka), (b, kb) in zip(g, g[1:]):
+            desc = (inicio(b) - fin(a)) / H
+            if desc < 12:
+                R["descanso12"].append(f"{p}: {d2s(a)} ({ka}) y {d2s(b)} ({kb}), {desc:.0f} h de descanso entre guardias")
+
+    # ---------- maximo-mes ----------
+    for p in P:
+        c = Counter(d.month for d, _ in G[p])
+        for m, n in sorted(c.items()):
+            if n > 9:
+                R["maximo-mes"].append(f"{p}: {n} guardias en {cal.anyo}-{m:02d}")
+
+    # ---------- descanso-semanal ----------
+    for p in P:
+        ocupado = {d for d, _ in G[p]} | {d for d, _ in Gp[p]}
+        primer = cal.d0 - timedelta(days=6) if prev else cal.d0
+        ultimo = cal.dia(cal.ndias - 7)
+        fallos = []
+        w = primer
+        while w <= ultimo:
+            # ventana [w 8:00, w+7 8:00): busca el mayor hueco libre en horas reales
+            t0 = inicio(w)
+            t1 = t0 + 7 * 24 * H
+            cur = t0
+            mejor = timedelta(0)
+            for k in range(7):
+                d = w + timedelta(days=k)
+                if d in ocupado:
+                    mejor = max(mejor, inicio(d) - cur)
+                    cur = fin(d)
+            mejor = max(mejor, t1 - cur)
+            if mejor < 32 * H:
+                fallos.append((w, mejor / H))
+            w += timedelta(days=1)
+        # agrupar ventanas solapadas en episodios
+        ep = []
+        for w, h in fallos:
+            if ep and (w - ep[-1][1]).days <= 6:
+                ep[-1][1] = w
+                ep[-1][2] += 1
+            else:
+                ep.append([w, w, 1])
+        for a, b, n in ep:
+            fin_ep = b + timedelta(days=6)
+            gs = sorted(d for d in ocupado if a <= d <= fin_ep)
+            R["descanso-semanal"].append(
+                f"{p}: del {d2s(a)} al {d2s(fin_ep)} no hay 32 h libres seguidas en {n} ventana(s) de 7 días; "
+                f"guardias: {', '.join(x.strftime('%d/%m') for x in gs)}")
+
+    # ---------- vacaciones ----------
+    for p in P:
+        t = p[0].upper()
+        for d, k in G[p]:
+            if cal.en_vacaciones(t, d):
+                R["vac-sin-guardias"].append(f"{p}: guardia {'titular' if k == 'T' else 'de refuerzo'} el {d2s(d)}, dentro de sus vacaciones")
+    R["vac-sin-guardias"] = _colapsa(R["vac-sin-guardias"])
+
+    nper = {t: len(cal.vac.get(t, [])) for t in TURNOS}
+    moda_per = Counter(nper.values()).most_common(1)[0][0]
+    for t in TURNOS:
+        if nper[t] != moda_per:
+            R["vac-periodos"].append(f"turno {t}: {nper[t]} periodos de vacaciones (los demás, {moda_per})")
+        for a, b in cal.vac.get(t, []):
+            n = (b - a).days + 1
+            if n < 7:
+                R["vac-periodos"].append(f"turno {t}: periodo {d2s(a)} a {d2s(b)} de {n} días (mínimo 7)")
+        vv = cal.vac.get(t, [])
+        for (a1, b1), (a2, b2) in zip(vv, vv[1:]):
+            if a2 <= b1:
+                R["vac-periodos"].append(f"turno {t}: periodos solapados {d2s(a1)}..{d2s(b1)} y {d2s(a2)}..{d2s(b2)}")
+
+    vdias = {t: sum((b - a).days + 1 for a, b in cal.vac.get(t, [])) for t in TURNOS}
+    moda_v = Counter(vdias.values()).most_common(1)[0][0]
+    for t in TURNOS:
+        if vdias[t] != moda_v:
+            R["vac-iguales"].append(f"turno {t}: {vdias[t]} días de vacaciones (lo más común, {moda_v})")
+
+    # víspera de vacaciones
+    for p in P:
+        t = p[0].upper()
+        todas = Gp[p][-1:] + G[p]
+        for a, b in cal.vac.get(t, []):
+            ant = a - timedelta(days=1)
+            for d, k in todas:
+                if d == ant:
+                    R["vispera-vacaciones"].append(
+                        f"{p}: guardia {'titular' if k == 'T' else 'de refuerzo'} el {d2s(d)}; sale a las 8:00 del {d2s(a)}, primer día de vacaciones")
+    R["vispera-vacaciones"] = _colapsa(R["vispera-vacaciones"])
+
+    # ---------- fallas ----------
+    f = cal.fallas
+    if not f or not f.get("f"):
+        R["fallas"].append("no hay noche de Fallas definida")
+    else:
+        fd = s2d(f["f"])
+        ts = f.get("turnos")
+        if not ts:
+            R["fallas"].append(f"{d2s(fd)}: no hay turnos asignados a la noche de Fallas")
+        else:
+            if f.get("horas") != 9:
+                R["fallas"].append(f"{d2s(fd)}: la noche de Fallas dura {f.get('horas')} h (deben ser 9)")
+            sig = fd + timedelta(days=1)
+            for t in ts:
+                if cal.tit(fd) == t:
+                    R["fallas"].append(f"{d2s(fd)}: el turno {t} va a Fallas y está de guardia ese mismo día")
+                if cal.tit(sig) == t:
+                    R["fallas"].append(f"{d2s(fd)}: el turno {t} va a Fallas y entra de guardia al día siguiente ({d2s(sig)})")
+                if cal.en_vacaciones(t, fd):
+                    R["fallas"].append(f"{d2s(fd)}: el turno {t} va a Fallas y está de vacaciones")
+            for d in (fd, sig):
+                r = cal.ref(d)
+                if r and r[0].upper() in ts:
+                    R["fallas"].append(f"{d2s(fd)}: {r} va a Fallas con su turno y tiene refuerzo el {d2s(d)}")
+
+    # ---------- negros ----------
+    def negros_persona(c, p):
+        return {d: k for d, k in c.guardias(p) if d in c.negros}
+
+    if prev:
+        rep = defaultdict(dict)
+        for p in P:
+            a = negros_persona(prev, p)
+            b = negros_persona(cal, p)
+            for d in b:
+                dp = date(d.year - 1, d.month, d.day)
+                if dp in a:
+                    rep[d][p] = f"hace {cal.negros[d]} ({d.strftime('%d/%m')}) en {prev.anyo} y en {cal.anyo}"
+        R["negro-repetido"] = agrupa_por_turno(dict(sorted(rep.items())))
+
+    # Navidad: dic (24, 25, 31) de un año + ene (1, 6) del siguiente
+    navs = []
+    if prev:
+        navs.append((f"Navidad {prev.anyo}-{cal.anyo}",
+                     [(prev, d) for d in sorted(prev.negros) if d.month == 12] +
+                     [(cal, d) for d in sorted(cal.negros) if d.month == 1]))
+    navs.append((f"Navidad {cal.anyo}-{cal.anyo + 1} (solo diciembre)",
+                 [(cal, d) for d in sorted(cal.negros) if d.month == 12]))
+    for nombre, lista in navs:
+        doble = {}
+        for p in P:
+            hechos = []
+            for c, d in lista:
+                if c.tit(d) == p[0].upper() or c.ref(d) == p:
+                    hechos.append(d)
+            if len(hechos) >= 2:
+                doble[p] = f"{nombre}: " + " y ".join(d2s(x) for x in hechos)
+        R["navidad-doble"] += agrupa_por_turno({nombre: doble})
+
+    # ---------- contadores ----------
+    def contadores(c):
+        out = {}
+        for t in TURNOS:
+            dt = c.dias_titular(t)
+            out[t] = {
+                "titulares": len(dt),
+                "sabados": sum(1 for d in dt if d.weekday() == 5),
+                "domingos": sum(1 for d in dt if d.weekday() == 6),
+                "rojos": sum(1 for d in dt if c.es_rojo(d)),
+                "negros": sum(1 for d in dt if d in c.negros),
+                "refuerzos": sum(1 for r in c.refuerzo[:c.ndias] if r and r[0].upper() == t),
+                "vacaciones_dias": sum((b - a).days + 1 for a, b in c.vac.get(t, [])),
+            }
+        return out
+
+    cont = contadores(cal)
+    contp = contadores(prev) if prev else None
+    acum = {t: {k: cont[t][k] + (contp[t][k] if contp else 0) for k in cont[t]} for t in TURNOS}
+
+    for rid, clave, tol in (("negros-acumulado", "negros", 1), ("rojos-acumulado", "rojos", 2)):
+        vals = {t: acum[t][clave] for t in TURNOS}
+        mn, mx = min(vals.values()), max(vals.values())
+        if mx - mn > tol:
+            resumen = ", ".join(f"{t}={vals[t]}" for t in TURNOS)
+            for t in TURNOS:
+                if vals[t] - mn > tol:
+                    R[rid].append(f"turno {t}: {vals[t]} {clave} acumulados"
+                                  f"{' (' + str(contp[t][clave]) + ' + ' + str(cont[t][clave]) + ')' if contp else ''}"
+                                  f", {vals[t] - mn} más que el mínimo ({resumen})")
+
+    # ---------- refuerzos ----------
+    refs = {p: cal.dias_refuerzo(p) for p in P}
+    for p in P:
+        r = refs[p]
+        if len(r) >= 3:
+            c = [0, 0, 0]
+            for d in r:
+                c[(d.month - 1) // 4] += 1
+            if min(c) == 0 or max(c) > 2:
+                R["ref-cuatrimestre"].append(
+                    f"{p}: refuerzos por cuatrimestre {c[0]}-{c[1]}-{c[2]} ({', '.join(d.strftime('%d/%m') for d in r)})")
+        ant = (prev.dias_refuerzo(p)[-1:] if prev else [])
+        serie = ant + r
+        for a, b in zip(serie, serie[1:]):
+            n = (b - a).days
+            if n < 60:
+                R["ref-separacion"].append(f"{p}: {n} días entre los refuerzos del {d2s(a)} y del {d2s(b)}")
+    rr = {p: sum(1 for d in refs[p] if cal.es_rojo(d)) for p in P}
+    media = sum(rr.values()) / len(P)
+    lo, hi = math.floor(media), math.ceil(media)
+    for p in P:
+        if rr[p] < lo or rr[p] > hi:
+            R["ref-rojos"].append(
+                f"{p}: {rr[p]} refuerzos en rojo de {len(refs[p])} (media {media:.2f}; lo equitativo es {lo}"
+                f"{'' if lo == hi else ' o ' + str(hi)}): "
+                f"{', '.join(d.strftime('%d/%m') for d in refs[p] if cal.es_rojo(d)) or 'ninguno'}")
+
+    # ---------- ritmo ----------
+    for t in TURNOS:
+        dt = (prev.dias_titular(t)[-1:] if prev else []) + cal.dias_titular(t)
+        for a, b in zip(dt, dt[1:]):
+            desc = (inicio(b) - fin(a)) / H
+            if desc < 72:
+                R["ritmo"].append(f"turno {t}: titulares el {d2s(a)} y el {d2s(b)}, {desc:.0f} h de descanso entre ellas")
+
+    reglas = {i: {"casos": len(R[i]), "detalle": R[i]} for i in IDS}
+    incumplidas = sum(1 for i in NORMAS if R[i])
+    info = {
+        "dias_sin_refuerzo": len(sin_ref),
+        "refuerzos_por_persona": dict(sorted(Counter(len(refs[p]) for p in P).items())),
+        "refuerzos_en_rojo_por_persona": dict(sorted(Counter(rr.values()).items())),
+    }
+    return {"id": cal.raw.get("id"), "anyo": cal.anyo, "previo": prev.raw.get("id") if prev else None,
+            "normas_incumplidas": incumplidas, "reglas": reglas, "contadores": cont,
+            "contadores_previo": contp, "acumulado": acum if prev else None, "info": info}
+
+
+def _colapsa(lineas):
+    """Si las 15 personas de un turno tienen la misma línea (salvo el nombre), deja una del turno."""
+    grupos = defaultdict(list)
+    orden = []
+    for l in lineas:
+        p, resto = l.split(": ", 1)
+        clave = (p[0], resto)
+        if clave not in grupos:
+            orden.append(clave)
+        grupos[clave].append(p)
+    out = []
+    for clave in orden:
+        t, resto = clave
+        ps = grupos[clave]
+        if len(ps) == 15:
+            out.append(f"turno {t.upper()}: {resto}")
+        else:
+            out += [f"{p}: {resto}" for p in ps]
+    return out
+
+
+def informe(res, max_det=12):
+    L = []
+    L.append(f"AUDITORÍA  {res['id']}  (año {res['anyo']}; previo: {res['previo'] or 'ninguno'})")
+    L.append(f"Normas incumplidas: {res['normas_incumplidas']} de {len(NORMAS)}")
+    for titulo, ids in (("NORMAS", NORMAS), ("EQUIDAD", EQUIDAD)):
+        L.append("")
+        L.append(titulo)
+        for i in ids:
+            r = res["reglas"][i]
+            L.append(f"  {'OK  ' if r['casos'] == 0 else 'FALLO' if i in NORMAS else 'AVISO'} {i:20s} {r['casos']:4d} casos")
+            for d in r["detalle"][:max_det]:
+                L.append(f"        - {d}")
+            if r["casos"] > max_det:
+                L.append(f"        ... y {r['casos'] - max_det} más (ver --json o --todo)")
+    L.append("")
+    L.append("CONTADORES POR TURNO (este año)")
+    L.append("  turno  titul  sáb  dom  rojos  negros  refuerzos  vac_días")
+    for t in TURNOS:
+        c = res["contadores"][t]
+        L.append(f"    {t}    {c['titulares']:4d} {c['sabados']:4d} {c['domingos']:4d}  {c['rojos']:4d}   {c['negros']:4d}      {c['refuerzos']:4d}      {c['vacaciones_dias']:4d}")
+    if res["acumulado"]:
+        L.append("ACUMULADO (previo + este año)")
+        for t in TURNOS:
+            c = res["acumulado"][t]
+            L.append(f"    {t}    {c['titulares']:4d} {c['sabados']:4d} {c['domingos']:4d}  {c['rojos']:4d}   {c['negros']:4d}      {c['refuerzos']:4d}      {c['vacaciones_dias']:4d}")
+    i = res["info"]
+    L.append("")
+    L.append(f"Días sin refuerzo: {i['dias_sin_refuerzo']}. Refuerzos por persona (nº refuerzos: personas): {i['refuerzos_por_persona']}. "
+             f"Refuerzos en rojo por persona: {i['refuerzos_en_rojo_por_persona']}")
+    return "\n".join(L)
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Audita un calendario de guardias del CPBV.")
+    ap.add_argument("calendario")
+    ap.add_argument("--previo", help="calendario del año anterior")
+    ap.add_argument("--json", action="store_true", help="salida en JSON")
+    ap.add_argument("--todo", action="store_true", help="en texto, lista todo el detalle")
+    a = ap.parse_args()
+    with open(a.calendario, encoding="utf-8") as fh:
+        cal = Cal(json.load(fh))
+    prev = None
+    if a.previo:
+        with open(a.previo, encoding="utf-8") as fh:
+            prev = Cal(json.load(fh))
+        if prev.anyo != cal.anyo - 1:
+            print(f"aviso: el previo es de {prev.anyo} y el calendario de {cal.anyo}", file=sys.stderr)
+    res = auditar(cal, prev)
+    if a.json:
+        print(json.dumps(res, ensure_ascii=False, indent=1))
+    else:
+        print(informe(res, max_det=10 ** 9 if a.todo else 12))
+    sys.exit(1 if res["normas_incumplidas"] else 0)
+
+
+if __name__ == "__main__":
+    main()
