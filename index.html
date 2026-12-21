@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Calendario de guardias CPBV</title>
+<meta name="claude:search" content="Aplicación para revisar, comparar y generar calendarios anuales de guardias de bomberos con seis turnos. Muestra el cuadrante del año, un semáforo de reglas, contadores y gráficas por turno y por subíndice, y un generador automático. Se puede editar cada día a mano y exportar a Excel. Es un cuadrante de turnos o planificador de guardias.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#15181c;--mut:#5b626b;--line:#d9dde2;--card:#f3f4f6;--head:#c9cdd2;--red:#c8160f;--rojo:#d9261f;--negro:#15181c;--ok:#1e8a4c;--av:#8a5a00;--avf:#fdf1d6;--kof:#fbe4e2;--sel:#257de0;--off:#eceef1;
+--tA:#257de0;--tB:#f47230;--tC:#00b894;--tD:#f2a600;--tE:#ee7fac;--tF:#008a17;--serie:#257de0;--serie0:#a9b0b8}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#111316;--ink:#eceef1;--mut:#9aa1aa;--line:#2f343b;--card:#1b1e23;--head:#3a4048;--red:#e0382f;--rojo:#b3241d;--negro:#000;--ok:#3fb873;--av:#e0a83a;--avf:#33270d;--kof:#3b1614;--sel:#338ced;--off:#1a1d21;--tA:#338ced;--tB:#e76624;--tC:#00a888;--tD:#d28e05;--tE:#e24d8b;--tF:#0aac23;--serie:#338ced;--serie0:#6a727b}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#111316;--ink:#eceef1;--mut:#9aa1aa;--line:#2f343b;--card:#1b1e23;--head:#3a4048;--red:#e0382f;--rojo:#b3241d;--negro:#000;--ok:#3fb873;--av:#e0a83a;--avf:#33270d;--kof:#3b1614;--sel:#338ced;--off:#1a1d21;--tA:#338ced;--tB:#e76624;--tC:#00a888;--tD:#d28e05;--tE:#e24d8b;--tF:#0aac23;--serie:#338ced;--serie0:#6a727b}
+:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.1;margin:0;font-weight:600}
+h2{font-size:28px}h3{font-size:20px}
+p{margin:0}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.top{background:#15181c;color:#fff;border-bottom:3px solid var(--red);padding:calc(10px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
+.top .fila{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;max-width:1400px;margin:auto}
+.top h1{font-size:26px;letter-spacing:.2px}
+.top .elige{display:flex;align-items:center;gap:8px;flex:1 1 300px;justify-content:flex-end}
+.top select{background:#2a2e34;color:#fff;border:1px solid #454b53;border-radius:4px;height:40px;padding:0 10px;max-width:340px;width:0;flex:1 1 120px;font-weight:600}.top .pill{flex:none}@media(max-width:420px){.top .elige{flex-basis:100%}.top .pill{font-size:13px;padding:3px 6px}}
+.top select option{background:#2a2e34;color:#fff}
+.nav{display:flex;gap:2px;overflow-x:auto;max-width:1400px;margin:8px auto 0;scrollbar-width:none}.nav::-webkit-scrollbar{display:none}
+.nav button{flex:none;background:none;border:0;border-bottom:3px solid transparent;color:#b9c0c8;height:44px;padding:0 14px;font:600 18px "Barlow Condensed",sans-serif}
+.nav button[aria-selected=true]{color:#fff;border-color:#fff}
+main{max-width:1400px;margin:auto;padding:18px 16px calc(48px + env(safe-area-inset-bottom))}
+section[hidden]{display:none}
+.barra{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+.barra label{color:var(--mut);font-size:14px}
+.b,.barra select,.campo input,.campo select,.lista input,.lista select{height:40px;border:1px solid var(--line);border-radius:4px;background:var(--bg);padding:0 12px;font-weight:500}
+.b{font-weight:600}.b:hover{background:var(--card)}.b[disabled]{opacity:.45;cursor:default}.b[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.b.pri{background:var(--red);border-color:var(--red);color:#fff}.b.pri:hover{filter:brightness(1.08)}
+.lead{font-size:17px;max-width:75ch}.mut{color:var(--mut)}.peq{font-size:14px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:14px;border-radius:3px;padding:3px 9px;white-space:nowrap}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,var(--bg));color:var(--ok)}.pill.aviso{background:var(--avf);color:var(--av)}.pill.falla{background:var(--kof);color:var(--rojo)}
+:root[data-theme=dark] .pill.falla{color:#ff8a82}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .pill.falla{color:#ff8a82}}
+
+/* cuadrante anual */
+.scroll{overflow-x:auto}
+.cuad{border-collapse:collapse;table-layout:fixed;width:100%;min-width:1130px;font:500 14px/1 "Barlow Condensed",Barlow,sans-serif;font-variant-numeric:tabular-nums}
+.cuad th,.cuad td{border:1px solid var(--line);height:21px;padding:0;text-align:center;overflow:hidden}
+.cuad .m{width:92px;text-align:left;padding-left:7px;font-weight:600}
+.cuad thead th{font-weight:600;height:22px}.cuad thead .f,.cuad .r{background:var(--rojo);color:#fff}
+.cuad .n{background:var(--negro);color:#fff}
+.cuad tr.d td{background:var(--head);font-weight:600}.cuad tr.d .r{background:var(--rojo)}.cuad tr.d .n{background:var(--negro)}
+.cuad tr.t td{font-weight:700;font-size:16px;cursor:pointer}.cuad tr.x td{cursor:pointer}
+.cuad td.o{background:var(--off);cursor:default!important}
+.cuad tr.v td{height:19px;font-weight:600;font-size:13px}
+.cuad tr.v+tr.d td,.cuad tr.v+tr.d th{border-top:2px solid var(--mut)}
+.va{background:#fff200;color:#15181c}.vb{background:#33aee6;color:#15181c}.vc{background:#92d050;color:#15181c}.vd{background:#ffc02d;color:#15181c}.ve{background:#b469a5;color:#fff}.vf{background:#f7a3b0;color:#15181c}
+.cuad .mal{box-shadow:inset 0 0 0 2px #f2a600}
+.per .cuad tr.t td:not(.yo),.per .cuad tr.x td:not(.yo){color:color-mix(in srgb,currentColor 28%,transparent)}
+.per .yo{background:var(--sel)!important;color:#fff!important}
+.per .cuad tr.x .yo{background:#6a4ce2!important}
+.leyenda{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mut);margin-top:10px}.leyenda i{display:inline-block;width:14px;height:14px;border-radius:2px;vertical-align:-2px;margin-right:6px}
+/* meses para móvil */
+.meses{display:none;gap:22px}.mes h3{margin-bottom:6px}
+.mes .g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.mes .g b{font-size:12px;text-align:center;color:var(--mut);font-weight:600}
+.mes button{border:1px solid var(--line);background:var(--bg);border-radius:3px;padding:3px 0 4px;min-height:52px;display:grid;justify-items:center;line-height:1.05;font-family:"Barlow Condensed",sans-serif}
+.mes button small{font-size:12px;opacity:.85}.mes button strong{font-size:19px}.mes button em{font-style:normal;font-size:13px;min-height:14px}
+.mes .r{background:var(--rojo);color:#fff;border-color:var(--rojo)}.mes .n{background:var(--negro);color:#fff}.mes .mal{box-shadow:0 0 0 2px #f2a600}
+.per .mes button:not(.yo){opacity:.42}
+@media(max-width:820px){#cuadro{display:none}.meses{display:grid}}
+
+/* ficha del día */
+.ficha{position:fixed;z-index:20;right:0;top:0;bottom:0;width:min(380px,100%);background:var(--bg);border-left:1px solid var(--line);box-shadow:-8px 0 30px rgba(0,0,0,.18);padding:18px;overflow-y:auto;display:grid;gap:14px;align-content:start}
+.ficha[hidden]{display:none}
+@media(max-width:820px){.ficha{top:auto;width:100%;max-height:78vh;border-left:0;border-top:3px solid var(--red);padding-bottom:calc(18px + env(safe-area-inset-bottom))}}
+.ficha dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0}.ficha dt{color:var(--mut)}.ficha dd{margin:0;font-weight:600}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}.campo{display:grid;gap:3px;font-size:14px;color:var(--mut)}.campo input,.campo select{color:var(--ink);font-size:16px;width:100%}
+
+/* revisión */
+.regla{border-top:1px solid var(--line)}.regla summary,.regla .solo{display:grid;grid-template-columns:104px minmax(0,1fr) auto;gap:4px 14px;padding:11px 2px;align-items:center;list-style:none}
+.regla summary{cursor:pointer}.regla summary::-webkit-details-marker{display:none}.regla summary:hover{background:var(--card)}
+.regla b{font-weight:600}.regla small{display:block;color:var(--mut);font-size:14px}.regla .res{text-align:right;color:var(--mut)}
+.regla ul{margin:0 0 14px;padding:0;list-style:none;display:grid;gap:2px}.regla li{display:grid;grid-template-columns:70px 1fr;gap:10px;align-items:baseline;padding:2px 0}
+.ir{border:0;background:none;color:var(--sel);font-weight:600;padding:4px 0;text-align:left;text-decoration:underline;text-underline-offset:3px}
+.regla .pill{justify-self:start}
+@media(max-width:640px){.lista .f:not(.n){grid-template-columns:64px 1fr 1fr 40px}.lista .f:not(.n)>span{grid-column:2/5;grid-row:2;margin:-4px 0 6px}.lista input[type=date]{padding:0 4px;font-size:15px}.comp td:first-child{min-width:150px!important;font-size:14px;line-height:1.3}.regla summary,.regla .solo{grid-template-columns:1fr auto}.regla summary .tx,.regla .solo .tx{grid-column:1/3;grid-row:2}}
+.cab{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin:26px 0 8px}
+
+/* tablas y gráficas */
+.tb{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}.tb th,.tb td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:right;white-space:nowrap}
+.tb th{font-weight:600;font-size:14px;color:var(--mut);white-space:normal;vertical-align:bottom;line-height:1.2}.tb th:first-child,.tb td:first-child{text-align:left}.tb td.mal{color:var(--av);font-weight:700}.tb tr.sum td{font-weight:700;border-top:2px solid var(--mut)}
+.punto{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:8px;vertical-align:0}
+.graf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:34px 44px;margin-top:30px}
+.barras{display:grid;gap:8px;margin-top:12px}.barras>div{display:grid;grid-template-columns:62px 1fr 44px;gap:10px;align-items:center}
+.pista{display:flex;height:22px;gap:2px}.pista i{display:block;height:100%}.pista i:last-child{border-radius:0 4px 4px 0}
+.barras span:last-child{font-weight:600}
+.cols{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;align-items:end;height:170px;margin-top:12px;border-bottom:1px solid var(--mut)}
+.cols div{display:grid;align-items:end;justify-items:center;height:100%;font-size:14px;grid-template-rows:1fr}.cols i{width:min(100%,26px);background:var(--serie);border-radius:4px 4px 0 0;display:block}
+.colx{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;font-size:13px;color:var(--mut);text-align:center;margin-top:4px}
+.calor{display:grid;grid-template-columns:28px repeat(15,minmax(0,1fr));gap:2px;margin-top:12px;font:600 14px/1 "Barlow Condensed",sans-serif;text-align:center}
+.calor span{color:var(--mut);align-self:center;font-size:12px}.calor button{border:0;border-radius:2px;height:32px;padding:0}
+.negros{display:grid;gap:2px;margin-top:12px}.negros td b{display:inline-grid;place-items:center;min-width:26px;height:26px;border-radius:3px;background:var(--negro);color:#fff;border:1px solid var(--line)}
+#tip{position:fixed;z-index:40;pointer-events:none;background:#15181c;color:#fff;font-size:14px;line-height:1.35;padding:7px 10px;border-radius:3px;max-width:280px;display:none;white-space:pre-line}
+
+/* generar */
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:14px 0}
+.lista{display:grid;gap:6px;margin:10px 0}.lista .f{display:grid;grid-template-columns:74px 1fr 1fr 62px 40px;gap:6px;align-items:center}.lista .f.n{grid-template-columns:150px 1fr 40px}.lista input,.lista select{width:100%;padding:0 8px}
+.dosc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:10px 44px;align-items:start}
+.prog{height:10px;background:var(--card);border-radius:2px;overflow:hidden;margin:10px 0}.prog i{display:block;height:100%;width:0;background:var(--red)}
+.cand{display:grid;grid-template-columns:1fr auto;gap:8px 16px;align-items:center;border-top:1px solid var(--line);padding:12px 0}
+details.mas>summary{cursor:pointer;font-weight:600;padding:8px 0}
+.nota{background:var(--avf);color:var(--ink);padding:10px 14px;border-radius:3px;margin:12px 0}.nota.error{background:var(--kof)}
+.imp{display:none}
+@media print{@page{size:A4 landscape;margin:7mm}:root{color-scheme:light}body{font-size:11px;background:#fff;color:#15181c}.top,.barra,.nav,.ficha,.meses,#tip,main>section:not(#v-calendario),.lead,.leyenda{display:none!important}main{padding:0;max-width:none}#v-calendario{display:block!important}#cuadro{display:block!important;overflow:visible}.cuad{min-width:0;font-size:10.5px;--line:#8a8a8a}.cuad th,.cuad td{height:16.5px}.cuad tr.t td{font-size:12px}.cuad tr.v td{height:14px;font-size:10px}.cuad .m{width:70px}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}.imp{display:block;margin-bottom:6px}#imp-nota{margin-top:10px;font-size:11px}.imp h2{font-size:20px}.corte{break-before:page}}
+
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="fila"><h1>Calendario de guardias</h1>
+    <div class="elige"><select id="cal" aria-label="Calendario"></select><span id="estado"></span></div></div>
+  <nav class="nav" role="tablist" id="nav"></nav>
+</header>
+<main>
+<section id="v-calendario">
+  <div class="imp" id="imp"></div>
+  <p class="lead" id="cal-lead"></p>
+  <div class="barra">
+    <label for="ver">Ver</label><select id="ver"></select>
+    <button class="b" id="deshacer" disabled>Deshacer</button>
+    <button class="b" id="x-excel">Excel</button><button class="b" id="x-print">Imprimir o PDF</button><button class="b" id="x-ics" hidden>Pasar a mi calendario</button><button class="b" id="x-json">Guardar copia</button>
+    <label class="b" style="display:inline-flex;align-items:center;cursor:pointer;color:inherit;font-size:16px">Abrir copia<input type="file" id="abrir" accept=".json,application/json" hidden></label>
+    <button class="b" id="borrar" hidden>Eliminar</button>
+  </div>
+  <div class="scroll" id="cuadro"></div>
+  <div class="meses" id="meses"></div>
+  <div class="imp" id="imp-nota"></div>
+  <div class="leyenda" id="leyenda"></div>
+</section>
+<section id="v-revision" hidden></section>
+<section id="v-contadores" hidden></section>
+<section id="v-comparar" hidden></section>
+<section id="v-generar" hidden></section>
+</main>
+<aside class="ficha" id="ficha" aria-label="Detalle del día" hidden></aside>
+<div id="tip" role="status"></div>
+<script id="motor">/* Motor de calendarios de guardias. Sin dependencias: sirve en el navegador, en un worker y en Node.
+   - Motor.auditar(cal, prev)   revisa reglas y calcula contadores.
+   - Motor.generar(cfg, prev)   crea un calendario nuevo (recocido simulado en dos fases, con semilla).
+   Los días se manejan como índices 0..n-1 dentro del año. Una guardia ocupa de las 8:00 de un día a las 8:00 del siguiente. */
+(function (raiz) {
+  'use strict';
+  const TURNOS = ['A', 'B', 'C', 'D', 'E', 'F'];
+  const REGLAS = { jornada: 1632.5, horasGuardia: 24, formacion: 2, agp: 2, maxMes: 9, descansoMinH: 12, descansoSemanalH: 32, vacMinDias: 7, separacionRefuerzos: 60 };
+
+  /* ---------- fechas ---------- */
+  const DIA = 864e5;
+  const iso = ms => new Date(ms).toISOString().slice(0, 10);
+  const ms = f => Date.parse(f + 'T00:00:00Z');
+  const diasAnyo = y => (Date.UTC(y + 1, 0, 1) - Date.UTC(y, 0, 1)) / DIA;
+  const idx = f => Math.round((ms(f) - Date.UTC(+f.slice(0, 4), 0, 1)) / DIA);
+  const fecha = (y, i) => iso(Date.UTC(y, 0, 1) + i * DIA);
+  const semana = (y, i) => (new Date(Date.UTC(y, 0, 1) + i * DIA).getUTCDay() + 6) % 7; // 0 = lunes
+  const mesDe = (y, i) => new Date(Date.UTC(y, 0, 1) + i * DIA).getUTCMonth();
+  const suma = (f, k) => iso(ms(f) + k * DIA);
+  const corta = f => f.slice(8, 10) + '/' + f.slice(5, 7);
+
+  function pascua(y) { // algoritmo de Meeus
+    const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = b >> 2, e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3),
+      h = (19 * a + b - d - g + 15) % 30, i = c >> 2, k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451),
+      mes = Math.floor((h + l - 7 * m + 114) / 31), dia = (h + l - 7 * m + 114) % 31 + 1;
+    return y + '-' + String(mes).padStart(2, '0') + '-' + String(dia).padStart(2, '0');
+  }
+  function festivosPorDefecto(y) {
+    const p = pascua(y), F = (md, n) => ({ f: y + '-' + md, n });
+    return [F('01-01', 'Año Nuevo'), F('01-06', 'Reyes'), F('01-22', 'San Vicente Mártir'), F('03-19', 'San José'),
+      { f: suma(p, -3), n: 'Jueves Santo' }, { f: suma(p, -2), n: 'Viernes Santo' }, { f: suma(p, 1), n: 'Lunes de Pascua' }, { f: suma(p, 8), n: 'San Vicente Ferrer' },
+      F('05-01', 'Fiesta del Trabajo'), F('06-24', 'San Juan'), F('08-15', 'Asunción'), F('10-09', 'Comunitat Valenciana'), F('10-12', 'Fiesta Nacional'),
+      F('11-01', 'Todos los Santos'), F('12-06', 'Constitución'), F('12-08', 'Inmaculada'), F('12-25', 'Navidad')].sort((a, b) => a.f < b.f ? -1 : 1);
+  }
+  const negrosPorDefecto = y => [['01-01', 'Año Nuevo'], ['01-06', 'Reyes'], ['03-19', 'San José'], ['12-24', 'Nochebuena'], ['12-25', 'Navidad'], ['12-31', 'Nochevieja']].map(([a, n]) => ({ f: y + '-' + a, n }));
+
+  const subindices = t => { const r = []; for (let j = 1; j <= 3; j++) for (let i = 1; i <= 5; i++) r.push(t.toLowerCase() + i + j); return r; };
+  /* Guardias que debe hacer cada persona: jornada / 24 h, menos formación y menos asuntos propios. */
+  const guardiasObjetivo = (r = REGLAS) => Math.floor(r.jornada / r.horasGuardia) - r.formacion - r.agp;
+
+  /* ---------- lectura rápida de un calendario ---------- */
+  function preparar(cal) {
+    const y = cal.anyo, n = diasAnyo(y), rojo = new Uint8Array(n), fest = new Uint8Array(n), negro = new Uint8Array(n), nombre = {};
+    for (let i = 0; i < n; i++) if (semana(y, i) >= 5) rojo[i] = 1;
+    for (const x of cal.festivos || []) { const i = idx(x.f); rojo[i] = fest[i] = 1; nombre[i] = x.n; }
+    for (const x of cal.negros || []) { const i = idx(x.f); rojo[i] = negro[i] = 1; nombre[i] = x.n; }
+    for (const x of cal.senalados || []) { const i = idx(x.f); rojo[i] = 1; nombre[i] = nombre[i] || x.n; }
+    const vac = {}; TURNOS.forEach(t => vac[t] = new Uint8Array(n));
+    for (const v of cal.vacaciones || []) for (let i = Math.max(0, idx(v.ini)); i <= idx(v.fin); i++) vac[v.turno][i] = 1;
+    return { y, n, rojo, fest, negro, nombre, vac };
+  }
+  const refuerzoDe = r => r ? r[0].toUpperCase() : '';
+
+  /* ---------- contadores ---------- */
+  function contadores(cal, ant) {
+    const P = preparar(cal), { y, n } = P, tit = i => i >= 0 ? cal.titular[i] : ant ? ant.titular[ant.titular.length + i] : undefined, out = { turnos: {}, sub: {}, meses: { refuerzos: Array(12).fill(0) } };
+    for (const t of TURNOS) out.turnos[t] = { titulares: 0, sabados: 0, domingos: 0, festivos: 0, rojos: 0, negros: [], refuerzos: 0, refuerzosRojos: 0, meses: Array(12).fill(0), refCuatr: [0, 0, 0], vacDias: 0, vacPeriodos: 0, vacVerano: 0 };
+    for (let i = 0; i < n; i++) {
+      const c = out.turnos[cal.titular[i]], w = semana(y, i), m = mesDe(y, i);
+      if (c) {
+        c.titulares++; c.meses[m]++; if (w === 5) c.sabados++; if (w === 6) c.domingos++;
+        if (w < 5 && P.rojo[i]) c.festivos++; if (P.rojo[i]) c.rojos++; if (P.negro[i]) c.negros.push(fecha(y, i));
+      }
+      const r = cal.refuerzo[i]; if (!r) continue;
+      out.meses.refuerzos[m]++; const q = out.turnos[refuerzoDe(r)]; if (!q) continue;
+      q.refuerzos++; q.refCuatr[Math.floor(m / 4)]++; if (P.rojo[i]) q.refuerzosRojos++;
+      (out.sub[r] = out.sub[r] || { dias: [], rojos: 0, cuatr: [0, 0, 0], r24: 0 }).dias.push(i);
+      out.sub[r].cuatr[Math.floor(m / 4)]++; if (P.rojo[i]) out.sub[r].rojos++;
+      const T = refuerzoDe(r); if ([-2, -1, 1, 2].some(q => tit(i + q) === T)) out.sub[r].r24++; // menos de 48 h libres a algún lado
+    }
+    for (const v of cal.vacaciones || []) {
+      const c = out.turnos[v.turno], a = idx(v.ini), b = idx(v.fin); c.vacPeriodos++; c.vacDias += b - a + 1;
+      for (let i = a; i <= b; i++) if (mesDe(y, i) === 6 || mesDe(y, i) === 7) c.vacVerano++;
+    }
+    return out;
+  }
+  /* Suma de varios años: base del reparto acumulado. */
+  function acumulado(cals) {
+    const r = {}; TURNOS.forEach(t => r[t] = { rojos: 0, negros: 0, sabados: 0, domingos: 0, festivos: 0, vacVerano: 0, titulares: 0 });
+    for (const c of cals) { const k = contadores(c).turnos; for (const t of TURNOS) { for (const q of ['rojos', 'sabados', 'domingos', 'festivos', 'vacVerano', 'titulares']) r[t][q] += k[t][q]; r[t].negros += k[t].negros.length; } }
+    return r;
+  }
+  const rango = v => Math.max(...v) - Math.min(...v);
+
+  /* ---------- auditoría ---------- */
+  /* prev: calendarios de años anteriores (cualquier orden). Se usa el inmediatamente anterior para el enlace de Navidad. */
+  function auditar(cal, prev = [], reglas = {}) {
+    const R = Object.assign({}, REGLAS, reglas), P = preparar(cal), { y, n } = P, ant = prev.find(c => c.anyo === y - 1), C = contadores(cal, ant), res = [];
+    const nAnt = ant ? diasAnyo(y - 1) : 0;
+    const tit = i => i >= 0 ? cal.titular[i] : ant ? ant.titular[nAnt + i] : undefined;
+    const ref = i => i >= 0 ? cal.refuerzo[i] : ant ? ant.refuerzo[nAnt + i] : undefined;
+    const F = i => i >= 0 ? fecha(y, i) : fecha(y - 1, nAnt + i);
+    const add = (id, grupo, nombre, base, casos, ok, extra = '') => res.push({ id, grupo, nombre, base, estado: casos.length ? (grupo === 'norma' ? 'falla' : 'aviso') : 'ok', casos, resumen: casos.length ? casos.length + (casos.length === 1 ? ' caso' : ' casos') : ok, extra });
+    const personas = []; // cada persona = titulares de su turno + refuerzos de su subíndice
+    for (const t of TURNOS) for (const s of subindices(t)) {
+      const d = []; for (let i = 0; i < n; i++) if (cal.titular[i] === t || cal.refuerzo[i] === s) d.push(i);
+      personas.push({ t, s, d, r: C.sub[s] || { dias: [], rojos: 0, cuatr: [0, 0, 0], r24: 0 } });
+    }
+
+    /* Normas */
+    let casos = [];
+    for (let i = 0; i < n; i++) if (!TURNOS.includes(cal.titular[i])) casos.push({ f: F(i), t: 'Día sin turno titular' });
+    add('cobertura', 'norma', 'Todos los días tienen turno titular', 'Servicio 24 h', casos, n + ' días cubiertos');
+
+    casos = []; const obj = guardiasObjetivo(R);
+    for (const p of personas) if (p.d.length !== obj) casos.push({ t: `${p.s}: ${p.d.length} guardias en lugar de ${obj}` });
+    add('jornada', 'norma', `Cada persona hace ${obj} guardias de cuadrante`, 'Acuerdo, art. 7, 8.2 y 14', casos, `${obj} para las ${personas.length} posiciones`);
+
+    casos = []; const suelo = Math.floor(n / 6), techo = Math.ceil(n / 6);
+    for (const t of TURNOS) { const k = C.turnos[t].titulares; if (k < suelo || k > techo) casos.push({ t: `Turno ${t}: ${k} guardias ordinarias` }); }
+    add('titulares', 'norma', suelo === techo ? `Cada turno hace ${suelo} guardias ordinarias` : `Cada turno hace ${suelo} o ${techo} guardias ordinarias`, 'Acuerdo, art. 8.2.a', casos, TURNOS.map(t => t + ' ' + C.turnos[t].titulares).join(' · '));
+
+    casos = [];
+    for (let i = 0; i < n; i++) {
+      const r = refuerzoDe(ref(i));
+      if (ref(i) && ref(i) === ref(i - 1)) casos.push({ f: F(i), t: `${ref(i)}: 48 h seguidas, dos refuerzos en días consecutivos` });
+      if (i === 0 && tit(0) && tit(0) === refuerzoDe(ref(-1))) casos.push({ f: F(0), t: `${ref(-1)}: 48 h seguidas. Sale de refuerzo el 01/01 a las 8:00 y entra en su guardia ordinaria a la misma hora` });
+      if (tit(i) && tit(i) === tit(i - 1)) casos.push({ f: F(i), t: `Turno ${tit(i)}: titular dos días seguidos` });
+      if (r && r === tit(i)) casos.push({ f: F(i), t: `${ref(i)} refuerza a su propio turno` });
+      if (r && r === tit(i - 1)) casos.push({ f: F(i), t: `${ref(i)}: 48 h seguidas. Sale de guardia ordinaria el ${corta(F(i))} a las 8:00 y entra de refuerzo a la misma hora` });
+      if (r && r === tit(i + 1)) casos.push({ f: F(i), t: `${ref(i)}: 48 h seguidas. Sale de refuerzo el ${corta(F(i + 1))} a las 8:00 y entra en su guardia ordinaria a la misma hora` });
+    }
+    add('descanso12', 'norma', `Mínimo ${R.descansoMinH} h entre guardias`, 'Acuerdo, art. 10', casos, 'Nunca hay dos guardias pegadas');
+
+    casos = []; let maxMes = 0;
+    for (const p of personas) { const m = Array(12).fill(0); p.d.forEach(i => m[mesDe(y, i)]++); m.forEach((k, j) => { maxMes = Math.max(maxMes, k); if (k > R.maxMes) casos.push({ f: fecha(y, idx(y + '-' + String(j + 1).padStart(2, '0') + '-01')), t: `${p.s}: ${k} guardias en el mes` }); }); }
+    add('maximo-mes', 'norma', `Máximo ${R.maxMes} guardias al mes`, 'Acuerdo, art. 10', casos, `Máximo real: ${maxMes}`);
+
+    casos = []; const libres = Math.ceil(R.descansoSemanalH / 24); // 32 h seguidas exigen 2 días sin guardia consecutivos (48 h)
+    for (const p of personas) { const w = {}; p.d.forEach(i => w[i] = 1); for (let i = -6; i < 0; i++) if (tit(i) === p.t || ref(i) === p.s) w[i] = 1; const visto = new Set();
+      for (let i = ant ? -6 : 0; i + 6 < n; i++) { let c = 0, ok = false; for (let j = i; j < i + 7; j++) { c = w[j] ? 0 : c + 1; if (c >= libres) ok = true; } if (!ok && !visto.has(i - 1)) casos.push({ f: F(i), t: `${p.s}: semana sin ${R.descansoSemanalH} h seguidas de descanso` }); if (!ok) visto.add(i); } }
+    add('descanso-semanal', 'norma', `Descanso semanal de ${R.descansoSemanalH} h seguidas`, 'Regla del servicio e informe de descansos', casos, 'Se cumple en todas las ventanas de 7 días');
+
+    casos = [];
+    for (let i = 0; i < n; i++) { if (cal.titular[i] in P.vac && P.vac[cal.titular[i]][i]) casos.push({ f: F(i), t: `Turno ${cal.titular[i]} titular en sus vacaciones` }); const r = refuerzoDe(cal.refuerzo[i]); if (r && P.vac[r][i]) casos.push({ f: F(i), t: `${cal.refuerzo[i]} de refuerzo en sus vacaciones` }); }
+    add('vac-sin-guardias', 'norma', 'Nadie trabaja en sus vacaciones', 'Acuerdo, art. 16', casos, 'Ninguna guardia dentro de vacaciones');
+
+    casos = []; const nper = TURNOS.map(t => C.turnos[t].vacPeriodos);
+    if (rango(nper)) casos.push({ t: 'Periodos por turno: ' + TURNOS.map((t, k) => t + ' ' + nper[k]).join(', ') });
+    for (const v of cal.vacaciones) { const k = idx(v.fin) - idx(v.ini) + 1; if (k < R.vacMinDias) casos.push({ f: v.ini, t: `Turno ${v.turno}: periodo de ${k} días` }); }
+    add('vac-periodos', 'norma', `Mismo número de periodos y mínimo ${R.vacMinDias} días`, 'Acuerdo, art. 16', casos, `${nper[0]} periodos por turno`);
+
+    casos = [];
+    if (cal.fallas && cal.fallas.turnos) { const i = idx(cal.fallas.f); for (const t of cal.fallas.turnos) { if (tit(i) === t) casos.push({ f: F(i), t: `Turno ${t} está de guardia esa noche` }); if (tit(i + 1) === t) casos.push({ f: F(i), t: `Turno ${t} entra de guardia al día siguiente` }); if (P.vac[t][i]) casos.push({ f: F(i), t: `Turno ${t} está de vacaciones` });
+        for (const j of [i, i + 1]) if (refuerzoDe(ref(j)) === t) casos.push({ f: F(j), t: `${ref(j)}: refuerzo el ${corta(F(j))} y su turno va a la noche de Fallas` }); }
+      if (cal.fallas.horas && cal.fallas.horas !== 9) casos.push({ f: F(i), t: `Refuerzo de ${cal.fallas.horas} h: el acuerdo fija 9 h` }); }
+    add('fallas', 'norma', 'Refuerzo de la noche de Fallas', 'Acuerdo, art. 18', casos, cal.fallas && cal.fallas.turnos ? 'Turnos ' + cal.fallas.turnos.join(', ') + ' (9 h)' : 'Sin turnos indicados');
+
+    /* Equidad */
+    const ini = [], fin = []; // días negros de cada Navidad
+    casos = [];
+    if (ant) for (const x of cal.negros) { const a = (ant.negros || []).find(q => q.f.slice(5) === x.f.slice(5)); if (a && ant.titular[idx(a.f)] === cal.titular[idx(x.f)]) casos.push({ f: x.f, t: `${x.n}: el turno ${cal.titular[idx(x.f)]} ya lo hizo en ${y - 1}` }); }
+    add('negro-repetido', 'equidad', 'Ningún turno repite el mismo día negro que el año anterior', 'README', casos, ant ? 'Los seis rotan' : 'Sin año anterior con que comparar');
+
+    casos = [];
+    if (ant) for (const x of ant.negros) if (x.f.slice(5, 7) === '12') ini.push([ant.titular[idx(x.f)], x]);
+    for (const x of cal.negros) { const m = x.f.slice(5, 7); if (m === '01') ini.push([cal.titular[idx(x.f)], x]); if (m === '12') fin.push([cal.titular[idx(x.f)], x]); }
+    for (const [L, txt] of [[ini, `Navidad ${y - 1}-${y}`], [fin, `Navidad ${y}`]]) for (const t of TURNOS) { const q = L.filter(e => e[0] === t); if (q.length > 1) casos.push({ f: q[q.length - 1][1].f, t: `${txt}: el turno ${t} hace ${q.map(e => e[1].n + ' (' + corta(e[1].f) + ')').join(' y ')}` }); }
+    add('navidad-doble', 'equidad', 'Ningún turno hace dos días negros en la misma Navidad', 'README', casos, 'Cada turno, como mucho uno');
+
+    const historia = prev.concat([cal]), Ac = acumulado(historia), an = TURNOS.map(t => Ac[t].negros), txtAc = k => TURNOS.map(t => t + ' ' + Ac[t][k]).join(' · ');
+    casos = rango(an) > 1 ? [{ t: `Acumulado de ${historia.length} año(s): ${txtAc('negros')}` }] : [];
+    add('negros-acumulado', 'equidad', 'Días negros acumulados equilibrados', 'README', casos, txtAc('negros'));
+
+    casos = []; const detalleVac = [];
+    for (const v of cal.vacaciones) {
+      const i = idx(v.ini), t = v.turno; if (tit(i - 1) === t) casos.push({ f: v.ini, t: `Turno ${t}: sale de guardia el mismo día ${corta(v.ini)} que empieza vacaciones (pierde 8 h)` });
+      const r = ref(i - 1); if (refuerzoDe(r) === t) casos.push({ f: v.ini, t: `${r}: sale de refuerzo el mismo día ${corta(v.ini)} que empieza vacaciones` });
+      let a = i - 1, b = idx(v.fin) + 1; while (a > -40 && tit(a) !== undefined && tit(a) !== t) a--; while (b < n && cal.titular[b] !== t) b++;
+      detalleVac.push({ turno: t, ini: v.ini, fin: v.fin, dias: idx(v.fin) - i + 1, libres: b < n && tit(a) === t ? b - a - 1 : null });
+    }
+    add('vispera-vacaciones', 'equidad', 'Día anterior a las vacaciones libre', 'Incidencia de UGT y README', casos, `Los ${cal.vacaciones.length} periodos empiezan con el día anterior libre`);
+
+    const vd = TURNOS.map(t => C.turnos[t].vacDias); casos = rango(vd) ? [{ t: 'Días naturales por turno: ' + TURNOS.map((t, k) => t + ' ' + vd[k]).join(' · ') }] : [];
+    add('vac-iguales', 'equidad', 'Mismos días de vacaciones en todos los turnos', 'README', casos, `${vd[0]} días naturales cada turno`);
+
+    casos = []; for (const p of personas) { const c = p.r.cuatr; if (p.r.dias.length && c.some(k => !k)) casos.push({ t: `${p.s}: sin refuerzo en el ${c.indexOf(0) + 1}.º cuatrimestre (${c.join('-')})` }); }
+    add('ref-cuatrimestre', 'equidad', 'Refuerzos repartidos por cuatrimestres', 'Acuerdo, art. 8.2.a («equitativamente a lo largo del año»)', casos, 'Todos los subíndices tienen refuerzo en los tres cuatrimestres');
+
+    casos = []; let minSep = 999; for (const p of personas) { const u = ant ? ant.refuerzo.lastIndexOf(p.s) : -1, L = (u >= 0 ? [u - nAnt] : []).concat(p.r.dias); // el último refuerzo del año anterior también cuenta
+      for (let k = 1; k < L.length; k++) { const s = L[k] - L[k - 1]; minSep = Math.min(minSep, s); if (s < R.separacionRefuerzos) casos.push({ f: F(L[k]), t: `${p.s}: refuerzos con ${s} días de diferencia (${corta(F(L[k - 1]))} y ${corta(F(L[k]))})` }); } }
+    add('ref-separacion', 'equidad', `Refuerzos de una misma persona separados ${R.separacionRefuerzos} días o más`, 'Acuerdo, art. 8.2.a', casos, `Separación mínima: ${minSep} días`);
+
+    const rj = personas.map(p => p.r.rojos); casos = [];
+    if (rango(rj) > 1) for (const p of personas) if (p.r.rojos >= Math.min(...rj) + 2) casos.push({ t: `${p.s}: ${p.r.rojos} de ${p.r.dias.length} refuerzos en fin de semana o festivo` });
+    add('ref-rojos', 'equidad', 'Refuerzos en fin de semana o festivo igual para todos', 'Incidencia de UGT (A12 y F22)', casos, `Entre ${Math.min(...rj)} y ${Math.max(...rj)} por persona`, `${rj.filter(k => !k).length} subíndices sin ninguno`);
+
+    const ar = TURNOS.map(t => Ac[t].rojos); casos = rango(ar) > 2 ? [{ t: `Acumulado de ${historia.length} año(s): ${txtAc('rojos')}` }] : [];
+    add('rojos-acumulado', 'equidad', 'Días rojos acumulados equilibrados (sábados, domingos, festivos y días negros)', 'README', casos, txtAc('rojos'));
+
+    casos = []; for (const [k, nom] of [['sabados', 'Sábados'], ['domingos', 'Domingos']]) { const v = TURNOS.map(t => C.turnos[t][k]); if (rango(v) > 2) casos.push({ t: nom + ': ' + TURNOS.map((t, q) => t + ' ' + v[q]).join(' · ') }); }
+    add('finde', 'equidad', 'Sábados y domingos del año repartidos', 'Pendiente de comprobación (UGT)', casos, 'Diferencia máxima de 2 entre turnos');
+
+    casos = []; if (ant) { for (const x of cal.festivos.concat(cal.senalados || [])) { if (P.negro[idx(x.f)]) continue; const a = ant.festivos.concat(ant.senalados || []).find(q => q.n === x.n); if (a && ant.titular[idx(a.f)] === cal.titular[idx(x.f)]) casos.push({ f: x.f, t: `${x.n}: el turno ${cal.titular[idx(x.f)]} repite respecto a ${y - 1}` }); } }
+    add('festivo-repetido', 'equidad', 'Los demás festivos tampoco repiten turno', 'README', casos, 'Rotan todos');
+
+    casos = []; const g = Object.fromEntries(TURNOS.map(t => [t, []])); let menor = 99;
+    for (let i = -30; i < n; i++) { const t = tit(i); if (!g[t]) continue; const L = g[t]; if (L.length && i >= 0) { const s = i - L[L.length - 1]; menor = Math.min(menor, s); if (s < 4) casos.push({ f: F(i), t: `Turno ${t}: vuelve a los ${s} días (${corta(F(L[L.length - 1]))} y ${corta(F(i))}), ${(s - 1) * 24} h de descanso` }); } L.push(i); }
+    add('ritmo', 'equidad', 'Ritmo ordinario: al menos 72 h entre guardias de turno', 'Acuerdo, art. 8.2.a («ritmo de turno ordinario»)', casos, `Descanso mínimo entre titulares: ${(menor - 1) * 24} h`);
+
+    let r24 = 0, tot = 0; for (const p of personas) { r24 += p.r.r24; tot += p.r.dias.length; }
+    const mx = Math.max(...personas.map(p => p.r.r24));
+    casos = r24 > tot * .6 ? [{ t: `${r24} de ${tot} refuerzos (${Math.round(100 * r24 / tot)} %) dejan 24 h de descanso o menos con una guardia ordinaria` }] : [];
+    add('ref-descanso32', 'equidad', `Refuerzos con ${R.descansoSemanalH} h o más de descanso antes y después`, 'Regla del servicio (con excepciones)', casos, `${tot - r24} de ${tot} con 48 h o más; ninguna persona tiene más de ${mx} con 24 h`);
+
+    casos = []; for (const v of cal.vacaciones) { const a = idx(v.ini), b = idx(v.fin); for (const j of [a - 2, a - 1, b + 1, b + 2]) if (j < n && refuerzoDe(ref(j)) === v.turno) casos.push({ f: F(j), t: `${ref(j)}: refuerzo el ${corta(F(j))}, a dos días o menos de sus vacaciones (${corta(v.ini)} a ${corta(v.fin)})` }); }
+    add('ref-vacaciones', 'equidad', 'Ningún refuerzo a dos días o menos de las vacaciones', 'Así es en el aprobado de 2027', casos, 'Todas las vacaciones quedan despejadas');
+
+    casos = []; for (let i = 0; i < n; i++) { const m = mesDe(y, i); if (m >= 5 && m <= 8 && !cal.refuerzo[i]) casos.push({ f: F(i), t: 'Día de verano sin refuerzo' }); }
+    add('ref-verano', 'equidad', 'Refuerzo todos los días de junio a septiembre', 'Así es en los aprobados de 2026 y 2027', casos, '122 días cubiertos');
+
+    casos = []; for (const t of TURNOS) { let u = -9, k = 0; for (let i = 0; i < n; i++) { if (cal.titular[i] !== t || semana(y, i) < 5) continue; const w = Math.floor((i + semana(y, 0)) / 7); if (w === u) continue; k = w === u + 1 ? k + 1 : 1; u = w; if (k === 3) casos.push({ f: F(i), t: `Turno ${t}: tercer fin de semana seguido de guardia` }); } }
+    add('findes-seguidos', 'equidad', 'Ningún turno trabaja tres fines de semana seguidos', 'Revisión independiente', casos, 'Como mucho, dos seguidos');
+
+    const o60 = TURNOS.filter(t => C.turnos[t].titulares === Math.min(...TURNOS.map(q => C.turnos[q].titulares)));
+    casos = []; if (ant && o60.length === 1) { const a = contadores(ant).turnos, o = TURNOS.filter(t => a[t].titulares === Math.min(...TURNOS.map(q => a[q].titulares))); if (o.length === 1 && o[0] === o60[0]) casos.push({ t: `El turno ${o60[0]} vuelve a tener una guardia ordinaria menos y un refuerzo más` }); }
+    add('turno-corto', 'equidad', 'Rota el turno con una guardia ordinaria menos', 'README', casos, o60.length === 1 ? `Este año es el ${o60[0]}` : 'Todos iguales');
+
+    const fallan = res.filter(r => r.estado === 'falla').length, avisan = res.filter(r => r.estado === 'aviso').length;
+    return { reglas: res, contadores: C, acumulado: Ac, anyos: historia.map(c => c.anyo).sort(), vacaciones: detalleVac, resumen: { fallan, avisan, ok: res.length - fallan - avisan, total: res.length, r24, refuerzos: tot } };
+  }
+
+  /* ---------- generador ---------- */
+  function azar(semilla) { let a = semilla >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+  const PESOS = { rojosAcumulados: 14, findes: 5, festivos: 5, repetirFestivo: 25, ritmo: 1, vispera: 400, descansoCorto: 6, refRojos: 60, refCuatr: 80, refSeparacion: 1, cambio: 0, coberturaVerano: 160, huecos: 4, findesSeguidos: 60, diasSemana: 1 };
+
+  /* Reparto de los días negros: prueba todas las combinaciones y las ordena por justicia. */
+  function repartirNegros(cfg, prev, acumular, parecido) {
+    const y = cfg.anyo, P = preparar(Object.assign({ titular: '', refuerzo: [] }, cfg)), ant = prev.find(c => c.anyo === y - 1), nA = ant ? diasAnyo(y - 1) : 0;
+    const dias = cfg.negros.map(x => idx(x.f)), base = acumular ? acumulado(prev) : null, sol = [];
+    const ult = {}; if (ant) for (const t of TURNOS) ult[t] = ant.titular.lastIndexOf(t) - nA;
+    const navA = ant ? ant.negros.filter(x => x.f.slice(5, 7) === '12').map(x => ant.titular[idx(x.f)]) : [];
+    const fijo = {}; (cfg.fijos || []).forEach(f => fijo[idx(f.f)] = f.turno);
+    (function rec(k, asig) {
+      if (k === dias.length) {
+        const nav0 = navA.concat(asig.filter((_, j) => mesDe(y, dias[j]) === 0)), nav1 = asig.filter((_, j) => mesDe(y, dias[j]) === 11);
+        const dob = L => L.length - new Set(L).size, excI = Math.max(0, nav0.length - 6), excF = Math.max(0, nav1.length - 6);
+        const tot = TURNOS.map(t => (base ? base[t].negros : 0) + asig.filter(q => q === t).length), med = tot.reduce((a, b) => a + b) / 6;
+        let c = 1000 * (Math.max(0, dob(nav0) - excI) + Math.max(0, dob(nav1) - excF)) + 100 * tot.reduce((s, q) => s + (q - med) * (q - med), 0);
+        for (const t of TURNOS) { const m = asig.filter(q => q === t).length; if (m > 1) c += 15 * (m - 1); // si dobla, separados
+          if (m > 1) { const d = dias.filter((_, j) => asig[j] === t); for (let j = 1; j < d.length; j++) if (d[j] - d[j - 1] < 60) c += 500; } }
+        cfg.negros.forEach((x, j) => { const md = x.f.slice(5); if (ant && (md === '12-24' || md === '12-25') && ant.negros.some(q => /12-2[45]$/.test(q.f) && ant.titular[idx(q.f)] === asig[j])) c += 3; });
+        if (parecido) c += 2 * asig.filter((q, j) => parecido.titular[dias[j]] !== q).length;
+        sol.push({ c, asig: asig.slice() }); return;
+      }
+      const i = dias[k], x = cfg.negros[k];
+      for (const t of TURNOS) {
+        if (fijo[i] && fijo[i] !== t) continue;
+        if (P.vac[t][i]) continue; if (i + 1 < P.n && P.vac[t][i + 1] && !fijo[i]) continue; // víspera de vacaciones
+        if (k && dias[k - 1] === i - 1 && asig[k - 1] === t) continue;
+        if (ant) { const a = ant.negros.find(q => q.f.slice(5) === x.f.slice(5)); if (a && ant.titular[idx(a.f)] === t && !fijo[i]) continue; if (i - ult[t] < 4) continue; if (i === 0 && refuerzoDe(ant.refuerzo[nA - 1]) === t) continue; }
+        let mal = false; for (let j = 0; j < k; j++) if (asig[j] === t && i - dias[j] < 4) mal = true; if (mal) continue;
+        asig.push(t); rec(k + 1, asig); asig.pop();
+      }
+    })(0, []);
+    return sol.sort((a, b) => a.c - b.c);
+  }
+
+  function generar(cfg, prev = [], op = {}) {
+    const W = Object.assign({}, PESOS, op.pesos), R = Object.assign({}, REGLAS, cfg.reglas), rnd = azar(op.semilla || 1), avance = op.avance || (() => {});
+    const P = preparar(Object.assign({ titular: '', refuerzo: [] }, cfg)), { y, n } = P, ant = prev.find(c => c.anyo === y - 1), nA = ant ? diasAnyo(y - 1) : 0;
+    const acumular = cfg.acumular !== false, AC = acumular ? acumulado(prev) : acumulado([]), base = op.base || null;
+    const T = TURNOS.length, sem = new Uint8Array(n), mes = new Uint8Array(n); for (let i = 0; i < n; i++) { sem[i] = semana(y, i); mes[i] = mesDe(y, i); }
+    const vacDe = TURNOS.map(t => P.vac[t]), enVac = new Uint8Array(n); for (let i = 0; i < n; i++) for (let t = 0; t < T; t++) if (vacDe[t][i]) enVac[i]++;
+    const obj = guardiasObjetivo(R), porTurno = Math.floor(n / T), sobra = n - porTurno * T;
+    /* Turnos con una guardia ordinaria menos: los que más han trabajado hasta ahora, sin repetir el del año anterior. */
+    const cuota = new Array(T).fill(porTurno + (sobra ? 1 : 0));
+    if (sobra) { let cortos = T - sobra; const orden = TURNOS.map((t, k) => k).sort((a, b) => AC[TURNOS[b]].titulares - AC[TURNOS[a]].titulares || rnd() - .5);
+      if (cfg.turnosCortos && cfg.turnosCortos.length === cortos) cfg.turnosCortos.forEach(t => cuota[TURNOS.indexOf(t)]--); else for (const k of orden) if (cortos) { cuota[k]--; cortos--; } }
+    if (cuota.some(q => q > obj)) throw new Error(`Con ${R.jornada} h salen ${obj} guardias de cuadrante por persona, menos que las ${Math.max(...cuota)} que exige el ritmo de 6 turnos. Hace falta otro turno, compensar guardias o revisar la jornada.`);
+    if (cuota.some(q => obj - q > 6)) throw new Error('Salen más de 6 refuerzos por persona: revisa la jornada.');
+
+    const prevDia = TURNOS.map(t => ant ? ant.titular.lastIndexOf(t) - nA : -7);
+    const festNombre = {}, conSen = c => c.festivos.concat(c.senalados || []); conSen(cfg).forEach(x => festNombre[idx(x.f)] = x.n); const hizo = {}; if (ant) conSen(ant).forEach(x => { hizo[x.n] = TURNOS.indexOf(ant.titular[idx(x.f)]); });
+    const repite = new Int8Array(n).fill(-1); for (const i in festNombre) if (festNombre[i] in hizo) repite[i] = hizo[festNombre[i]];
+    /* Objetivos de rojos, sábados, domingos y festivos, contando lo ya trabajado en años anteriores. */
+    const tot = { r: 0, s: 0, d: 0, f: 0 }; for (let i = 0; i < n; i++) { if (P.rojo[i]) tot.r++; if (sem[i] === 5) tot.s++; if (sem[i] === 6) tot.d++; if (sem[i] < 5 && P.rojo[i]) tot.f++; }
+    const metas = (k, total) => { const s = TURNOS.reduce((a, t) => a + AC[t][k], 0) + total; return TURNOS.map(t => s / T - AC[t][k]); };
+    const mR = metas('rojos', tot.r), mF = metas('festivos', tot.f), mS = TURNOS.map(() => tot.s / T), mD = TURNOS.map(() => tot.d / T);
+    const baseTit = base ? Array.from(base.titular, c => TURNOS.indexOf(c)) : null;
+    /* Sumas acumuladas para saber al momento cuántos días de vacaciones (propias o ajenas) hay entre dos guardias. */
+    const sumaVac = vacDe.map(v => { const q = new Int16Array(n + 1); for (let i = 0; i < n; i++) q[i + 1] = q[i] + v[i]; return q; });
+    const sumaOtros = vacDe.map(v => { const q = new Int16Array(n + 1); for (let i = 0; i < n; i++) q[i + 1] = q[i] + (!v[i] && enVac[i] ? 1 : 0); return q; });
+    const vispera = vacDe.map(v => { const q = new Uint8Array(n); for (let i = 0; i + 1 < n; i++) if (v[i + 1] && !v[i]) q[i] = 1; return q; });
+
+    const ds = new Int16Array(7), pa = idx(pascua(y)), ss0 = pa - 3, ss1 = pa + 8, laborables = new Float64Array(7); for (let i = 0; i < n; i++) laborables[sem[i]] += 1 / T;
+    function costeTurno(tit, t) {
+      ds.fill(0);
+      let c = 0, u = prevDia[t], k = 0, r = 0, s = 0, d = 0, f = 0, m = 0, mk = -1, fin = -9, racha = 0, corto = false, ss = 0; const v = vacDe[t], vis = vispera[t];
+      for (let i = 0; i <= n; i++) {
+        if (i < n && tit[i] !== t) continue;
+        const g = i - u, d0 = u + 1 > 0 ? u + 1 : 0, nv = sumaVac[t][i] - sumaVac[t][d0], otros = sumaOtros[t][i] - sumaOtros[t][d0];
+        if (i < n) {
+          k++; if (P.rojo[i]) r++; if (sem[i] === 5) s++; else if (sem[i] === 6) d++; else if (P.rojo[i]) f++;
+          if (v[i] || i === 0 && ant && refuerzoDe(ant.refuerzo[nA - 1]) === TURNOS[t]) c += 5000; if (vis[i]) c += W.vispera; if (repite[i] === t) c += W.repetirFestivo; if (baseTit && baseTit[i] !== t) c += W.cambio;
+          ds[sem[i]]++; if (i >= ss0 && i <= ss1 && ++ss > 2) c += 30;
+          if (sem[i] >= 5) { const w = Math.floor((i + sem[0]) / 7); if (w !== fin) { racha = w === fin + 1 ? racha + 1 : 1; fin = w; if (racha === 2) c += 2; else if (racha > 2) c += W.findesSeguidos; } }
+          if (mes[i] !== mk) { mk = mes[i]; m = 0; } if (++m > 7) c += 50;
+          if (nv) { if (g < 12) c += (12 - g) * (12 - g) * 9 * W.ritmo; if (nv >= 10 && g < 16) c += (16 - g) * 14 * W.ritmo; if (g > 17) c += (g - 17) * 8 * W.ritmo; }
+          else { if (g <= 4) { if (corto) c += 20 * W.ritmo; corto = true; } else corto = false; c += W.ritmo * (g < 3 ? 3000 : g === 3 ? 160 : g === 4 ? 13 : g === 5 ? (otros > 1 ? 0 : 2) : g === 6 ? 0 : g === 7 ? 5 : g === 8 ? 16 : 16 + (g - 8) * 25); }
+        } else if (!nv && g > 7) c += (g - 7) * 20 * W.ritmo;
+        u = i;
+      }
+      const dR = r - mR[t], dF = f - mF[t], dS = s - mS[t], dD = d - mD[t], dk = k - cuota[t];
+      let cd = 0; for (let q = 0; q < 5; q++) cd += (ds[q] - laborables[q]) * (ds[q] - laborables[q]) * (q === 4 ? 1.6 : .6);
+      return c + cd * W.diasSemana + dk * dk * 200 + dR * dR * W.rojosAcumulados + dF * dF * W.festivos + (dS * dS + dD * dD) * W.findes;
+    }
+
+    /* Días de verano en que ningún turno podría reforzar (de guardia ese día, la víspera o el siguiente, o a dos días de sus vacaciones). */
+    const puede = new Uint8Array(n); for (let i = 0; i < n; i++) for (let t = 0; t < T; t++) if (![-2, -1, 0, 1, 2].some(q => vacDe[t][i + q])) puede[i] |= 1 << t;
+    const aVerano = W.coberturaVerano >= 10, sinNadie = (tit, a, b) => { let c = 0; if (!aVerano) return 0; for (let q = Math.max(1, a - 1); q <= Math.min(n - 2, b + 1); q++) if (mes[q] >= 5 && mes[q] <= 8 && !(puede[q] & ~(1 << tit[q - 1] | 1 << tit[q] | 1 << tit[q + 1]))) c += 60; return c; };
+    const entre = (tit, i, j) => j - i <= 3 ? sinNadie(tit, i, j) : sinNadie(tit, i, i) + sinNadie(tit, j, j);
+
+    /* Fase 1: turnos titulares */
+    const combos = repartirNegros(cfg, prev, acumular, base); if (!combos.length) throw new Error('No hay reparto posible de los días negros con esas vacaciones y fechas.');
+    const cand = combos.filter(q => q.c <= combos[0].c + 1e-6), intentos = op.intentos || 6, pasos = op.pasos || 700000; let mejor = null;
+    for (let k = 0; k < intentos; k++) {
+      const pule = mejor && k >= Math.ceil(intentos / 2), q = pule ? { asig: mejor.negros } : cand[Math.floor(rnd() * cand.length)], fijo = new Uint8Array(n), tit = new Int8Array(n), ult = prevDia.slice();
+      cfg.negros.forEach((x, j) => { fijo[idx(x.f)] = 1; tit[idx(x.f)] = TURNOS.indexOf(q.asig[j]); });
+      (cfg.fijos || []).forEach(x => { fijo[idx(x.f)] = 1; tit[idx(x.f)] = TURNOS.indexOf(x.turno); });
+      for (let i = 0; i < n; i++) { if (fijo[i]) { ult[tit[i]] = i; continue; } if (pule) { tit[i] = mejor.tit[i]; continue; } if (baseTit) { tit[i] = baseTit[i]; continue; } let b = -1; for (let t = 0; t < T; t++) if (!vacDe[t][i] && (b < 0 || ult[t] < ult[b])) b = t; tit[i] = b; ult[b] = i; }
+      const co = TURNOS.map((_, t) => costeTurno(tit, t)); let E = co.reduce((a, b) => a + b) + sinNadie(tit, 0, n - 1), mejorE = E, mejorT = tit.slice(), T0 = pule ? 10 : baseTit ? 12 : 60; // la segunda mitad de los intentos pule el mejor resultado
+      for (let s = 0; s < pasos; s++) {
+        const Tm = T0 * Math.pow(.25 / T0, s / pasos), i = Math.floor(rnd() * n); if (fijo[i]) continue;
+        const a = tit[i]; let j = -1, b, dS = 0; const suerte = rnd();
+        if (suerte < .3) { // desplaza un tramo: conserva el orden de los turnos y mueve uno solo
+          const l = 2 + Math.floor(rnd() * 5), z = i + l; if (z >= n) continue; let pasa = true, mask = 0; for (let q = i; q <= z; q++) { if (fijo[q]) { pasa = false; break; } mask |= 1 << tit[q]; } if (!pasa) continue;
+          const dir = rnd() < .5, gira = d => { if (d) { const x = tit[i]; for (let q = i; q < z; q++) tit[q] = tit[q + 1]; tit[z] = x; } else { const x = tit[z]; for (let q = z; q > i; q--) tit[q] = tit[q - 1]; tit[i] = x; } };
+          let dE = -sinNadie(tit, i, z); gira(dir); dE += sinNadie(tit, i, z); const nu = []; for (let t = 0; t < T; t++) if (mask >> t & 1) { nu[t] = costeTurno(tit, t); dE += nu[t] - co[t]; }
+          if (dE <= 0 || rnd() < Math.exp(-dE / Tm)) { for (let t = 0; t < T; t++) if (mask >> t & 1) co[t] = nu[t]; E += dE; if (E < mejorE - 1e-9) { mejorE = E; mejorT = tit.slice(); } } else gira(!dir);
+          continue;
+        }
+        if (suerte < .95) { j = i + 1 + Math.floor(rnd() * (rnd() < .7 ? 3 : 12)); if (j >= n || fijo[j]) continue; b = tit[j]; if (a === b) continue; dS = -entre(tit, i, j); tit[i] = b; tit[j] = a; dS += entre(tit, i, j); }
+        else { b = Math.floor(rnd() * T); if (a === b) continue; dS = -sinNadie(tit, i, i); tit[i] = b; dS += sinNadie(tit, i, i); }
+        const ca = costeTurno(tit, a), cb = costeTurno(tit, b), dE = ca + cb - co[a] - co[b] + dS;
+        if (dE <= 0 || rnd() < Math.exp(-dE / Tm)) { co[a] = ca; co[b] = cb; E += dE; if (E < mejorE - 1e-9) { mejorE = E; mejorT = tit.slice(); } }
+        else { tit[i] = a; if (j >= 0) tit[j] = b; }
+        if ((s & 65535) === 0) avance((k + s / pasos) / intentos * .6, 'Turnos ordinarios');
+      }
+      if (!mejor || mejorE < mejor.E) mejor = { E: mejorE, tit: mejorT, negros: q.asig };
+    }
+
+    /* Fase 2: refuerzos */
+    const tit = mejor.tit;
+    /* Noche de Fallas: turnos que ni están de guardia, ni entran al día siguiente, ni salen esa mañana, ni están de vacaciones. */
+    const fi = idx(y + '-03-19'), fuera = [tit[fi], tit[fi + 1], tit[fi - 1]], fturnos = TURNOS.filter((t, k) => !fuera.includes(k) && !P.vac[t][fi]).slice(0, 3);
+    const subs = [], turnoSub = []; TURNOS.forEach((t, k) => subindices(t).forEach(s => { subs.push(s); turnoSub.push(k); }));
+    const NS = subs.length, apto = []; // coste de poner un refuerzo del turno t el día i
+    for (let t = 0; t < T; t++) { const w = new Float64Array(n); for (let i = 0; i < n; i++) {
+      const g = j => j >= 0 ? (j < n ? tit[j] === t : false) : ant ? ant.titular[nA + j] === TURNOS[t] : false;
+      if (vacDe[t][i] || g(i) || g(i - 1) || g(i + 1)) w[i] = 5000; else if ((i === fi || i === fi + 1) && fturnos.includes(TURNOS[t])) w[i] = 5000; else if (P.negro[i]) w[i] = 300; else if (vispera[t][i]) w[i] = W.vispera; else if ([-2, -1, 1, 2].some(q => vacDe[t][i + q]) || i === fi - 1 && fturnos.includes(TURNOS[t])) w[i] = 60; else if (g(i - 2) || g(i + 2)) w[i] = 1;
+      if (w[i] < 5000) for (let a = i - 6; a <= i; a++) { let k = 0, ok = false; for (let j = a; j < a + 7; j++) { k = j === i || g(j) ? 0 : k + 1; if (k > 1) ok = true; } if (!ok) { w[i] = 5000; break; } } } apto.push(w); }
+    const baseRef = base ? base.refuerzo.map(r => r ? subs.indexOf(r) : -1) : null;
+    const cuatr = i => Math.floor(mes[i] / 4), dias = subs.map(() => []);
+    const verano = i => mes[i] >= 5 && mes[i] <= 8;
+    const ultRef = subs.map(s => { const u = ant ? ant.refuerzo.lastIndexOf(s) : -1; return u < 0 ? -999 : u - nA; });
+    function costeSub(s) {
+      const D = dias[s].slice().sort((a, b) => a - b), t = turnoSub[s], w = apto[t]; let c = 0, r = 0, c24 = 0; const q = [0, 0, 0], m = D.length;
+      for (let k = 0; k < m; k++) { const i = D[k]; if (w[i] === 1) c24++; else c += w[i]; if (P.rojo[i]) r++; q[cuatr(i)]++; { const g = i - (k ? D[k - 1] : ultRef[s]); const ob = Math.min(R.separacionRefuerzos + 15, 300 / m); if (g < ob) c += (ob - g) * .6 * W.refSeparacion + (g < R.separacionRefuerzos ? 25 + (R.separacionRefuerzos - g) : 0) * W.refSeparacion; } if (baseRef && baseRef[i] !== s) c += W.cambio; }
+      const lo = Math.floor(m / 3), hi = Math.ceil(m / 3); for (const x of q) c += W.refCuatr * (x < lo ? (lo - x) * (lo - x) : x > hi ? (x - hi) * (x - hi) : 0);
+      const mr = r - 1; return c + mr * mr * W.refRojos + c24 * c24 * W.descansoCorto;
+    }
+    const poner = new Int16Array(n).fill(-1), costeHueco = i => (P.negro[i] ? 0 : verano(i) ? W.coberturaVerano : P.rojo[i] ? .4 : 1);
+    { const cola = []; subs.forEach((s, k) => { for (let q = 0; q < obj - cuota[turnoSub[k]]; q++) cola.push(k); });
+      if (baseRef) for (let i = 0; i < n; i++) { const k = cola.indexOf(baseRef[i]); if (baseRef[i] >= 0 && k >= 0) { poner[i] = baseRef[i]; cola.splice(k, 1); } }
+      const libres = []; for (let i = 0; i < n; i++) if (poner[i] < 0) libres.push(i); for (let i = libres.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [libres[i], libres[j]] = [libres[j], libres[i]]; }
+      if (cola.length > libres.length) throw new Error('Hay más refuerzos que días: revisa la jornada.');
+      cola.forEach((k, q) => poner[libres[q]] = k); for (let i = 0; i < n; i++) if (poner[i] >= 0) dias[poner[i]].push(i); }
+    /* Días sin refuerzo: ni rachas largas ni meses vacíos. */
+    const diasMes = Array(12).fill(0), refMes = Array(12).fill(0); for (let i = 0; i < n; i++) { diasMes[mes[i]]++; if (poner[i] >= 0) refMes[mes[i]]++; }
+    const totalRef = refMes.reduce((a, b) => a + b, 0), lleno = W.coberturaVerano >= 10, minimo = subs.reduce((a, _, k) => a + Math.floor((obj - cuota[turnoSub[k]]) / 3), 0),
+      porC = [minimo, totalRef - 2 * minimo, minimo], esC = [0, 1, 2].map(q => diasMes.reduce((a, d, m) => a + (Math.floor(m / 4) === q && m >= 5 && m <= 8 ? d : 0), 0)), diC = [0, 1, 2].map(q => diasMes.reduce((a, d, m) => a + (Math.floor(m / 4) === q ? d : 0), 0)),
+      espera = diasMes.map((d, m) => { const q = Math.floor(m / 4); return !lleno ? totalRef * d / n : m >= 5 && m <= 8 ? d : Math.max(0, porC[q] - esC[q]) * d / (diC[q] - esC[q]); }), costeMes = m => { const d = Math.abs(refMes[m] - espera[m]) - 3; return d > 0 ? d * d * W.huecos : 0; };
+    const vacio = i => i >= 0 && i < n && poner[i] < 0 && !P.negro[i], costeRacha = i => vacio(i) ? (vacio(i - 1) ? 1 : 0) + (vacio(i - 1) && vacio(i - 2) ? 3 : 0) : 0;
+    const local = (i, j) => { let c = 0; for (let q = i; q <= i + 2; q++) c += costeRacha(q); for (let q = j; q <= j + 2; q++) if (q < i || q > i + 2) c += costeRacha(q); return c * W.huecos + costeMes(mes[i]) + (mes[i] !== mes[j] ? costeMes(mes[j]) : 0); };
+    const cs = subs.map((_, s) => costeSub(s)); let E2 = cs.reduce((a, b) => a + b); for (let i = 0; i < n; i++) if (poner[i] < 0) E2 += costeHueco(i) + costeRacha(i) * W.huecos; for (let m = 0; m < 12; m++) E2 += costeMes(m);
+    let m2 = E2, mp = poner.slice(); const pasos2 = op.pasos2 || 3000000, quita = (L, x) => { L[L.indexOf(x)] = L[L.length - 1]; L.pop(); }, T1 = baseRef ? 20 : 250;
+    for (let s = 0; s < pasos2; s++) {
+      const Tm = T1 * Math.pow(.15 / T1, s / pasos2), i = Math.floor(rnd() * n), a = poner[i]; if (a < 0) continue;
+      const j = Math.floor(rnd() * n), b = poner[j]; if (j === i || a === b) continue;
+      const wa = apto[turnoSub[a]][j], wb = b >= 0 ? apto[turnoSub[b]][i] : 0; if (wa >= 5000 && apto[turnoSub[a]][i] < 5000 || wb >= 5000 && apto[turnoSub[b]][j] < 5000) continue;
+      quita(dias[a], i); dias[a].push(j); if (b >= 0) { quita(dias[b], j); dias[b].push(i); }
+      let dG = 0; if (b < 0) { dG = -local(i, j); poner[i] = b; poner[j] = a; refMes[mes[i]]--; refMes[mes[j]]++; dG += local(i, j) + costeHueco(i) - costeHueco(j); }
+      const ca = costeSub(a), cb = b >= 0 ? costeSub(b) : 0, dE = ca - cs[a] + (b >= 0 ? cb - cs[b] : dG);
+      if (dE <= 0 || rnd() < Math.exp(-dE / Tm)) { cs[a] = ca; if (b >= 0) cs[b] = cb; poner[i] = b; poner[j] = a; E2 += dE; if (E2 < m2 - 1e-9) { m2 = E2; mp = poner.slice(); } }
+      else { quita(dias[a], j); dias[a].push(i); if (b >= 0) { quita(dias[b], i); dias[b].push(j); } else { poner[i] = a; poner[j] = b; refMes[mes[i]]++; refMes[mes[j]]--; } }
+      if ((s & 131071) === 0) avance(.6 + s / pasos2 * .4, 'Refuerzos');
+    }
+
+    avance(1, 'Terminado');
+    return { id: cfg.id || `generado-${y}-${op.semilla || 1}`, nombre: cfg.nombre || `Generado ${y}`, anyo: y, estado: 'propuesta', fuente: cfg.fuente || `Generador, semilla ${op.semilla || 1}`,
+      titular: Array.from(tit, t => TURNOS[t]).join(''), refuerzo: Array.from(mp, k => k < 0 ? null : subs[k]),
+      vacaciones: cfg.vacaciones, festivos: cfg.festivos, negros: cfg.negros, senalados: cfg.senalados || [], fallas: { f: y + '-03-19', turnos: fturnos, horas: 9 }, coste: { titulares: Math.round(mejor.E), refuerzos: Math.round(m2) } };
+  }
+
+  /* Vacaciones de partida para un año nuevo: mismas ranuras que el anterior y cada turno avanza una posición. */
+  function vacacionesRotadas(cal, y, salto = 1) {
+    const cortos = [], largos = []; for (const v of cal.vacaciones.slice().sort((a, b) => a.ini < b.ini ? -1 : 1)) (idx(v.fin) - idx(v.ini) + 1 >= 10 ? largos : cortos).push(v);
+    const out = [], mueve = f => fecha(y, Math.min(diasAnyo(y) - 1, Math.max(0, idx(f) + (diasAnyo(y) > diasAnyo(cal.anyo) && idx(f) >= 59 ? 1 : 0))));
+    for (const L of [cortos, largos]) { const orden = []; L.forEach(v => { if (!orden.includes(v.turno)) orden.push(v.turno); });
+      for (const v of L) { const k = orden.indexOf(v.turno); out.push({ turno: orden[(k + salto) % orden.length], ini: mueve(v.ini), fin: mueve(v.fin) }); } }
+    return out.sort((a, b) => a.ini < b.ini ? -1 : 1);
+  }
+  const diferencias = (a, b) => { let t = 0, r = 0; for (let i = 0; i < a.titular.length; i++) { if (a.titular[i] !== b.titular[i]) t++; if ((a.refuerzo[i] || '') !== (b.refuerzo[i] || '')) r++; } return { titulares: t, refuerzos: r }; };
+
+  const Motor = { TURNOS, REGLAS, PESOS, auditar, contadores, acumulado, generar, repartirNegros, vacacionesRotadas, festivosPorDefecto, negrosPorDefecto, pascua, subindices, guardiasObjetivo, diferencias, preparar, fechas: { idx, fecha, semana, mesDe, diasAnyo, suma, corta } };
+  if (typeof module !== 'undefined' && module.exports) module.exports = Motor; else raiz.Motor = Motor;
+})(typeof self !== 'undefined' ? self : this);
+</script>
+<script>/* Exportación a Excel (.xlsx) sin librerías: un zip sin comprimir con el XML mínimo. */
+(function (raiz) {
+  'use strict';
+  const tabla = (() => { const t = new Uint32Array(256); for (let i = 0; i < 256; i++) { let c = i; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ c >>> 1 : c >>> 1; t[i] = c >>> 0; } return t; })();
+  const crc = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = tabla[(c ^ b[i]) & 255] ^ c >>> 8; return (c ^ 0xFFFFFFFF) >>> 0; };
+  function zip(fich) {
+    const enc = new TextEncoder(), partes = [], dir = []; let pos = 0;
+    for (const [nom, txt] of fich) {
+      const n = enc.encode(nom), d = enc.encode(txt), c = crc(d), h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(12, 0x5821, true); h.setUint32(14, c, true); h.setUint32(18, d.length, true); h.setUint32(22, d.length, true); h.setUint16(26, n.length, true);
+      partes.push(new Uint8Array(h.buffer), n, d);
+      const e = new DataView(new ArrayBuffer(46)); e.setUint32(0, 0x02014b50, true); e.setUint16(4, 20, true); e.setUint16(6, 20, true); e.setUint16(8, 0x0800, true); e.setUint16(14, 0x5821, true); e.setUint32(16, c, true); e.setUint32(20, d.length, true); e.setUint32(24, d.length, true); e.setUint16(28, n.length, true); e.setUint32(42, pos, true);
+      dir.push(new Uint8Array(e.buffer), n); pos += 30 + n.length + d.length;
+    }
+    const td = dir.reduce((s, x) => s + x.length, 0), f = new DataView(new ArrayBuffer(22)); f.setUint32(0, 0x06054b50, true); f.setUint16(8, fich.length, true); f.setUint16(10, fich.length, true); f.setUint32(12, td, true); f.setUint32(16, pos, true);
+    const todo = partes.concat(dir, [new Uint8Array(f.buffer)]), out = new Uint8Array(todo.reduce((s, x) => s + x.length, 0)); let p = 0; for (const x of todo) { out.set(x, p); p += x.length; } return out;
+  }
+  const X = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '');
+  const col = n => { let s = ''; for (n++; n; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + (n - 1) % 26) + s; return s; };
+
+  /* hojas: [{nombre, filas:[[{v,e}|valor]], anchos:[], uniones:['A1:B1'], horizontal}] ; e = clave de estilo {fondo,tinta,negrita,centro,borde,tam,ajuste} */
+  function libro(hojas) {
+    const fuentes = ['<font><sz val="10"/><name val="Tahoma"/></font>'], fondos = ['<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>'], xfs = ['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'], vistos = {};
+    const mete = (L, x) => { let i = L.indexOf(x); if (i < 0) i = L.push(x) - 1; return i; };
+    const estilo = e => { if (!e) return 0; const k = JSON.stringify(e); if (k in vistos) return vistos[k];
+      const f = mete(fuentes, `<font>${e.negrita ? '<b/>' : ''}<sz val="${e.tam || 10}"/>${e.tinta ? `<color rgb="FF${e.tinta}"/>` : ''}<name val="Tahoma"/></font>`), r = e.fondo ? mete(fondos, `<fill><patternFill patternType="solid"><fgColor rgb="FF${e.fondo}"/></patternFill></fill>`) : 0;
+      return vistos[k] = mete(xfs, `<xf numFmtId="0" fontId="${f}" fillId="${r}" borderId="${e.borde ? 1 : 0}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"${e.centro ? ' horizontal="center"' : ''}${e.ajuste ? ' wrapText="1"' : ''}/></xf>`); };
+    const xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main', of = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+    const hx = hojas.map(h => { const filas = h.filas.map((f, r) => `<row r="${r + 1}"${h.alto ? ` ht="${h.alto}" customHeight="1"` : ''}>` + f.map((c, k) => { if (c === null || c === undefined) return ''; const o = typeof c === 'object' ? c : { v: c }, s = estilo(o.e), a = `r="${col(k)}${r + 1}"${s ? ` s="${s}"` : ''}`; return o.v === undefined || o.v === '' ? `<c ${a}/>` : typeof o.v === 'number' ? `<c ${a}><v>${o.v}</v></c>` : `<c ${a} t="inlineStr"><is><t xml:space="preserve">${X(o.v)}</t></is></c>`; }).join('') + '</row>').join('');
+      return `${xml}<worksheet xmlns="${ns}"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews>${h.anchos ? '<cols>' + h.anchos.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('') + '</cols>' : ''}<sheetData>${filas}</sheetData>${h.uniones && h.uniones.length ? `<mergeCells count="${h.uniones.length}">${h.uniones.map(u => `<mergeCell ref="${u}"/>`).join('')}</mergeCells>` : ''}<pageMargins left="0.3" right="0.3" top="0.3" bottom="0.3" header="0" footer="0"/><pageSetup paperSize="9" orientation="${h.horizontal ? 'landscape' : 'portrait'}" fitToHeight="0"/></worksheet>`; });
+    const n = hojas.length, lado = s => `<${s} style="thin"><color rgb="FF8A8A8A"/></${s}>`;
+    return zip([
+      ['[Content_Types].xml', `${xml}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${hojas.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+      ['_rels/.rels', `${xml}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${of}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+      ['xl/workbook.xml', `${xml}<workbook xmlns="${ns}" xmlns:r="${of}"><sheets>${hojas.map((h, i) => `<sheet name="${X(h.nombre)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`],
+      ['xl/_rels/workbook.xml.rels', `${xml}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${hojas.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${of}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${n + 1}" Type="${of}/styles" Target="styles.xml"/></Relationships>`],
+      ...hx.map((x, i) => [`xl/worksheets/sheet${i + 1}.xml`, x]),
+      ['xl/styles.xml', `${xml}<styleSheet xmlns="${ns}"><fonts count="${fuentes.length}">${fuentes.join('')}</fonts><fills count="${fondos.length}">${fondos.join('')}</fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border>${lado('left')}${lado('right')}${lado('top')}${lado('bottom')}<diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`]
+    ]);
+  }
+
+  const MESES = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
+  const VAC = { A: 'FFF200', B: '33AEE6', C: '92D050', D: 'FFC02D', E: 'B469A5', F: 'F7A3B0' }; // colores del cuadrante oficial de 2027
+  /* Libro completo de un calendario: cuadrante, contadores y revisión. */
+  function calendario(M, cal, aud) {
+    const { idx, semana, diasAnyo, fecha, mesDe } = M.fechas, P = M.preparar(cal), y = cal.anyo, B = { borde: 1, centro: 1 }, filas = [], un = [];
+    filas.push([{ v: `Calendario general de guardias ${y}`, e: { negrita: 1, tam: 14 } }]); filas.push([{ v: `${cal.nombre}${cal.estado === 'aprobado' ? '' : ' · propuesta de trabajo, no es un documento oficial'}`, e: { tinta: '555555' } }]);
+    const L = ['L', 'M', 'MX', 'J', 'V', 'S', 'D'], cab = [{ v: '', e: B }]; for (let c = 0; c < 37; c++) cab.push({ v: L[c % 7], e: { ...B, negrita: 1, ...(c % 7 > 4 ? { fondo: 'EE2D2D', tinta: 'FFFFFF' } : {}) } }); filas.push(cab);
+    let i0 = 0;
+    for (let m = 0; m < 12; m++) {
+      const nd = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(), h = semana(y, i0), R = [[], [], [], []], nom = [{ v: MESES[m], e: { borde: 1, negrita: 1, fondo: 'B3B3B3' } }, { v: 'Turno', e: B }, { v: 'Refuerzo', e: B }, { v: 'Vacaciones', e: B }];
+      nom.forEach((x, k) => R[k].push(x)); const fv = filas.length + 4;
+      for (let c = 0; c < 37; c++) { const d = c - h, dentro = d >= 0 && d < nd, i = i0 + d, es = dentro ? (P.negro[i] || (cal.senalados || []).some(x => idx(x.f) === i) ? { fondo: '1A1A1A', tinta: 'FFFFFF' } : P.rojo[i] ? { fondo: 'EE2D2D', tinta: 'FFFFFF' } : {}) : { fondo: 'E6E6E6' };
+        R[0].push({ v: dentro ? d + 1 : '', e: { ...B, negrita: 1, fondo: 'B3B3B3', ...es } }); R[1].push({ v: dentro ? cal.titular[i] : '', e: { ...B, negrita: 1, ...es } }); R[2].push({ v: dentro ? cal.refuerzo[i] || '' : '', e: { ...B, tam: 9, ...es } });
+        const t = dentro ? M.TURNOS.find(q => P.vac[q][i]) : null, antes = d > 0 && dentro ? M.TURNOS.find(q => P.vac[q][i - 1]) : null; R[3].push({ v: t && t !== antes ? 'Vac ' + t : '', e: t ? { borde: 1, centro: 1, tam: 9, negrita: 1, fondo: VAC[t] } : { borde: 1 } });
+        if (t && t !== antes) { let z = d; while (z + 1 < nd && P.vac[t][i0 + z + 1] && M.TURNOS.find(q => P.vac[q][i0 + z + 1]) === t) z++; if (z > d) un.push(`${col(c + 1)}${fv}:${col(h + z + 1)}${fv}`); } }
+      filas.push(...R); i0 += nd;
+    }
+    const C = aud.contadores.turnos, Z = { negrita: 1, borde: 1, centro: 1, ajuste: 1, fondo: 'E6E6E6' }, ct = [[{ v: `Contadores por turno, ${y}`, e: { negrita: 1, tam: 14 } }], ['Turno', 'Guardias ordinarias', 'Refuerzos por persona', 'Sábados', 'Domingos', 'Festivos entre semana', 'Días rojos del turno', 'Días negros', 'Días de vacaciones', `Rojos acumulados ${aud.anyos.join('+')}`, 'Negros acumulados'].map(v => ({ v, e: Z }))];
+    for (const t of M.TURNOS) { const k = C[t]; ct.push([t, k.titulares, k.refuerzos / 15, k.sabados, k.domingos, k.festivos, k.rojos, k.negros.map(f => f.slice(8) + '/' + f.slice(5, 7)).join(', '), k.vacDias, aud.acumulado[t].rojos, aud.acumulado[t].negros].map(v => ({ v, e: B }))); }
+    ct.push([], ['Subíndice', '1.º refuerzo', '2.º refuerzo', '3.º refuerzo', '4.º refuerzo', 'En rojo', 'Con 24 h o menos de descanso'].map(v => ({ v, e: Z })));
+    for (const t of M.TURNOS) for (const s of M.subindices(t)) { const k = aud.contadores.sub[s] || { dias: [], rojos: 0, r24: 0 }, f = [0, 1, 2, 3].map(q => k.dias[q] === undefined ? '' : (x => x.slice(8) + '/' + x.slice(5, 7))(fecha(y, k.dias[q]))); ct.push([s, ...f, k.rojos, k.r24].map(v => ({ v, e: B }))); }
+    const rv = [[{ v: 'Revisión de reglas', e: { negrita: 1, tam: 14 } }], ['Regla', 'Tipo', 'Resultado', 'Detalle', 'Fuente'].map(v => ({ v, e: Z }))];
+    for (const r of aud.reglas) rv.push([r.nombre, r.grupo === 'norma' ? 'Norma' : 'Equidad', { ok: 'Correcto', falla: 'Incumple', aviso: 'A revisar' }[r.estado], r.casos.length ? r.casos.map(c => (c.f ? c.f.slice(8) + '/' + c.f.slice(5, 7) + ': ' : '') + c.t).join('; ') : r.resumen, r.base].map((v, k) => ({ v, e: { borde: 1, ajuste: 1, ...(k === 2 && r.estado !== 'ok' ? { negrita: 1, tinta: r.estado === 'falla' ? 'C8160F' : '8A5A00' } : {}) } })));
+    return libro([{ nombre: 'Calendario', filas, anchos: [13, ...Array(37).fill(4.6)], uniones: un, horizontal: 1 }, { nombre: 'Contadores', filas: ct, anchos: [12, 12, 12, 12, 12, 12, 14, 18, 12, 16, 12] }, { nombre: 'Revisión', filas: rv, anchos: [48, 10, 12, 90, 44], horizontal: 1 }]);
+  }
+  const Excel = { libro, calendario }; if (typeof module !== 'undefined' && module.exports) module.exports = Excel; else raiz.Excel = Excel;
+})(typeof self !== 'undefined' ? self : this);
+</script>
+<script id="datos" type="application/json">[{"id":"cpbv-2027-recomendado","nombre":"Recomendado 2027","anyo":2027,"estado":"propuesta","fuente":"Generador, semilla 73. Reparto completo contando 2026","titular":"CBADEBCADEBFCADEBFCADEFBCADFBECADFBECAFDBCEAFDBCEAFBDCEAFBDCEFABDCFEADBFEADBFECDBFECDBFACEBFACEBFADCEBFADCEBFADCEBAFCDEBAFCDEABFCDEABFCDEABFCDEBFCDEBFCDEAFCDEACFDEABDFEABDEFABCEFABCEFABCDFABCDFABCDEABCDEABCDEFBCDEFBCDEFACDEFADCEFABDEFABDEFABCEFABCEFABCDFABCDFABCDEABCDEABCDEAFBCDEFABDCEAFBCDEAFBCDEAFBCDEAFBDCEFADBCEFADBCEFADBCEFADBCEFDABCEFDABCEFDABCFDABCFDEACFDEA","refuerzo":[null,"e21",null,"c42",null,null,null,null,"c43","c41","a21","d31","e41","b13","f12","c32","a11","d51","e32","b53","b31","c23","a41","d42","e22","e42","e23","c31","a23","d22","f33","b32",null,"c22","a43","d52",null,"b41","e12","e53","a31","f51","d41","b23","c13","e31","a53","f43",null,"d43","c11","e33","a33","f42",null,"d32","c12","e13","a12","a32","b21","d12","c52","e11","e43","a51","b22","b42",null,"f41",null,"d23",null,"f52",null,"a52",null,null,null,"f31",null,"d11",null,"b52","f21","e52",null,"b12",null,"f53",null,null,"b33",null,"f11",null,"c33","e41","b51","f32","a42","d21","c51","e51",null,"f22","a22","d33","c21","e22","b11","f13",null,"d13","d53",null,"b43","a13","f23","c53",null,"e23",null,null,"f12",null,null,"e42",null,null,"f33",null,null,"e31",null,null,null,null,"e21","e33",null,null,"c31",null,null,"e12",null,null,"d12",null,null,"f41","c12","c32","e13","a23","a31","f31","d51","e43","e52","c23","f42","f52","e32","e11","a51","b13","d52","f53","a21","a11","b41","e53","e41","a41","a32","b31","c52","e51","f22","a33","c13","c22","f43","f32","b11","c41","c21","d42","f13","b32","b53","d53","f11","a42","b21","b22","c51","d43","e23","b51","b33","d41","d21","e22","b52","b43","d22","e31","e42","f23","b42","d13","d33","e21","b23","c53","c33","d32","e33","a53","c11","c43","c42","e12","a52","a12","d23","e13","e52","f51","a43","d11","e43","e32","f21","a13","d31","e11","e53","a22","b12","c31","c23","f52","f12","b13","b41","e51","f42","f33","a51","c12","d52","f31","a21","a32","c32","d12","d51","a33","b31","c22","c13","e41","a23","b53","b11","d42","d53","e23","a41","b22",null,"d43","e22",null,"a31","b33",null,"c21",null,"f53",null,"b52",null,"d22","e31",null,"f11",null,"c51","d21","e21",null,"f22","b32","c41","d13","e12","a42","f41","b21","c52",null,"e13","a11","a12",null,"b43",null,"e43","f43",null,"d11",null,"c53","e52","f23","a43","d33",null,"c42","e32","f13",null,"d32","b23",null,"e51","f51",null,"a52",null,"c43","e53",null,"d41","a53","b42",null,"e11","f21","d31","a13","b12","c33",null,"d23",null,null,"b51",null,"f32",null,"a22",null,null,null,"e33","e42",null,"c11",null],"vacaciones":[{"turno":"F","ini":"2027-01-02","fin":"2027-01-09"},{"turno":"C","ini":"2027-03-11","fin":"2027-03-18"},{"turno":"A","ini":"2027-03-21","fin":"2027-03-28"},{"turno":"D","ini":"2027-03-29","fin":"2027-04-05"},{"turno":"A","ini":"2027-05-23","fin":"2027-06-02"},{"turno":"B","ini":"2027-06-03","fin":"2027-06-13"},{"turno":"C","ini":"2027-06-14","fin":"2027-06-24"},{"turno":"D","ini":"2027-06-25","fin":"2027-07-05"},{"turno":"E","ini":"2027-07-06","fin":"2027-07-16"},{"turno":"F","ini":"2027-07-17","fin":"2027-07-27"},{"turno":"A","ini":"2027-07-28","fin":"2027-08-07"},{"turno":"B","ini":"2027-08-08","fin":"2027-08-18"},{"turno":"C","ini":"2027-08-19","fin":"2027-08-29"},{"turno":"D","ini":"2027-08-30","fin":"2027-09-09"},{"turno":"E","ini":"2027-09-10","fin":"2027-09-20"},{"turno":"F","ini":"2027-09-21","fin":"2027-10-01"},{"turno":"E","ini":"2027-12-16","fin":"2027-12-23"},{"turno":"B","ini":"2027-12-24","fin":"2027-12-31"}],"festivos":[{"f":"2027-01-01","n":"Año Nuevo"},{"f":"2027-01-06","n":"Reyes"},{"f":"2027-01-22","n":"San Vicente Mártir"},{"f":"2027-03-19","n":"San José"},{"f":"2027-03-25","n":"Jueves Santo"},{"f":"2027-03-26","n":"Viernes Santo"},{"f":"2027-03-29","n":"Lunes de Pascua"},{"f":"2027-04-05","n":"San Vicente Ferrer"},{"f":"2027-05-01","n":"Fiesta del Trabajo"},{"f":"2027-06-24","n":"San Juan"},{"f":"2027-08-15","n":"Asunción"},{"f":"2027-10-09","n":"Comunitat Valenciana"},{"f":"2027-10-12","n":"Fiesta Nacional"},{"f":"2027-11-01","n":"Todos los Santos"},{"f":"2027-12-06","n":"Constitución"},{"f":"2027-12-08","n":"Inmaculada"},{"f":"2027-12-25","n":"Navidad"}],"negros":[{"f":"2027-01-01","n":"Año Nuevo"},{"f":"2027-01-06","n":"Reyes"},{"f":"2027-03-19","n":"San José"},{"f":"2027-12-24","n":"Nochebuena"},{"f":"2027-12-25","n":"Navidad"},{"f":"2027-12-31","n":"Nochevieja"}],"senalados":[{"f":"2027-03-20","n":"Día siguiente a San José (en negro en el cuadrante)"}],"fallas":{"f":"2027-03-19","turnos":["A","B","D"],"horas":9},"coste":{"titulares":435,"refuerzos":1581}},{"id":"cpbv-2027-minimos","nombre":"Cambios mínimos 2027","anyo":2027,"estado":"propuesta","fuente":"Generador, semilla 5. Corrige el aprobado tocando lo menos posible","titular":"CBADEBCADFBCEAFDCBAFEDCFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFBAEDBFAEDBFECDBFECDBFECABFECADBCFEDABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFBCDEFBCDEFACDEFACDEFABDEFABDEFABCEFABCEFABCDFABCDFABCDEABCDEABCDEFBCDEFBCDEFACDEFACDEFABDEFABDEFABCEFABCEFABCDFABCDFABCDEABCDEABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEAFBCAEDFBACFDBACFEADCFEAD","refuerzo":[null,"e11",null,"c23",null,null,"e21",null,null,null,null,"d33","d11","b43","b53",null,null,null,"e41","c33",null,"b23",null,null,"e51","e33","f43",null,null,null,"e12","e31","f53",null,null,"d12","e22",null,"a22",null,null,"c52","e32",null,"f21","a23",null,"c43","e42",null,null,null,"b33","d42","e52","e23","a53",null,null,"d52","e13","f33","a13",null,"c13","d13","d53","f13","f12",null,"a33","d23","d43","f23","a43",null,null,null,null,null,"e43",null,null,null,"e53",null,null,null,"b13","e51",null,"a51","b21",null,"e21","f11","e11","a11","b31","c11","c53","f22",null,"a21","b41","c21","d21","e41","f31","a31","b51","c31","d31","e31","f41","a41","b11","c41","d41","e52","f42","a42","b52","c51",null,null,"d51","a52","b42","c52","d52","e32","f52","a12","b32","c42","d42","e22","e42","a32","b22","c32","d32","e12","f32","b12","c22","d22","e53","f23","b53","c12","d12","e13","f13","a13","c23","d23","e23","f21","a23","c33","d33","e33","f33","a33","b13","d43","e43","f43","a43","b23","d53","e51","f53","a53","b33","c43","e11","f11","a11","b43","c53","e21","f22","a21","b51","c13","d13","f31","a31","b11","c21","d21","f41","a41","b21","c31","d31","e31","a51","b31","c41","d41","e41","a12","b41","c51","d51","e52","f51","b52","c11","d11","e12","f12","b12","c22","d22","e22","f23","a22","c32","d32","e32","f32","a32","c42","d42","e42","f42","a42","b22","d52","e53","f52","a52","b32","d12","e13","f13","a13","b42","c12","e23","f21","a23","b53","c23","e33","f33","a33","b13","c33","d23","f43","a43","b23","c43","d33","f53","a53","b33","c53","d43","e43","a11","b43","c51","d53","e51","a21","b51","c11","d13","e11","f11","a31","b11","c21","d21","e21","f12","a41","b21","c31","d31","e31","f31","a51","b31","c41","d41","e41","f41","a22","b41","c52","d51","e52","f51","a12","b52","c12","d11","e12","f22","a32","b12","c22","d22","e22",null,"a42","b22","c32","d32","e32","f32","a52","b32","c42",null,"e42","f42",null,"b42",null,null,"e53","f52",null,null,"c13",null,"e13","e33",null,null,null,null,"e23",null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,"e43",null,null,"f51",null],"vacaciones":[{"turno":"F","ini":"2027-01-02","fin":"2027-01-09"},{"turno":"C","ini":"2027-03-11","fin":"2027-03-18"},{"turno":"A","ini":"2027-03-21","fin":"2027-03-28"},{"turno":"D","ini":"2027-03-29","fin":"2027-04-05"},{"turno":"A","ini":"2027-05-23","fin":"2027-06-02"},{"turno":"B","ini":"2027-06-03","fin":"2027-06-13"},{"turno":"C","ini":"2027-06-14","fin":"2027-06-24"},{"turno":"D","ini":"2027-06-25","fin":"2027-07-05"},{"turno":"E","ini":"2027-07-06","fin":"2027-07-16"},{"turno":"F","ini":"2027-07-17","fin":"2027-07-27"},{"turno":"A","ini":"2027-07-28","fin":"2027-08-07"},{"turno":"B","ini":"2027-08-08","fin":"2027-08-18"},{"turno":"C","ini":"2027-08-19","fin":"2027-08-29"},{"turno":"D","ini":"2027-08-30","fin":"2027-09-09"},{"turno":"E","ini":"2027-09-10","fin":"2027-09-20"},{"turno":"F","ini":"2027-09-21","fin":"2027-10-01"},{"turno":"E","ini":"2027-12-16","fin":"2027-12-23"},{"turno":"B","ini":"2027-12-24","fin":"2027-12-31"}],"festivos":[{"f":"2027-01-01","n":"Año Nuevo"},{"f":"2027-01-06","n":"Reyes"},{"f":"2027-01-22","n":"San Vicente Mártir"},{"f":"2027-03-19","n":"San José"},{"f":"2027-03-25","n":"Jueves Santo"},{"f":"2027-03-26","n":"Viernes Santo"},{"f":"2027-03-29","n":"Lunes de Pascua"},{"f":"2027-04-05","n":"San Vicente Ferrer"},{"f":"2027-05-01","n":"Fiesta del Trabajo"},{"f":"2027-06-24","n":"San Juan"},{"f":"2027-08-15","n":"Asunción"},{"f":"2027-10-09","n":"Comunitat Valenciana"},{"f":"2027-10-12","n":"Fiesta Nacional"},{"f":"2027-11-01","n":"Todos los Santos"},{"f":"2027-12-06","n":"Constitución"},{"f":"2027-12-08","n":"Inmaculada"},{"f":"2027-12-25","n":"Navidad"}],"negros":[{"f":"2027-01-01","n":"Año Nuevo"},{"f":"2027-01-06","n":"Reyes"},{"f":"2027-03-19","n":"San José"},{"f":"2027-12-24","n":"Nochebuena"},{"f":"2027-12-25","n":"Navidad"},{"f":"2027-12-31","n":"Nochevieja"}],"senalados":[{"f":"2027-03-20","n":"Día siguiente a San José (en negro en el cuadrante)"}],"fallas":{"f":"2027-03-19","turnos":["A","B","D"],"horas":9},"coste":{"titulares":1520,"refuerzos":817}},{"id":"cpbv-2027-aprobado","nombre":"Aprobado 2027","anyo":2027,"estado":"aprobado","fuente":"Decreto 2026-1770, de 18/12/2026, anexo (expte. 5447/2026)","titular":"ABCDEBACFDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABDEFACBCDEFBCDEFABCEFDABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFBCDEFBCDEFACDEFACDEFABDEFABDEFABCEFABCEFABCDFABCDFABCDEABCDEABCDEFBCDEFBCDEFACDEFACDEFABDEFABDEFABCEFABCEFABCDFABCDFABCDEABCDEABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDFABCDFBEACFEAD","refuerzo":[null,"e11",null,null,null,null,"e21",null,null,null,null,null,"e11",null,null,null,null,null,"e41",null,null,null,null,null,"e51",null,null,null,null,null,"e12",null,null,null,null,"d12","e22",null,"a22",null,null,null,"e32",null,null,null,null,null,"e42",null,null,null,null,"d42","e52",null,"a53",null,null,"d52","e13","f33","a13",null,"c13","d13","e23","f13","a23","b23","a33","d23","e33","f23","a43","b33","d33",null,null,"c23","e43","b43","c33","d43","e53","f43","b53","c43","b13","e51","f53","a51","b21","c53","e21","f11","d53","a11","b31","c11","d11","e31","f21","a21","b41","c21","d21","e41","f31","a31","b51","c31","d31","e31","f41","a41","b11","c41","d41","e52","f42","a42","b52","c51","e42","f12","d51","a52","b42","c52","d52","e32","f52","a12","b32","c42","d42","e22","f22","a32","b22","c32","d32","e12","f32","b12","c22","d22","e53","f23","b53","c12","d12","e13","f13","a13","c23","d23","e23","f21","a23","c33","d33","e33","f33","a33","b13","d43","e43","f43","a43","b23","d53","e51","f53","a53","b33","c43","e11","f11","a11","b43","c53","e21","f22","a21","b51","c13","d13","f31","a31","b11","c21","d21","f41","a41","b21","c31","d31","e31","a51","b31","c41","d41","e41","a12","b41","c51","d51","e52","f51","b52","c11","d11","e12","f12","b12","c22","d22","e22","f23","a22","c32","d32","e32","f32","a32","c42","d42","e42","f42","a42","b22","d52","e53","f52","a52","b32","d12","e13","f13","a13","b42","c12","e23","f21","a23","b53","c23","e33","f33","a33","b13","c33","d23","f43","a43","b23","c43","d33","f53","a53","b33","c53","d43","e43","a11","b43","c51","d53","e51","a21","b51","c11","d13","e11","f11","a31","b11","c21","d21","e21","f12","a41","b21","c31","d31","e31","f31","a51","b31","c41","d41","e41","f41","a22","b41","c52","d51","e52","f51","a12","b52","c12","d11","e12","f22","a32","b12","c22","d22","e22",null,"a42","b22","c32","d32","e32","f32","a52","b32","c42",null,"e42","f42",null,"b42",null,null,"e53","f52",null,null,"c13",null,"e13",null,null,null,null,null,"e23",null,null,null,null,null,"e33",null,null,null,null,null,null,null,null,"c52",null,null,null,"e43",null,null,"f51",null],"vacaciones":[{"turno":"F","ini":"2027-01-01","fin":"2027-01-08"},{"turno":"C","ini":"2027-03-11","fin":"2027-03-18"},{"turno":"A","ini":"2027-03-21","fin":"2027-03-28"},{"turno":"D","ini":"2027-03-29","fin":"2027-04-04"},{"turno":"A","ini":"2027-05-23","fin":"2027-06-02"},{"turno":"B","ini":"2027-06-03","fin":"2027-06-13"},{"turno":"C","ini":"2027-06-14","fin":"2027-06-24"},{"turno":"D","ini":"2027-06-25","fin":"2027-07-05"},{"turno":"E","ini":"2027-07-06","fin":"2027-07-16"},{"turno":"F","ini":"2027-07-17","fin":"2027-07-27"},{"turno":"A","ini":"2027-07-28","fin":"2027-08-07"},{"turno":"B","ini":"2027-08-08","fin":"2027-08-18"},{"turno":"C","ini":"2027-08-19","fin":"2027-08-29"},{"turno":"D","ini":"2027-08-30","fin":"2027-09-09"},{"turno":"E","ini":"2027-09-10","fin":"2027-09-20"},{"turno":"F","ini":"2027-09-21","fin":"2027-10-01"},{"turno":"E","ini":"2027-12-17","fin":"2027-12-24"},{"turno":"B","ini":"2027-12-25","fin":"2027-12-31"}],"festivos":[{"f":"2027-01-01","n":"Año Nuevo"},{"f":"2027-01-06","n":"Reyes"},{"f":"2027-01-22","n":"San Vicente Mártir"},{"f":"2027-03-19","n":"San José"},{"f":"2027-03-25","n":"Jueves Santo"},{"f":"2027-03-26","n":"Viernes Santo"},{"f":"2027-03-29","n":"Lunes de Pascua"},{"f":"2027-04-05","n":"San Vicente Ferrer"},{"f":"2027-05-01","n":"Fiesta del Trabajo"},{"f":"2027-06-24","n":"San Juan"},{"f":"2027-08-15","n":"Asunción"},{"f":"2027-10-09","n":"Comunitat Valenciana"},{"f":"2027-10-12","n":"Fiesta Nacional"},{"f":"2027-11-01","n":"Todos los Santos"},{"f":"2027-12-06","n":"Constitución"},{"f":"2027-12-08","n":"Inmaculada"},{"f":"2027-12-25","n":"Navidad"}],"negros":[{"f":"2027-01-01","n":"Año Nuevo"},{"f":"2027-01-06","n":"Reyes"},{"f":"2027-03-19","n":"San José"},{"f":"2027-12-24","n":"Nochebuena"},{"f":"2027-12-25","n":"Navidad"},{"f":"2027-12-31","n":"Nochevieja"}],"senalados":[{"f":"2027-03-20","n":"Día siguiente a San José (en negro en el cuadrante)"}],"fallas":{"f":"2027-03-19","turnos":["E","B","D"],"horas":9}},{"id":"cpbv-2027-propuesta-b13","nombre":"Propuesta B-1.3 (2027)","anyo":2027,"estado":"propuesta","fuente":"Imagen de la propuesta B-1.3","titular":"ABCDEBAFCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABDEFCABCDEFBCDEFABCEFDABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFBCDEFBCDEFACDEFACDEFABDEFABDEFABCEFABCEFABCDFABCDFABCDEABCDEABCDEFBCDEFBCDEFACDEFACDEFABDEFABDEFABCEFABCEFABCDFABCDFABCDEABCDEABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDFABCDFBEACFEAD","refuerzo":[null,"e11",null,null,null,null,"e21",null,null,null,null,null,"e31",null,null,null,null,null,"e41",null,null,null,null,null,"e51",null,null,null,null,null,"e12",null,null,null,null,"d12","e22",null,"a22",null,null,null,"e32",null,null,null,null,null,"e42",null,null,null,null,"d42","e52",null,"a53",null,null,"d52","e13",null,"a13",null,"c13","d13","e23","f13","a23","b23","a33","d23","e33","f23","a43","b33","d33",null,"f33","c23","e43","b43","c33","d43","e53","f43","b53","c43","b13","e51","f53","a51","b21","c53","e21","f11","d53","a11","b31","c11","d11","e31","f21","a21","b41","c21","d21","e41","f31","a31","b51","c31","d31","e11","f41","a41","b11","c41","d41","e52","f22","a12","b52","c51","e42","f12","d51","a52","b42","c52","d52","e32","f52","a42","b32","c42","d42","e22","f42","a32","b22","c32","d32","e12","f32","b12","c22","d22","e53","f23","b53","c12","d12","e13","f13","a13","c23","d23","e23","f21","a23","c33","d33","e33","f33","a33","b13","d43","e43","f43","a43","b23","d53","e51","f53","a53","b33","c43","e11","f11","a11","b43","c53","e21","f22","a21","b51","c13","d13","f31","a31","b11","c21","d21","f41","a41","b21","c31","d31","e31","a51","b31","c41","d41","e41","a12","b41","c51","d51","e52","f51","b52","c11","d11","e12","f12","b12","c22","d22","e22","f23","a22","c32","d32","e32","f32","a32","c42","d42","e42","f42","a42","b22","d52","e53","f52","a52","b32","d12","e13","f13","a13","b42","c12","e23","f21","a23","b53","c23","e33","f33","a33","b13","c33","d23","f43","a43","b23","c43","d33","f53","a53","b33","c53","d43","e43","a11","b43","c51","d53","e51","a21","b51","c11","d13","e11","f11","a31","b11","c21","d21","e21","f22","a41","b21","c31","d31","e31","f31","a51","b31","c41","d41","e41","f41","a12","b41","c52","d51","e52","f51","a22","b52","c12","d11","e12","f12","a32","b12","c22","d22","e22",null,"a42","b22","c32","d32","e32","f32","a52","b32","c42",null,"e42","f42",null,"b42",null,null,"e53","f52",null,null,"c13",null,"e13",null,null,null,null,null,"e23",null,null,null,null,null,"e33",null,null,null,null,null,null,null,null,"c52",null,null,null,"e43",null,null,"f51",null],"vacaciones":[{"turno":"F","ini":"2027-01-01","fin":"2027-01-07"},{"turno":"C","ini":"2027-03-11","fin":"2027-03-18"},{"turno":"A","ini":"2027-03-21","fin":"2027-03-28"},{"turno":"D","ini":"2027-03-29","fin":"2027-04-04"},{"turno":"A","ini":"2027-05-23","fin":"2027-06-02"},{"turno":"B","ini":"2027-06-03","fin":"2027-06-13"},{"turno":"C","ini":"2027-06-14","fin":"2027-06-24"},{"turno":"D","ini":"2027-06-25","fin":"2027-07-05"},{"turno":"E","ini":"2027-07-06","fin":"2027-07-16"},{"turno":"F","ini":"2027-07-17","fin":"2027-07-27"},{"turno":"A","ini":"2027-07-28","fin":"2027-08-07"},{"turno":"B","ini":"2027-08-08","fin":"2027-08-18"},{"turno":"C","ini":"2027-08-19","fin":"2027-08-29"},{"turno":"D","ini":"2027-08-30","fin":"2027-09-09"},{"turno":"E","ini":"2027-09-10","fin":"2027-09-20"},{"turno":"F","ini":"2027-09-21","fin":"2027-10-01"},{"turno":"E","ini":"2027-12-17","fin":"2027-12-24"},{"turno":"B","ini":"2027-12-25","fin":"2027-12-31"}],"festivos":[{"f":"2027-01-01","n":"Año Nuevo"},{"f":"2027-01-06","n":"Reyes"},{"f":"2027-01-22","n":"San Vicente Mártir"},{"f":"2027-03-19","n":"San José"},{"f":"2027-03-25","n":"Jueves Santo"},{"f":"2027-03-26","n":"Viernes Santo"},{"f":"2027-03-29","n":"Lunes de Pascua"},{"f":"2027-04-05","n":"San Vicente Ferrer"},{"f":"2027-05-01","n":"Fiesta del Trabajo"},{"f":"2027-06-24","n":"San Juan"},{"f":"2027-08-15","n":"Asunción"},{"f":"2027-10-09","n":"Comunitat Valenciana"},{"f":"2027-10-12","n":"Fiesta Nacional"},{"f":"2027-11-01","n":"Todos los Santos"},{"f":"2027-12-06","n":"Constitución"},{"f":"2027-12-08","n":"Inmaculada"},{"f":"2027-12-25","n":"Navidad"}],"negros":[{"f":"2027-01-01","n":"Año Nuevo"},{"f":"2027-01-06","n":"Reyes"},{"f":"2027-03-19","n":"San José"},{"f":"2027-12-24","n":"Nochebuena"},{"f":"2027-12-25","n":"Navidad"},{"f":"2027-12-31","n":"Nochevieja"}],"senalados":[{"f":"2027-03-20","n":"Día siguiente a San José (en negro en el cuadrante)"}],"fallas":{"f":"2027-03-19","turnos":["E","B","D"],"horas":12}},{"id":"cpbv-2027-propuesta-a1","nombre":"Propuesta A-1 (2027)","anyo":2027,"estado":"propuesta","fuente":"Imagen de la propuesta A-1","titular":"EAFBCDEFABCDEFBCDEFBCDEFBCDAFBCDAFBCDAFBCEAFBCEAFBCEAFBDEAFBDEAFBDEAFCDEAFCDEAFCDEABCDEABCDEABCDEFBCDEFBCDEFBCDAFBCDAFBCDAFBCEAFBCEAFBCEAFBDEAFBDEAFBDEAFCDEAFCDEAFCDEABCDEABCDEABCDEFBCDEFBCDEFBCDAFBCDAFBCDAFBCEAFBCEAFBCEAFBDEAFBDEAFBDEAFCDEAFCDEAFCDEABCDEABCDEABCDEFBCDEFBCDEFBCDAFBCDAFBCDAFBCEAFBCEAFBCEAFBDEAFBDEAFBDEAFCDEAFCDEAFCDEABCDEABCDEABCDEFABEDCFABCDEFABD","refuerzo":[null,"c43","c42",null,null,null,null,"c51",null,null,null,null,"c12","d41",null,null,null,"c22",null,"e41",null,null,"c32",null,null,null,null,"c43",null,null,null,null,"c52",null,null,null,null,"c13","c43",null,null,null,"c23",null,null,null,null,"c33",null,null,null,null,null,null,null,null,null,null,null,"a53","f53","b11","d11","e11","a11","f11","f41","d21","e21","a21","f21","c53","d31","e31","a31","f31","c11",null,null,"a41","a22","c21","d51","e51","a51","b31","c31","d12","e12","a12","b41","c41","d22","e22","e52","b51","c51","d32","e32","f51","b12","c12","d42","e42","f12","b22","c22","d52","d33","f22","b32","c32","d13","a32","f32","b42","c42","d23","a42","f42","b52","c52","c33","a52","f52","b13","c13","e13","a13","f13","b23","c23","e23","a23","f23","b33","b21","e33","a33","f33","b43","d43","e43","a43","f43","b53","d53","e53","a53","f53","b11","d11","e11","a11","f11","f41","d21","e21","a21","f21","c53","d31","e31","a31","f31","c11","d41","e41","a41","a22","c21","d51","e51","a51","b31","c31","d12","e12","a12","b41","c41","d22","e22","e52","b51","c51","d32","e32","f51","b12","c12","d42","e42","f12","b22","c22","d52","d33","f22","b32","c32","d13","a32","f32","b42","c42","d23","a42","f42","b52","c52","c33","a52","f52","b13","c13","e13","a13","f13","b23","c23","e23","a23","f23","b33","b21","e33","a33","f33","b43","d43","e43","a43","f43","b53","d53","e53","a53","f53","b11","d11","e11","a11","f11","f41","d21","e21","a21","f21","c53","d31","e31","a31","f31","c11","d41","e41","a41","a22","c21","d51","e51","a51","b31","c31","d12","e12","a12","b41","c41","d22","e22","e52","b51","c51","d32","e32","f51","b12","c12","d42","e42","f12","b22","c22","d52","d33","f22","b32","c32","d13","a32","f32","b42","c42","d23","a42","f42","b52","c52","c33","a52","f52","b13","c13","e13","a13","f13","b23","c23","e23","a23","f23","b33","b21","e33","a33","f33","b43","d43","e43","a43","f43","b53","d53","e53",null,null,null,null,null,null,null,null,null,null,null,null,"c53",null,null,null,null,"c11",null,null,null,null,"c21",null,null,null,null,null,null,null,"c41",null,null,null,"c31",null,null,"c43",null],"vacaciones":[{"turno":"A","ini":"2027-01-20","fin":"2027-01-27"},{"turno":"E","ini":"2027-02-03","fin":"2027-02-10"},{"turno":"D","ini":"2027-02-17","fin":"2027-02-24"},{"turno":"C","ini":"2027-03-03","fin":"2027-03-10"},{"turno":"B","ini":"2027-03-17","fin":"2027-03-24"},{"turno":"F","ini":"2027-03-31","fin":"2027-04-07"},{"turno":"A","ini":"2027-04-14","fin":"2027-04-21"},{"turno":"E","ini":"2027-04-28","fin":"2027-05-05"},{"turno":"D","ini":"2027-05-12","fin":"2027-05-19"},{"turno":"C","ini":"2027-05-26","fin":"2027-06-02"},{"turno":"B","ini":"2027-06-09","fin":"2027-06-16"},{"turno":"F","ini":"2027-06-23","fin":"2027-06-30"},{"turno":"A","ini":"2027-07-07","fin":"2027-07-14"},{"turno":"E","ini":"2027-07-21","fin":"2027-07-28"},{"turno":"D","ini":"2027-08-04","fin":"2027-08-11"},{"turno":"C","ini":"2027-08-18","fin":"2027-08-25"},{"turno":"B","ini":"2027-09-01","fin":"2027-09-08"},{"turno":"F","ini":"2027-09-15","fin":"2027-09-22"},{"turno":"A","ini":"2027-09-29","fin":"2027-10-06"},{"turno":"E","ini":"2027-10-13","fin":"2027-10-20"},{"turno":"D","ini":"2027-10-27","fin":"2027-11-03"},{"turno":"C","ini":"2027-11-10","fin":"2027-11-17"},{"turno":"B","ini":"2027-11-24","fin":"2027-12-01"},{"turno":"F","ini":"2027-12-08","fin":"2027-12-15"}],"festivos":[{"f":"2027-01-01","n":"Año Nuevo"},{"f":"2027-01-06","n":"Reyes"},{"f":"2027-01-22","n":"San Vicente Mártir"},{"f":"2027-03-19","n":"San José"},{"f":"2027-03-25","n":"Jueves Santo"},{"f":"2027-03-26","n":"Viernes Santo"},{"f":"2027-03-29","n":"Lunes de Pascua"},{"f":"2027-04-05","n":"San Vicente Ferrer"},{"f":"2027-05-01","n":"Fiesta del Trabajo"},{"f":"2027-06-24","n":"San Juan"},{"f":"2027-08-15","n":"Asunción"},{"f":"2027-10-09","n":"Comunitat Valenciana"},{"f":"2027-10-12","n":"Fiesta Nacional"},{"f":"2027-11-01","n":"Todos los Santos"},{"f":"2027-12-06","n":"Constitución"},{"f":"2027-12-08","n":"Inmaculada"},{"f":"2027-12-25","n":"Navidad"}],"negros":[{"f":"2027-01-01","n":"Año Nuevo"},{"f":"2027-01-06","n":"Reyes"},{"f":"2027-03-19","n":"San José"},{"f":"2027-12-24","n":"Nochebuena"},{"f":"2027-12-25","n":"Navidad"},{"f":"2027-12-31","n":"Nochevieja"}],"senalados":[{"f":"2027-03-20","n":"Día siguiente a San José (en negro en el cuadrante)"}],"fallas":{"f":"2027-03-19","turnos":null,"horas":null}},{"id":"cpbv-2026","nombre":"Aprobado 2026","anyo":2026,"estado":"aprobado","fuente":"Decreto 01963, de 22/12/2025, anexo I (expte. 2025/RHG/S331/00018)","titular":"BCEDAFBCEDAFBCEAFBCEAFBCEAFBDEAFBDEAFBDEAFCDEAFCDEAFCDEABCDEABCDEABCDEFBCDEFBCDEFBCDAFBCDAFBCDAFBCEAFBCEAFBCEAFBDEAFBDEAFBDEAFCDEAFCDEAFCDEABCDEABCDEABCDEFBCDEFBCDEFBCDAFBCDAFBCDAFBCEAFBCEAFBCEAFBDEAFBDEAFBDEAFCDEAFCDEAFCDEABCDEABCDEABCDEFBCDEFBCDEFBCDAFBCDAFBCDAFBCEAFBCEAFBCEAFBDEAFBDEAFBDEAFCDEAFCDEAFCDEABCDEABCDEABCDEFBCDEFBCDEFBCDAFBCDAFBCDAFBCEDAFBCEADFBCEDF","refuerzo":[null,null,"b23","c23",null,null,"a23","f23","b33","c33","e33","c11","a33","f33","b43","c43",null,"a43","f53","b53","c53","e53","a53","f43","b11","b41","e11","a11","f11","b21","d21","e21","a21","f21","b31","d31","e31","a31","f31","f12","d41","e41","a41","f41","c21","d51","e51","a51","f51","c31","d12","e12","a12","a42","c41","d22","e22","a22","b51","c51","d32","e32","a32","b12","c12","d42","e42",null,"b22","c22","d52","e52","f22","b32","c32","d13","e13",null,null,"c42","d23","d11","f42","b52","c52","d33","a52","f52","b13","c13","d43","a13",null,null,null,"c53","a23",null,"b42",null,null,"a33",null,null,"c43","e43","a43",null,null,"b31",null,"a53","f32",null,null,null,"a11","f11","b21","d21","e21","a21","f21","f51","d31","e31","a31","f31","c11","d41","e41","a41","f41","c21","d51","e51","a51","a32","c31","d12","e12","a12","b41","c41","d22","e22","a22","b51","c51","d32","e32","e13","b12","c12","d42","e42","f12","b22","c22","d52","e52","f22","b32","c32","d13","d43","f32","b42","c42","d23","a42","f42","b52","c52","d33","a52","f52","b13","c13","c43","a13","f13","b23","c23","e23","a23","f23","b33","c33","e33","a33","f33","b43","b21","e43","a43","f43","b53","d53","e53","a53","f53","b11","d11","e11","a11","f11","f41","d21","e21","a21","f21","c53","d31","e31","a31","f31","c11","d41","e41","a41","a22","c21","d51","e51","a51","b31","c31","d12","e12","a12","b41","c41","d22","e22","e52","b51","c51","d32","e32","f51","b12","c12","d42","e42","f12","b22","c22","d52","d33","f22","b32","c32","d13","a32","f32","b42","c42","d23","a42","f42","b52","c52","c33","a52","f52","b13","c13","e13","a13","f13","b23","c23","e23","a23","f23","b33","b11","e33","a33","f33","b43","d43","e43","a43","f43","b53","d53","e53","a53","f53",null,"d11","e11","a11","a12",null,null,"e23","a21",null,null,null,null,"a31",null,null,null,null,"a41",null,null,null,null,"a51",null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,"a22",null,null,null,"d53","a32",null,null,null,null,"a42",null,null,null,null,null,"a52",null,null,null,null,null,null,"f13","a13",null,null],"vacaciones":[{"turno":"A","ini":"2026-03-11","fin":"2026-03-18"},{"turno":"A","ini":"2026-06-10","fin":"2026-06-17"},{"turno":"A","ini":"2026-09-02","fin":"2026-09-09"},{"turno":"A","ini":"2026-11-25","fin":"2026-12-02"},{"turno":"B","ini":"2026-02-18","fin":"2026-02-25"},{"turno":"B","ini":"2026-05-13","fin":"2026-05-20"},{"turno":"B","ini":"2026-08-05","fin":"2026-08-12"},{"turno":"B","ini":"2026-10-28","fin":"2026-11-04"},{"turno":"C","ini":"2026-02-04","fin":"2026-02-11"},{"turno":"C","ini":"2026-04-29","fin":"2026-05-06"},{"turno":"C","ini":"2026-07-22","fin":"2026-07-29"},{"turno":"C","ini":"2026-10-14","fin":"2026-10-21"},{"turno":"D","ini":"2026-01-21","fin":"2026-01-28"},{"turno":"D","ini":"2026-04-15","fin":"2026-04-22"},{"turno":"D","ini":"2026-07-08","fin":"2026-07-15"},{"turno":"D","ini":"2026-09-30","fin":"2026-10-07"},{"turno":"E","ini":"2026-04-01","fin":"2026-04-08"},{"turno":"E","ini":"2026-06-24","fin":"2026-07-01"},{"turno":"E","ini":"2026-09-16","fin":"2026-09-23"},{"turno":"E","ini":"2026-12-09","fin":"2026-12-16"},{"turno":"F","ini":"2026-03-04","fin":"2026-03-11"},{"turno":"F","ini":"2026-05-27","fin":"2026-06-03"},{"turno":"F","ini":"2026-08-19","fin":"2026-08-26"},{"turno":"F","ini":"2026-11-11","fin":"2026-11-18"}],"festivos":[{"f":"2026-01-01","n":"Año Nuevo"},{"f":"2026-01-06","n":"Reyes"},{"f":"2026-01-22","n":"San Vicente Mártir"},{"f":"2026-03-19","n":"San José"},{"f":"2026-04-02","n":"Jueves Santo"},{"f":"2026-04-03","n":"Viernes Santo"},{"f":"2026-04-06","n":"Lunes de Pascua"},{"f":"2026-04-13","n":"San Vicente Ferrer"},{"f":"2026-05-01","n":"Fiesta del Trabajo"},{"f":"2026-06-24","n":"San Juan"},{"f":"2026-08-15","n":"Asunción"},{"f":"2026-10-09","n":"Comunitat Valenciana"},{"f":"2026-10-12","n":"Fiesta Nacional"},{"f":"2026-11-01","n":"Todos los Santos"},{"f":"2026-12-06","n":"Constitución"},{"f":"2026-12-08","n":"Inmaculada"},{"f":"2026-12-25","n":"Navidad"}],"negros":[{"f":"2026-01-01","n":"Año Nuevo"},{"f":"2026-01-06","n":"Reyes"},{"f":"2026-03-19","n":"San José"},{"f":"2026-12-24","n":"Nochebuena"},{"f":"2026-12-25","n":"Navidad"},{"f":"2026-12-31","n":"Nochevieja"}],"senalados":[{"f":"2026-03-20","n":"Día siguiente a San José (en negro en el cuadrante)"}],"fallas":{"f":"2026-03-19","turnos":null,"horas":null}}]</script>
+<script>{
+'use strict';
+const M = window.Motor, FX = M.fechas, T = M.TURNOS, $ = i => document.getElementById(i);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const MES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'], DS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'], DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+const larga = f => { const y = +f.slice(0, 4), i = FX.idx(f); return `${DIAS[FX.semana(y, i)]} ${+f.slice(8)} de ${MES[+f.slice(5, 7) - 1].toLowerCase()}`; };
+const pl = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+
+/* ---------- estado ---------- */
+const FIJOS = JSON.parse($('datos').textContent), CLAVE = 'cpbv-calendarios-v1';
+let mios = []; try { mios = (JSON.parse(localStorage.getItem(CLAVE)) || []).map(limpia).filter(Boolean); } catch (e) { mios = []; }
+const E = { id: 'cpbv-2027-recomendado', vista: 'calendario', ver: '', dia: null, atras: [], comp: null, calor: 'rojos', cand: [] };
+const guarda = () => { try { localStorage.setItem(CLAVE, JSON.stringify(mios)); } catch (e) { aviso('Este navegador no deja guardar. Usa «Guardar copia» para no perder los cambios.'); } };
+const todos = () => FIJOS.concat(mios), busca = id => todos().find(c => c.id === id), act = () => busca(E.id) || FIJOS[0];
+/* Un calendario importado o guardado se reconstruye campo a campo: lo que no tenga la forma correcta se descarta. No puede traer normas relajadas, solo la jornada. */
+function limpia(c) {
+  try {
+    if (!c || !Number.isInteger(c.anyo) || c.anyo < 2000 || c.anyo > 2100) return null; const n = FX.diasAnyo(c.anyo), f = x => typeof x === 'string' && /^\d{4}-\d\d-\d\d$/.test(x) && !isNaN(Date.parse(x)) && new Date(x).toISOString().slice(0, 10) === x && +x.slice(0, 4) === c.anyo;
+    if (typeof c.titular !== 'string' || c.titular.length !== n || !/^[A-F]+$/.test(c.titular) || !Array.isArray(c.refuerzo) || c.refuerzo.length !== n || !c.refuerzo.every(r => r === null || typeof r === 'string' && /^[a-f][1-5][1-3]$/.test(r))) return null;
+    if (!Array.isArray(c.vacaciones) || !c.vacaciones.every(v => T.includes(v.turno) && f(v.ini) && f(v.fin) && v.ini <= v.fin)) return null;
+    const txt = (x, d) => typeof x === 'string' ? x.slice(0, 160) : d, dias = L => Array.isArray(L) ? L.filter(x => x && f(x.f)).map(x => ({ f: x.f, n: txt(x.n, '') })) : [];
+    if (!dias(c.negros).length || !dias(c.festivos).length) return null;
+    const num = (x, a, b) => typeof x === 'number' && x >= a && x <= b, r = c.reglas, ft = c.fallas && Array.isArray(c.fallas.turnos) && c.fallas.turnos.every(t => T.includes(t)) ? c.fallas.turnos.slice() : null;
+    const k = { id: /^(mio|gen)-[\w-]+$/.test(c.id) ? c.id : 'mio-' + Date.now(), nombre: txt(c.nombre, 'Importado').slice(0, 80), anyo: c.anyo, estado: c.estado === 'borrador' ? 'borrador' : 'propuesta', fuente: txt(c.fuente, ''), titular: c.titular, refuerzo: c.refuerzo.slice(),
+      vacaciones: c.vacaciones.map(v => ({ turno: v.turno, ini: v.ini, fin: v.fin })), festivos: dias(c.festivos), negros: dias(c.negros), senalados: dias(c.senalados), fallas: { f: c.anyo + '-03-19', turnos: ft, horas: c.fallas && num(c.fallas.horas, 0, 24) ? c.fallas.horas : null } };
+    if (r && num(r.jornada, 500, 3000) && num(r.formacion, 0, 6) && num(r.agp, 0, 6)) k.reglas = { jornada: r.jornada, formacion: r.formacion, agp: r.agp };
+    M.auditar(k, []); return k;
+  } catch (e) { return null; }
+}
+/* Año anterior: el calendario oficial si existe; si no, el que elija la persona. */
+const hist = {};
+function previos(anyo) { const r = []; for (let y = anyo - 1; y >= anyo - 5; y--) { const L = todos().filter(c => c.anyo === y); if (!L.length) break; r.push(L.find(c => c.id === hist[y]) || L.find(c => c.estado === 'aprobado') || L[0]); } return r; }
+const cache = new Map(); const audita = c => { const p = previos(c.anyo), k = c.id + '|' + p.map(x => x.id) + '|' + (c.v || 0); if (!cache.has(k)) cache.set(k, M.auditar(c, p, c.reglas)); return cache.get(k); };
+
+let tAviso; function aviso(t) { const e = $('tip'); e.textContent = t; e.style.cssText = 'display:block;left:50%;bottom:24px;transform:translateX(-50%)'; clearTimeout(tAviso); tAviso = setTimeout(() => e.style.display = 'none', 4200); }
+async function descarga(nombre, datos, tipo) {
+  try { if (window.claude && window.claude.use) { const d = await window.claude.use('downloads'); if (d) { await d.save({ filename: nombre, data: new Blob([datos], { type: tipo }) }); return; } } } catch (e) { aviso('No se ha guardado el fichero.'); return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([datos], { type: tipo })); a.download = nombre; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+/* ---------- cabecera ---------- */
+const VISTAS = [['calendario', 'Calendario'], ['revision', 'Revisión'], ['contadores', 'Contadores'], ['comparar', 'Comparar'], ['generar', 'Generar']];
+const icono = { ok: '✔', aviso: '!', falla: '✘' };
+function estadoDe(a) { const r = a.resumen; return r.fallan ? ['falla', pl(r.fallan, 'norma incumplida', 'normas incumplidas')] : r.avisan ? ['aviso', pl(r.avisan, 'punto a revisar', 'puntos a revisar')] : ['ok', 'Todo correcto']; }
+const pill = a => { const [k, t] = estadoDe(a); return `<span class="pill ${k}">${icono[k]} ${t}</span>`; };
+function cabecera() {
+  const anyos = [...new Set(todos().map(c => c.anyo))].sort((a, b) => b - a);
+  $('cal').innerHTML = anyos.map(y => `<optgroup label="${y}">${todos().filter(c => c.anyo === y).map(c => `<option value="${esc(c.id)}"${c.id === E.id ? ' selected' : ''}>${esc(c.nombre)}</option>`).join('')}</optgroup>`).join('');
+  $('estado').innerHTML = pill(audita(act()));
+  $('nav').innerHTML = VISTAS.map(([k, n]) => `<button role="tab" data-v="${k}" aria-selected="${k === E.vista}">${n}</button>`).join('');
+}
+$('cal').onchange = e => { E.id = e.target.value; E.atras = []; cerrar(); pinta(); };
+$('nav').onclick = e => { const v = e.target.dataset.v; if (v) location.hash = v; };
+
+/* ---------- cuadrante ---------- */
+function casosPorDia(a) { const m = {}; for (const r of a.reglas) if (r.estado !== 'ok') for (const c of r.casos) if (c.f) (m[c.f] = m[c.f] || []).push([r, c]); return m; }
+const FRASES = {
+  'cpbv-2027-recomendado': 'Reparto completo de 2027. Cumple las normas del acuerdo y todos los criterios de reparto, cuenta lo que cada turno trabajó en 2026 y mantiene un refuerzo diario de junio a septiembre.',
+  'cpbv-2027-minimos': 'Corrige lo que incumple el calendario aprobado cambiando los menos días posibles. No arregla el reparto desigual de los refuerzos.',
+  'cpbv-2027-aprobado': 'Calendario del Decreto 2026-1770, de 18 de diciembre de 2026. Los días con problemas llevan un borde amarillo.',
+  'cpbv-2026': 'Calendario en vigor en 2026. Sirve de punto de partida para repartir 2027.'
+};
+function vistaCalendario() {
+  const c = act(), a = audita(c), P = M.preparar(c), y = c.anyo, mal = casosPorDia(a), yo = E.ver, turno = yo ? yo[0].toUpperCase() : '', esSub = yo.length === 3;
+  const sen = new Set((c.senalados || []).map(x => FX.idx(x.f))), cl = i => P.negro[i] || sen.has(i) ? 'n' : P.rojo[i] ? 'r' : '';
+  const mioT = i => yo && c.titular[i] === turno, mioR = i => yo && c.refuerzo[i] && (esSub ? c.refuerzo[i] === yo : c.refuerzo[i][0].toUpperCase() === turno);
+  const v0 = $('ver').innerHTML; if (!v0) $('ver').innerHTML = '<option value="">Todo el servicio</option>' + T.map(t => `<optgroup label="Turno ${t}"><option value="${t}">Turno ${t} completo</option>${M.subindices(t).map(s => `<option value="${s}">${s}</option>`).join('')}</optgroup>`).join('');
+  $('ver').value = yo; const cu = document.body.classList; cu.toggle('per', !!yo);
+
+  const col = i => i; let h = `<table class="cuad"><thead><tr><th class="m"></th>${Array.from({ length: 37 }, (_, k) => `<th${k % 7 > 4 ? ' class="f"' : ''}>${DS[k % 7]}</th>`).join('')}</tr></thead>`, i0 = 0, mv = '';
+  for (let m = 0; m < 12; m++) {
+    const nd = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(), w = FX.semana(y, i0), R = ['', '', ''];
+    for (let k = 0; k < 37; k++) { const i = i0 + k - w; if (k < w || k >= w + nd) { R[0] += '<td class="o"></td>'; R[1] += '<td class="o"></td>'; R[2] += '<td class="o"></td>'; continue; }
+      const f = FX.fecha(y, i), q = cl(i), z = mal[f] ? ' mal' : ''; R[0] += `<td class="${q}">${i - i0 + 1}</td>`;
+      R[1] += `<td class="${q}${mioT(i) ? ' yo' : ''}${z}" data-i="${i}">${c.titular[i]}</td>`; R[2] += `<td class="${q}${mioR(i) ? ' yo' : ''}" data-i="${i}">${c.refuerzo[i] || ''}</td>`; }
+    /* franjas de vacaciones; si dos turnos coinciden, dos filas */
+    const filas = []; for (const v of c.vacaciones) { const p = Math.max(FX.idx(v.ini), i0), u = Math.min(FX.idx(v.fin), i0 + nd - 1); if (p > u) continue; let k = filas.findIndex(L => L.every(z => p > z[1] || u < z[0])); if (k < 0) k = filas.push([]) - 1; filas[k].push([p, u, v.turno]); }
+    if (!filas.length) filas.push([]);
+    h += `<tbody${m === 7 ? ' class="corte"' : ''}><tr class="d"><th class="m" scope="row">${MES[m]}</th>${R[0]}</tr><tr class="t"><th class="m">Turno</th>${R[1]}</tr><tr class="x"><th class="m">Refuerzo</th>${R[2]}</tr>`;
+    for (const L of filas) { L.sort((a, b) => a[0] - b[0]); let k = 0, s = ''; for (const [p, u, t] of L) { const c0 = p - i0 + w; if (c0 > k) s += '<td></td>'.repeat(c0 - k); s += `<td colspan="${u - p + 1}" class="v${t.toLowerCase()}">${u - p > 1 ? 'Vac ' + t : t}</td>`; k = c0 + u - p + 1; } s += '<td></td>'.repeat(37 - k); h += `<tr class="v"><th class="m">Vacaciones</th>${s}</tr>`; }
+    h += '</tbody>';
+    mv += `<div class="mes"><h3>${MES[m]}</h3><div class="g">${DS.map(d => `<b>${d}</b>`).join('')}${w ? `<span style="grid-column:span ${w}"></span>` : ''}${Array.from({ length: nd }, (_, d) => { const i = i0 + d, vt = T.find(t => P.vac[t][i]); return `<button data-i="${i}" class="${cl(i)}${mioT(i) || mioR(i) ? ' yo' : ''}${mal[FX.fecha(y, i)] ? ' mal' : ''}" aria-label="${larga(FX.fecha(y, i))}"><small>${d + 1}</small><strong>${c.titular[i]}</strong><em>${c.refuerzo[i] || ''}</em>${vt ? `<span class="v${vt.toLowerCase()}" style="font-size:11px;border-radius:2px;padding:1px 4px">V ${vt}</span>` : ''}</button>`; }).join('')}</div></div>`;
+    i0 += nd;
+  }
+  $('cuadro').innerHTML = h + '</table>'; $('meses').innerHTML = mv;
+  $('imp').innerHTML = `<h2>Calendario general de guardias ${y}</h2><p>${esc(c.nombre)}${c.estado === 'aprobado' ? '' : ' · Propuesta de trabajo, no es un documento oficial'}${yo ? ' · ' + (esSub ? 'subíndice ' : 'turno ') + yo : ''}</p>`;
+  const ob = M.guardiasObjetivo(Object.assign({}, M.REGLAS, c.reglas)), ft = c.fallas && c.fallas.turnos ? `Noche de Fallas (19 de marzo, 9 h): refuerzan los turnos ${c.fallas.turnos.join(', ')}.` : '';
+  $('imp-nota').innerHTML = `<p><b>Nota.</b> Cada persona hace ${ob} guardias de 24 h: las de su turno y los refuerzos de su subíndice (en minúscula). Aparte van las guardias de formación y de asuntos propios. ${ft} Días negros en negro; sábados, domingos y festivos en rojo.</p>`;
+  let lead = FRASES[c.id] || (c.fuente || '');
+  if (yo) { const k = a.contadores.turnos[turno]; if (esSub) { const s = a.contadores.sub[yo] || { dias: [], rojos: 0 }; lead = `${yo}: ${k.titulares} guardias del turno ${turno} y ${pl(s.dias.length, 'refuerzo', 'refuerzos')} (${s.dias.map(i => FX.corta(FX.fecha(y, i))).join(', ') || 'ninguno'}). En sábado, domingo, festivo o día negro: ${k.rojos + s.rojos}. Días de vacaciones: ${k.vacDias}.`; }
+    else lead = `Turno ${turno}: ${k.titulares} guardias, ${k.rojos} en día rojo (sábado, domingo, festivo o día negro), ${pl(k.negros.length, 'día negro', 'días negros')}${k.negros.length ? ' (' + k.negros.map(FX.corta).join(', ') + ')' : ''} y ${k.vacDias} días de vacaciones.`; }
+  $('cal-lead').textContent = lead; $('x-ics').hidden = !esSub; $('borrar').hidden = !mios.includes(c); $('deshacer').disabled = !E.atras.length; $('x-print').hidden = !!(window.claude && window.claude.use);
+  $('leyenda').innerHTML = '<span><i style="background:var(--rojo)"></i>Sábado, domingo o festivo</span><span><i style="background:var(--negro)"></i>Día negro</span><span><i style="box-shadow:inset 0 0 0 2px #f2a600"></i>Día con algún punto a revisar</span><span>Toca un día para verlo o cambiarlo</span>' + (ft ? `<span>${ft}</span>` : '') + (yo ? '<span><i style="background:var(--sel)"></i>Guardia</span><span><i style="background:#6a4ce2"></i>Refuerzo</span>' : '');
+}
+$('ver').onchange = e => { E.ver = e.target.value; vistaCalendario(); };
+for (const id of ['cuadro', 'meses']) $(id).onclick = e => { const d = e.target.closest('[data-i]'); if (d) abrir(+d.dataset.i); };
+
+/* ---------- ficha del día y edición ---------- */
+function abrir(i) {
+  E.dia = i; const c = act(), a = audita(c), P = M.preparar(c), f = FX.fecha(c.anyo, i), vac = T.filter(t => P.vac[t][i]), casos = casosPorDia(a)[f] || [];
+  $('ficha').hidden = false;
+  $('ficha').innerHTML = `<div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><h2 style="font-size:24px">${larga(f)[0].toUpperCase() + larga(f).slice(1)}</h2><button class="b" id="cierra" aria-label="Cerrar">Cerrar</button></div>
+  <dl>${P.nombre[i] ? `<dt>Festivo</dt><dd>${esc(P.nombre[i])}</dd>` : ''}<dt>De guardia</dt><dd>Turno ${c.titular[i]}</dd><dt>Refuerzo</dt><dd>${c.refuerzo[i] || 'Ninguno'}</dd><dt>De vacaciones</dt><dd>${vac.length ? 'Turno ' + vac.join(' y ') : 'Nadie'}</dd></dl>
+  ${casos.map(([r, k]) => `<p class="nota${r.estado === 'falla' ? ' error' : ''}">${esc(k.t)}</p>`).join('')}
+  <h3>Cambiar este día</h3><div class="dos"><label class="campo">Turno de guardia<select id="e-t">${T.map(t => `<option${t === c.titular[i] ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+  <label class="campo">Refuerzo<select id="e-r"><option value="">Ninguno</option>${T.map(t => `<optgroup label="Turno ${t}">${M.subindices(t).map(s => `<option${s === c.refuerzo[i] ? ' selected' : ''}>${s}</option>`).join('')}</optgroup>`).join('')}</select></label></div>
+  <div class="dos"><label class="campo">Intercambiar con el día<input type="date" id="e-f" min="${c.anyo}-01-01" max="${c.anyo}-12-31"></label><label class="campo">Qué se intercambia<select id="e-q"><option value="t">Turno</option><option value="r">Refuerzo</option></select></label></div>
+  <button class="b pri" id="e-ok">Intercambiar</button>
+  <p class="peq mut">${mios.includes(c) ? 'Los cambios se guardan en este navegador.' : 'Al cambiar algo se crea una copia tuya. El original no se toca.'}</p>`;
+  $('cierra').onclick = cerrar; $('e-t').onchange = e => cambia(k => { k.titular = k.titular.slice(0, i) + e.target.value + k.titular.slice(i + 1); }); $('e-r').onchange = e => cambia(k => { k.refuerzo[i] = e.target.value || null; });
+  $('e-ok').onclick = () => { const v = $('e-f').value; if (!v || +v.slice(0, 4) !== c.anyo) return aviso('Elige una fecha del mismo año.'); const j = FX.idx(v), q = $('e-q').value; if (j === i) return;
+    cambia(k => { if (q === 't') { const s = k.titular.split('');[s[i], s[j]] = [s[j], s[i]]; k.titular = s.join(''); } else [k.refuerzo[i], k.refuerzo[j]] = [k.refuerzo[j], k.refuerzo[i]]; }); };
+}
+const cerrar = () => { $('ficha').hidden = true; E.dia = null; };
+function cambia(fn) {
+  let c = act();
+  if (!mios.includes(c)) { c = JSON.parse(JSON.stringify(c)); c.id = 'mio-' + Date.now(); c.nombre = 'Copia de ' + c.nombre; c.estado = 'borrador'; c.fuente = 'Editado a mano'; mios.push(c); E.id = c.id; E.atras = []; }
+  const antes = audita(c).resumen; E.atras.push({ titular: c.titular, refuerzo: c.refuerzo.slice() }); fn(c); c.v = (c.v || 0) + 1; guarda(); pinta(); if (E.dia !== null) abrir(E.dia);
+  const d = audita(c).resumen; aviso(d.fallan > antes.fallan ? 'Ese cambio incumple una norma. Mira «Revisión» o pulsa Deshacer.' : d.fallan + d.avisan < antes.fallan + antes.avisan ? 'El calendario mejora.' : 'Cambio hecho.');
+}
+$('deshacer').onclick = () => { const c = act(), p = E.atras.pop(); if (p) { Object.assign(c, p); c.v = (c.v || 0) + 1; guarda(); pinta(); if (E.dia !== null) abrir(E.dia); } };
+$('borrar').onclick = () => { const c = act(); if (!$('borrar').dataset.ok) { $('borrar').dataset.ok = 1; $('borrar').textContent = '¿Seguro? Eliminar'; setTimeout(() => { delete $('borrar').dataset.ok; $('borrar').textContent = 'Eliminar'; }, 3000); return; } mios = mios.filter(x => x !== c); E.id = FIJOS[0].id; E.atras = []; guarda(); cerrar(); pinta(); };
+
+/* ---------- exportar ---------- */
+const nomFich = c => 'Calendario ' + c.anyo + ' ' + c.nombre.normalize('NFD').replace(/[^\w .-]/g, '').slice(0, 60);
+$('x-excel').onclick = () => { const c = act(); descarga(nomFich(c) + '.xlsx', window.Excel.calendario(M, c, audita(c)), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); };
+$('x-json').onclick = () => descarga(nomFich(act()) + '.json', JSON.stringify(act(), null, 1), 'application/json');
+$('x-print').onclick = () => window.print();
+$('x-ics').onclick = () => { const c = act(), s = E.ver, t = s[0].toUpperCase(), ev = [], D = i => FX.fecha(c.anyo, 0) && new Date(Date.UTC(c.anyo, 0, 1) + i * 864e5).toISOString().slice(0, 10).replace(/-/g, '');
+  c.titular.split('').forEach((x, i) => { const r = c.refuerzo[i] === s; if (x === t || r) ev.push(`BEGIN:VEVENT\r\nUID:${c.anyo}-${i}-${s}@calendario-cpbv\r\nDTSTAMP:${c.anyo}0101T000000Z\r\nDTSTART:${D(i)}T080000\r\nDTEND:${D(i + 1)}T080000\r\nSUMMARY:${r ? 'Refuerzo ' + s : 'Guardia turno ' + t}\r\nEND:VEVENT`); });
+  c.vacaciones.filter(v => v.turno === t).forEach((v, k) => ev.push(`BEGIN:VEVENT\r\nUID:${c.anyo}-vac${k}-${s}@calendario-cpbv\r\nDTSTAMP:${c.anyo}0101T000000Z\r\nDTSTART;VALUE=DATE:${D(FX.idx(v.ini))}\r\nDTEND;VALUE=DATE:${D(FX.idx(v.fin) + 1)}\r\nSUMMARY:Vacaciones\r\nEND:VEVENT`));
+  descarga(`Guardias ${c.anyo} ${s}.ics`, `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Calendario CPBV//ES\r\n${ev.join('\r\n')}\r\nEND:VCALENDAR\r\n`, 'text/calendar'); };
+$('abrir').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const c = limpia(JSON.parse(await f.text())); if (!c) throw 0; c.id = 'mio-' + Date.now(); mios.push(c); E.id = c.id; E.atras = []; guarda(); pinta(); } catch (x) { aviso('Ese fichero no es un calendario guardado con esta aplicación.'); } };
+
+/* ---------- revisión ---------- */
+function vistaRevision() {
+  const c = act(), a = audita(c), r = a.resumen, bloque = (g, tit, sub) => { const L = a.reglas.filter(x => x.grupo === g), o = { falla: 0, aviso: 1, ok: 2 }; L.sort((p, q) => o[p.estado] - o[q.estado]);
+    return `<div class="cab"><h2>${tit}</h2><span class="mut">${sub}</span></div>` + L.map(x => { const cab = `<span class="pill ${x.estado}">${icono[x.estado]} ${{ ok: 'Correcto', aviso: 'A revisar', falla: 'Incumple' }[x.estado]}</span><span class="tx"><b>${esc(x.nombre)}</b><small>${x.estado === 'ok' ? esc(x.resumen) : esc(x.base)}</small></span><span class="res">${x.estado === 'ok' ? '' : esc(x.resumen)}</span>`;
+      return `<div class="regla">${x.casos.length ? `<details><summary>${cab}</summary><ul>${x.casos.map(k => `<li>${k.f && +k.f.slice(0, 4) === c.anyo ? `<button class="ir" data-ir="${FX.idx(k.f)}">${FX.corta(k.f)}</button>` : '<span></span>'}<span>${esc(k.t)}</span></li>`).join('')}</ul></details>` : `<div class="solo">${cab}</div>`}</div>`; }).join(''); };
+  const pv = previos(c.anyo);
+  $('v-revision').innerHTML = `<h2>${esc(c.nombre)}: ${r.fallan ? pl(r.fallan, 'norma incumplida', 'normas incumplidas') + ' y ' : ''}${r.avisan ? pl(r.avisan, 'punto de reparto a revisar', 'puntos de reparto a revisar') : r.fallan ? 'reparto correcto' : 'cumple todo'}</h2>
+  <p class="lead mut" style="margin-top:6px">${c.reglas ? `Jornada usada en este calendario: ${String(c.reglas.jornada).replace('.', ',')} h, ${c.reglas.formacion} guardias de formación y ${c.reglas.agp} de asuntos propios. ` : ''}${r.total} comprobaciones persona a persona (90 posiciones, ${FX.diasAnyo(c.anyo)} días). ${pv.length ? 'Años anteriores tenidos en cuenta: ' + pv.map(x => esc(x.nombre)).join(', ') + '.' : 'No hay ningún año anterior cargado, así que la rotación entre años no se comprueba.'}</p>
+  ${bloque('norma', 'Normas', 'Si falla una, el calendario está mal')}${bloque('equidad', 'Reparto', 'Criterios de equidad entre turnos y personas')}`;
+}
+$('v-revision').onclick = e => { const b = e.target.closest('[data-ir]'); if (b) { location.hash = 'calendario'; abrir(+b.dataset.ir); } };
+
+/* ---------- contadores ---------- */
+const punto = t => `<i class="punto" style="background:var(--t${t})"></i>`;
+function pendientes(c, a) {
+  const ob = M.guardiasObjetivo(Object.assign({}, M.REGLAS, c.reglas)), k = a.contadores, L = [];
+  for (const t of T) { const falta = []; for (const s of M.subindices(t)) { const d = ob - k.turnos[t].titulares - (k.sub[s] ? k.sub[s].dias.length : 0); if (d) falta.push([s, d]); } L.push([t, falta]); } return { ob, L };
+}
+function vistaContadores() {
+  const c = act(), a = audita(c), K = a.contadores.turnos, A = a.acumulado, pv = previos(c.anyo), P = pendientes(c, a), med = k => T.reduce((s, t) => s + k(t), 0) / 6, raro = (v, m, d) => Math.abs(v - m) > d ? ' class="mal"' : '';
+  const nT = Math.round(FX.diasAnyo(c.anyo) / 6);
+  const tabla = `<div class="scroll"><table class="tb"><thead><tr><th>Turno</th><th>Guardias de turno</th><th>Refuerzos por persona</th><th>Total por persona</th><th>Sábados</th><th>Domingos</th><th>Festivos entre semana</th><th>Días rojos</th><th>Días negros</th><th>Vacaciones (días)</th><th>De ellas, julio y agosto</th></tr></thead><tbody>${T.map(t => { const k = K[t], rp = k.refuerzos / 15; return `<tr><td>${punto(t)}${t}</td><td${raro(k.titulares, nT, 1)}>${k.titulares}</td><td>${Number.isInteger(rp) ? rp : rp.toFixed(1).replace('.', ',')}</td><td${k.titulares + rp === P.ob ? '' : ' class="mal"'}>${+(k.titulares + rp).toFixed(1)} de ${P.ob}</td><td${raro(k.sabados, med(q => K[q].sabados), 1.7)}>${k.sabados}</td><td${raro(k.domingos, med(q => K[q].domingos), 1.7)}>${k.domingos}</td><td>${k.festivos}</td><td>${k.rojos}</td><td>${k.negros.length}</td><td${raro(k.vacDias, Math.max(...T.map(q => K[q].vacDias)), 0)}>${k.vacDias}</td><td>${k.vacVerano}</td></tr>`; }).join('')}</tbody></table></div>`;
+  const falta = P.L.filter(x => x[1].length), pend = `<div class="cab"><h2>Lo que falta por colocar</h2></div>` + (falta.length ? falta.map(([t, L]) => `<p style="padding:6px 0;border-top:1px solid var(--line)">${punto(t)}<b>Turno ${t}</b>: ${L.map(([s, d]) => `${s} ${d > 0 ? (d === 1 ? 'le falta 1 guardia' : `le faltan ${d}`) : (d === -1 ? 'le sobra 1' : `le sobran ${-d}`)}`).join(' · ')}</p>`).join('') : `<p>Nada pendiente: las 90 posiciones tienen sus ${P.ob} guardias.</p>`);
+  /* rojos acumulados */
+  const anyos = pv.slice().reverse().concat([c]), ser = anyos.map(x => M.contadores(x, previos(x.anyo)[0]).turnos), mx = Math.max(...T.map(t => A[t].rojos));
+  const colorA = i => i === anyos.length - 1 ? 'var(--serie)' : 'var(--serie0)';
+  const g1 = `<div><h3>Días rojos, ${anyos.map(x => x.anyo).join(' + ')}</h3><p class="peq mut">Guardias de turno en sábado, domingo, festivo o día negro. Lo justo es que las seis barras acaben igual.</p><div class="barras">${T.map(t => `<div><span>Turno ${t}</span><div class="pista" tabindex="0" data-tip="${anyos.map((x, i) => `${x.anyo}: ${ser[i][t].rojos}`).join('\n')}\nTotal: ${A[t].rojos}">${ser.map((s, i) => `<i style="width:${100 * s[t].rojos / mx}%;background:${colorA(i)}"></i>`).join('')}</div><span>${A[t].rojos}</span></div>`).join('')}</div>${anyos.length > 1 ? `<div class="leyenda">${anyos.map((x, i) => `<span><i style="background:${colorA(i)}"></i>${x.anyo}</span>`).join('')}</div>` : ''}</div>`;
+  /* días negros */
+  const md = c.negros.map(x => x.f.slice(5)), g2 = `<div><h3>Quién hace cada día negro</h3><div class="scroll"><table class="tb negros" style="display:table"><thead><tr><th>Día</th>${anyos.map(x => `<th>${x.anyo}</th>`).join('')}</tr></thead><tbody>${c.negros.map((n, j) => `<tr><td>${esc(n.n)} (${FX.corta(n.f)})</td>${anyos.map(x => { const q = x.negros.find(z => z.f.slice(5) === md[j]); return `<td>${q ? `<b>${x.titular[FX.idx(q.f)]}</b>` : '–'}</td>`; }).join('')}</tr>`).join('')}<tr class="sum"><td>Acumulado</td><td colspan="${anyos.length}">${T.map(t => t + ' ' + A[t].negros).join(' · ')}</td></tr></tbody></table></div></div>`;
+  /* refuerzos por mes */
+  const rm = a.contadores.meses.refuerzos, mm = Math.max(...rm, 1), g3 = `<div><h3>Refuerzos por mes</h3><p class="peq mut">Días del mes con un refuerzo asignado.</p><div class="cols">${rm.map((v, i) => `<div tabindex="0" data-tip="${MES[i]}: ${v} refuerzos"><div style="display:block;height:auto;text-align:center;width:100%">${v}<i style="height:${Math.round(138 * v / mm)}px;margin:auto"></i></div></div>`).join('')}</div><div class="colx">${MES.map(x => `<span>${x[0]}</span>`).join('')}</div></div>`;
+  /* mapa por subíndice */
+  const op = { rojos: ['En día rojo', s => s.rojos, 3], r24: ['Con 24 h o menos de descanso al lado', s => s.r24, 4], sep: ['Días entre refuerzos (mínimo)', s => { let m = 999; for (let i = 1; i < s.dias.length; i++) m = Math.min(m, s.dias[i] - s.dias[i - 1]); return m; }, -1] }, [tt, fv, tope] = op[E.calor], es = M.subindices('A').map(s => s.slice(1));
+  const S = s => a.contadores.sub[s] || { dias: [], rojos: 0, r24: 0 }, tono = v => tope > 0 ? v / tope : v >= 60 ? .12 : v >= 45 ? .5 : 1;
+  const g4 = `<div><h3>Refuerzos de cada subíndice</h3><div class="barra" style="margin:8px 0 0">${Object.entries(op).map(([k, o]) => `<button class="b peq" data-calor="${k}" aria-pressed="${k === E.calor}">${o[0]}</button>`).join('')}</div><div class="calor"><span></span>${es.map(x => `<span>${x}</span>`).join('')}${T.map(t => `<span>${t}</span>` + M.subindices(t).map(s => { const k = S(s), v = fv(k), z = Math.min(1, tono(v)); return `<button data-sub="${s}" data-tip="${s}: ${k.dias.map(i => FX.corta(FX.fecha(c.anyo, i))).join(', ')}\nEn rojo: ${k.rojos}. Con 24 h o menos: ${k.r24}" style="background:color-mix(in srgb,var(--serie) ${Math.round(8 + 82 * z)}%,var(--bg));color:${z > .55 ? '#fff' : 'var(--ink)'}">${v === 999 ? '–' : v}</button>`; }).join('')).join('')}</div><p class="peq mut" style="margin-top:8px">${tt}. Toca un subíndice para ver su calendario.</p></div>`;
+  const mt = `<div class="cab"><h2>Guardias de turno por mes</h2></div><div class="scroll"><table class="tb"><thead><tr><th>Turno</th>${MES.map(x => `<th>${x.slice(0, 3)}</th>`).join('')}</tr></thead><tbody>${T.map(t => `<tr><td>${punto(t)}${t}</td>${K[t].meses.map(v => `<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const vc = `<div class="cab"><h2>Vacaciones y descanso alrededor</h2></div><div class="scroll"><table class="tb"><thead><tr><th>Turno</th><th>Periodo</th><th>Días</th><th>Días seguidos sin guardia de turno</th></tr></thead><tbody>${a.vacaciones.slice().sort((p, q) => p.turno < q.turno ? -1 : p.turno > q.turno ? 1 : p.ini < q.ini ? -1 : 1).map(v => `<tr><td>${punto(v.turno)}${v.turno}</td><td>${FX.corta(v.ini)} a ${FX.corta(v.fin)}</td><td>${v.dias}</td><td>${v.libres === null ? 'sigue en enero' : v.libres}</td></tr>`).join('')}</tbody></table></div>`;
+  $('v-contadores').innerHTML = `<h2>Contadores de ${esc(c.nombre)}</h2>${tabla}${pend}<div class="graf">${g1}${g2}${g3}${g4}</div>${mt}${vc}`;
+}
+$('v-contadores').onclick = e => { const k = e.target.dataset.calor, s = e.target.dataset.sub; if (k) { E.calor = k; vistaContadores(); } if (s) { E.ver = s; location.hash = 'calendario'; vistaCalendario(); } };
+
+/* ---------- comparar ---------- */
+function vistaComparar() {
+  const c = act(), L = todos().filter(x => x.anyo === c.anyo), a = L.map(audita), ids = a[0].reglas.map(r => r.id), ref = L.find(x => x.estado === 'aprobado') || L[0];
+  const o = E.comp && L.some(x => x.id === E.comp) ? busca(E.comp) : L.find(x => x !== c && x.estado === 'aprobado') || L.find(x => x !== c); let dif = '';
+  if (o) { const D = []; for (let i = 0; i < c.titular.length; i++) if (c.titular[i] !== o.titular[i] || (c.refuerzo[i] || '') !== (o.refuerzo[i] || '')) D.push(i); const d = M.diferencias(c, o);
+    dif = `<div class="cab"><h2>Días que cambian</h2></div><div class="barra"><label for="otro">${esc(c.nombre)} frente a</label><select id="otro">${L.filter(x => x !== c).map(x => `<option value="${esc(x.id)}"${x === o ? ' selected' : ''}>${esc(x.nombre)}</option>`).join('')}</select><span class="mut">${pl(d.titulares, 'día cambia de turno', 'días cambian de turno')} y ${d.refuerzos} de refuerzo</span></div>
+    <details class="mas"><summary>Ver la lista</summary><div class="scroll"><table class="tb"><thead><tr><th>Día</th><th>Turno: ${esc(o.nombre)}</th><th>Turno: ${esc(c.nombre)}</th><th>Refuerzo antes</th><th>Refuerzo ahora</th></tr></thead><tbody>${D.map(i => `<tr><td><button class="ir" data-ir="${i}">${larga(FX.fecha(c.anyo, i))}</button></td><td>${o.titular[i]}</td><td>${c.titular[i] !== o.titular[i] ? `<b>${c.titular[i]}</b>` : c.titular[i]}</td><td>${o.refuerzo[i] || '–'}</td><td>${(c.refuerzo[i] || '') !== (o.refuerzo[i] || '') ? `<b>${c.refuerzo[i] || '–'}</b>` : c.refuerzo[i] || '–'}</td></tr>`).join('')}</tbody></table></div></details>`; }
+  $('v-comparar').innerHTML = `<h2>Calendarios de ${c.anyo}, regla a regla</h2><p class="lead mut" style="margin-top:6px">El número es la cantidad de casos que incumplen cada regla. Cuanto menos, mejor.</p>
+  <div class="scroll comp" style="margin-top:14px"><table class="tb"><thead><tr><th>Regla</th>${L.map(x => `<th>${esc(x.nombre)}</th>`).join('')}</tr></thead><tbody>
+  <tr class="sum"><td>Resultado</td>${a.map(x => `<td>${pill(x)}</td>`).join('')}</tr>
+  ${ids.map((id, k) => `<tr><td style="white-space:normal;min-width:230px">${esc(a[0].reglas[k].nombre)}</td>${a.map(x => { const r = x.reglas.find(q => q.id === id); return `<td><span class="pill ${r.estado}">${r.casos.length ? r.casos.length : '✔'}</span></td>`; }).join('')}</tr>`).join('')}
+  <tr><td style="white-space:normal">Refuerzos con 48 h o más de descanso a cada lado</td>${a.map(x => `<td>${x.resumen.refuerzos - x.resumen.r24} de ${x.resumen.refuerzos}</td>`).join('')}</tr>
+  <tr><td style="white-space:normal">Días que cambian de turno respecto a ${esc(ref.nombre)}</td>${L.map(x => `<td>${x === ref ? '–' : M.diferencias(x, ref).titulares}</td>`).join('')}</tr></tbody></table></div>${dif}`;
+  if (o) $('otro').onchange = e => { E.comp = e.target.value; vistaComparar(); };
+}
+$('v-comparar').onclick = e => { const b = e.target.closest('[data-ir]'); if (b) { location.hash = 'calendario'; abrir(+b.dataset.ir); } };
+
+/* ---------- generar ---------- */
+let G = null;
+function nuevoG(anyo, base) {
+  const ant = base || previos(anyo)[0] || act(), mismo = ant.anyo === anyo;
+  G = { anyo, nombre: 'Generado ' + anyo, jornada: ant.reglas?.jornada || M.REGLAS.jornada, formacion: 2, agp: 2, acumular: true, verano: 1, ritmo: 1, descanso: 1, intentos: 'normal', partir: '',
+    vac: mismo ? ant.vacaciones.map(v => ({ ...v })) : M.vacacionesRotadas(ant, anyo), fest: mismo ? ant.festivos.map(x => ({ ...x })) : M.festivosPorDefecto(anyo), neg: mismo ? ant.negros.map(x => ({ ...x })) : M.negrosPorDefecto(anyo), sen: [{ f: anyo + '-03-20', n: 'Día siguiente a San José' }] };
+}
+const NIV = { 0: 'Poca', 1: 'Normal', 2.5: 'Mucha' };
+function vistaGenerar() {
+  if (!G) { const u = act(); nuevoG(u.anyo, u); }
+  const pv = previos(G.anyo), nd = v => FX.idx(v.fin) - FX.idx(v.ini) + 1, tot = T.map(t => [t, G.vac.filter(v => v.turno === t && v.ini && v.fin).reduce((s, v) => s + Math.max(0, nd(v)), 0), G.vac.filter(v => v.turno === t).length]), obj = M.guardiasObjetivo({ ...M.REGLAS, jornada: G.jornada, formacion: G.formacion, agp: G.agp });
+  const nivel = (id, n, v) => `<label class="campo">${n}<select id="${id}">${Object.entries(NIV).map(([k, x]) => `<option value="${k}"${+k === v ? ' selected' : ''}>${x}</option>`).join('')}</select></label>`;
+  const fl = (L, k) => L.map((x, i) => `<div class="f n"><input type="date" value="${esc(x.f)}" data-l="${k}" data-k="f" data-n="${i}" aria-label="Fecha"><input value="${esc(x.n)}" data-l="${k}" data-k="n" data-n="${i}" aria-label="Nombre"><button class="b" style="padding:0" data-q="${k}" data-n="${i}" aria-label="Quitar">×</button></div>`).join('');
+  $('v-generar').innerHTML = `<h2>Generar un calendario</h2><p class="lead mut" style="margin-top:6px">Elige el año y revisa las vacaciones. El programa reparte los turnos y los refuerzos, comprueba las reglas y ordena los resultados del mejor al peor.</p>
+  <div class="form"><label class="campo">Año<input type="number" id="g-anyo" min="2020" max="2100" value="${G.anyo}"></label><label class="campo">Nombre<input id="g-nombre" maxlength="60" value="${esc(G.nombre)}"></label>
+  <label class="campo">Año anterior que cuenta<select id="g-hist">${todos().filter(c => c.anyo === G.anyo - 1).map(c => `<option value="${esc(c.id)}"${pv[0] && c.id === pv[0].id ? ' selected' : ''}>${esc(c.nombre)}</option>`).join('') || '<option value="">Ninguno</option>'}</select></label>
+  <label class="campo">Partir de otro y cambiar lo mínimo<select id="g-partir"><option value="">No, desde cero</option>${todos().filter(c => c.anyo === G.anyo).map(c => `<option value="${esc(c.id)}"${G.partir === c.id ? ' selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select></label>
+  <label class="campo">Búsqueda<select id="g-intentos">${[['rapido', 'Rápida (menos de 1 min)'], ['normal', 'Normal (unos minutos)'], ['fondo', 'A fondo (hasta un cuarto de hora)']].map(([k, n]) => `<option value="${k}"${G.intentos === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>
+  <div class="barra"><button class="b pri" id="g-ir">Generar</button><button class="b" id="g-parar" hidden>Parar</button><span class="mut" id="g-estado">${obj} guardias por persona. ${pv.length ? '' : 'Sin año anterior: no se puede tener en cuenta la rotación.'}</span></div>
+  <div class="prog" id="g-prog" hidden><i></i></div><div id="g-error"></div><div id="g-res"></div>
+  <div class="dosc"><div><div class="cab"><h3>Vacaciones</h3></div><p class="peq mut">${tot.map(([t, d, n]) => `${t}: ${d} días en ${n}`).join(' · ')}</p><div class="barra"><button class="b" id="g-rotar">Pasar cada turno al puesto siguiente</button><button class="b" id="g-mas">Añadir periodo</button></div>
+  <div class="lista">${G.vac.map((v, i) => `<div class="f"><select data-l="vac" data-k="turno" data-n="${i}" aria-label="Turno">${T.map(t => `<option${t === v.turno ? ' selected' : ''}>${t}</option>`).join('')}</select><input type="date" value="${esc(v.ini)}" data-l="vac" data-k="ini" data-n="${i}" aria-label="Desde"><input type="date" value="${esc(v.fin)}" data-l="vac" data-k="fin" data-n="${i}" aria-label="Hasta"><span class="peq mut">${v.ini && v.fin ? nd(v) + ' días' : ''}</span><button class="b" style="padding:0" data-q="vac" data-n="${i}" aria-label="Quitar">×</button></div>`).join('')}</div></div>
+  <div><div class="cab"><h3>Preferencias</h3></div><div class="form" style="margin-top:4px"><label class="campo">Refuerzos de junio a septiembre<select id="g-verano"><option value="1"${G.verano ? ' selected' : ''}>Todos los días</option><option value="0"${G.verano ? '' : ' selected'}>Como el resto del año</option></select></label>${nivel('g-ritmo', 'Regularidad del turno', G.ritmo)}${nivel('g-descanso', 'Descanso de 48 h junto a refuerzos', G.descanso)}</div>
+  <label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="g-acumular" style="width:20px;height:20px"${G.acumular ? ' checked' : ''}> Compensar lo trabajado en años anteriores</label>
+  <details class="mas"><summary>Jornada</summary><div class="form"><label class="campo">Horas al año<input type="number" step="0.5" id="g-jornada" value="${G.jornada}"></label><label class="campo">Guardias de formación<input type="number" id="g-formacion" min="0" max="6" value="${G.formacion}"></label><label class="campo">Guardias por asuntos propios<input type="number" id="g-agp" min="0" max="6" value="${G.agp}"></label></div><p class="peq mut">Con 35 h semanales serían unas 1.523,7 h: salen 59 guardias, menos que las 60 o 61 del ritmo de seis turnos. El generador avisa si no cabe.${FX.diasAnyo(G.anyo) === 366 ? ' Año bisiesto: el acuerdo añade una guardia; para contarla, suma 24 h a las horas.' : ''}</p></details>
+  <details class="mas"><summary>Días negros (${G.neg.length})</summary><div class="lista">${fl(G.neg, 'neg')}</div><button class="b" data-add="neg">Añadir</button></details>
+  <details class="mas"><summary>Festivos (${G.fest.length})</summary><div class="lista">${fl(G.fest, 'fest')}</div><button class="b" data-add="fest">Añadir</button></details></div></div>`;
+  resultados();
+}
+const abiertos = () => [...document.querySelectorAll('#v-generar details')].map(d => d.open), repinta = () => { const o = abiertos(); vistaGenerar(); document.querySelectorAll('#v-generar details').forEach((d, i) => d.open = o[i]); };
+$('v-generar').onchange = e => { const x = e.target, d = x.dataset, id = x.id; if (d.l) { (d.l === 'vac' ? G.vac : G[d.l])[d.n][d.k] = x.value; if (d.l === 'vac') repinta(); return; }
+  if (id === 'g-anyo') { const y = +x.value; if (y >= 2020 && y <= 2100) { const n = todos().find(c => c.anyo === y); nuevoG(y, n); repinta(); } return; } if (id === 'g-hist') { hist[G.anyo - 1] = x.value; cache.clear(); cabecera(); return repinta(); }
+  const k = id.slice(2); if (k === 'acumular') G.acumular = x.checked; else if (['jornada', 'formacion', 'agp', 'verano', 'ritmo', 'descanso'].includes(k)) { G[k] = +x.value; if (k !== 'verano' && k !== 'ritmo' && k !== 'descanso') repinta(); } else if (k in G) G[k] = x.value; };
+$('v-generar').onclick = e => { const x = e.target, d = x.dataset; if (d.q) { (d.q === 'vac' ? G.vac : G[d.q]).splice(+d.n, 1); return repinta(); } if (d.add) { G[d.add].push({ f: G.anyo + '-01-02', n: '' }); return repinta(); }
+  if (x.id === 'g-mas') { G.vac.push({ turno: 'A', ini: G.anyo + '-01-10', fin: G.anyo + '-01-17' }); return repinta(); } if (x.id === 'g-rotar') { const f = { anyo: G.anyo, vacaciones: G.vac }; G.vac = M.vacacionesRotadas(f, G.anyo); return repinta(); }
+  if (x.id === 'g-ir') return lanzar(); if (x.id === 'g-parar') return parar('Búsqueda parada.');
+  if (d.cand) { const c = E.cand[+d.cand]; if (!mios.includes(c)) { mios.push(c); guarda(); } E.id = c.id; E.atras = []; location.hash = d.a; pinta(); } };
+let obreros = [];
+function parar(t) { obreros.forEach(w => w.terminate()); obreros = []; if ($('g-ir')) { $('g-ir').disabled = false; $('g-parar').hidden = true; $('g-prog').hidden = true; if (t) $('g-estado').textContent = t; } }
+function lanzar() {
+  const err = t => { $('g-error').innerHTML = `<p class="nota error">${esc(t)}</p>`; }; $('g-error').innerHTML = '';
+  for (const v of G.vac) if (!v.ini || !v.fin || v.ini > v.fin || +v.ini.slice(0, 4) !== G.anyo || +v.fin.slice(0, 4) !== G.anyo) return err(`Revisa las vacaciones del turno ${v.turno}: las fechas deben ser de ${G.anyo} y estar en orden.`);
+  for (const x of G.neg.concat(G.fest)) if (!/^\d{4}-\d\d-\d\d$/.test(x.f) || +x.f.slice(0, 4) !== G.anyo) return err(`Hay un festivo o día negro con una fecha que no es de ${G.anyo}.`);
+  if (!T.every(t => G.vac.some(v => v.turno === t))) return err('Todos los turnos necesitan al menos un periodo de vacaciones.');
+  G.nombre = $('g-nombre').value.trim() || 'Generado ' + G.anyo; const prev = previos(G.anyo), base = G.partir ? busca(G.partir) : null, [n, op] = { rapido: [2, { intentos: 4, pasos: 400000, pasos2: 1500000 }], normal: [4, { intentos: 8, pasos: 900000, pasos2: 4000000 }], fondo: [10, { intentos: 14, pasos: 1500000, pasos2: 8000000 }] }[G.intentos];
+  const reglas = G.jornada !== M.REGLAS.jornada || G.formacion !== 2 || G.agp !== 2 ? { jornada: G.jornada, formacion: G.formacion, agp: G.agp } : undefined, W = M.PESOS, pesos = base ? { cambio: 14, rojosAcumulados: 1, findes: .5, festivos: .5, repetirFestivo: 3, descansoCorto: .3, refRojos: 1, refCuatr: 1, coberturaVerano: 0, huecos: 0, ritmo: 1.6, findesSeguidos: 10, diasSemana: .1 } : { coberturaVerano: W.coberturaVerano * G.verano, ritmo: Math.max(.4, G.ritmo), descansoCorto: W.descansoCorto * Math.max(.2, G.descanso) };
+  const ns = [...G.neg].sort((a, b) => a.f < b.f ? -1 : 1), cfg = { anyo: G.anyo, nombre: G.nombre, vacaciones: G.vac.map(v => ({ ...v })).sort((a, b) => a.ini < b.ini ? -1 : 1), festivos: G.fest, negros: ns, senalados: G.sen, acumular: G.acumular, reglas, turnosCortos: undefined };
+  E.cand = []; resultados(); $('g-ir').disabled = true; $('g-parar').hidden = false; $('g-prog').hidden = false; const hechos = Array(n).fill(0), s0 = Math.floor(Math.random() * 1e6); let sig = 0, fin = 0;
+  const url = URL.createObjectURL(new Blob([$('motor').textContent + `;onmessage=e=>{const{k,cfg,prev,op}=e.data;try{op.avance=(p,t)=>postMessage({k,p,t});postMessage({k,cal:Motor.generar(cfg,prev,op)})}catch(x){postMessage({k,err:x.message})}}`], { type: 'text/javascript' }));
+  const sube = () => { const p = hechos.reduce((a, b) => a + b) / n; $('g-prog').firstElementChild.style.width = 100 * p + '%'; $('g-estado').textContent = `Buscando… ${Math.round(100 * p)} %. ${pl(E.cand.length, 'calendario listo', 'calendarios listos')} de ${n}`; };
+  const da = w => { if (sig >= n) return; const k = sig++; w.postMessage({ k, cfg, prev, op: { ...op, semilla: s0 + k, base, pesos } }); };
+  for (let q = 0; q < Math.min(n, Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1))); q++) {
+    let w; try { w = new Worker(url); } catch (x) { return parar('Este navegador no permite generar aquí.'); }
+    w.onerror = () => { parar(''); err('El generador se ha parado por un error del navegador.'); };
+    w.onmessage = e => { const d = e.data; if (d.err) { parar(''); return err(d.err); } if (d.cal) { const c = d.cal; c.id = `gen-${Date.now()}-${d.k}`; c.nombre = n > 1 ? `${G.nombre} (${d.k + 1})` : G.nombre; if (reglas) c.reglas = reglas; E.cand.push(c); hechos[d.k] = 1; fin++; E.cand.sort((a, b) => { const p = audita(a).resumen, r = audita(b).resumen; return p.fallan - r.fallan || p.avisan - r.avisan || (a.coste.titulares + a.coste.refuerzos) - (b.coste.titulares + b.coste.refuerzos); }); resultados(); sube(); if (fin === n) parar(`${pl(n, 'calendario generado', 'calendarios generados')}. El primero es el mejor.`); else da(w); } else { hechos[d.k] = Math.min(.99, d.p); sube(); } };
+    obreros.push(w); da(w);
+  }
+  sube();
+}
+function resultados() { const e = $('g-res'); if (!e) return; e.innerHTML = E.cand.map((c, i) => { const a = audita(c), r = a.resumen, n = T.map(t => a.acumulado[t].rojos); return `<div class="cand"><div><b>${esc(c.nombre)}</b> ${pill(a)}<div class="peq mut">Días rojos acumulados por turno: de ${Math.min(...n)} a ${Math.max(...n)}. Refuerzos con 48 h de descanso: ${r.refuerzos - r.r24} de ${r.refuerzos}.</div></div><div class="barra" style="margin:0"><button class="b" data-cand="${i}" data-a="calendario">Abrir</button><button class="b" data-cand="${i}" data-a="revision">Revisión</button></div></div>`; }).join(''); }
+
+/* ---------- navegación ---------- */
+const PINTA = { calendario: vistaCalendario, revision: vistaRevision, contadores: vistaContadores, comparar: vistaComparar, generar: vistaGenerar };
+function pinta() { cabecera(); VISTAS.forEach(([k]) => $('v-' + k).hidden = k !== E.vista); if (E.vista !== 'generar' || !obreros.length) PINTA[E.vista](); if (E.vista !== 'calendario') vistaCalendario(); }
+function ruta() { const h = location.hash.slice(1); E.vista = PINTA[h] ? h : 'calendario'; if (E.vista !== 'calendario') cerrar(); pinta(); }
+addEventListener('hashchange', ruta); addEventListener('keydown', e => { if (e.key === 'Escape') cerrar(); });
+/* ayuda al pasar por encima */
+const tip = $('tip'); function muestra(e) { const x = e.target.closest && e.target.closest('[data-tip]'); if (!x) { if (!tAviso) tip.style.display = 'none'; return; } clearTimeout(tAviso); tAviso = 0; const r = x.getBoundingClientRect(); tip.textContent = x.dataset.tip; tip.style.cssText = 'display:block'; const w = tip.offsetWidth; tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; tip.style.top = (r.top > 80 ? r.top - tip.offsetHeight - 8 : r.bottom + 8) + 'px'; }
+document.addEventListener('mouseover', muestra); document.addEventListener('focusin', muestra);
+window.claude?.hot?.snapshot(() => ({ id: E.id, ver: E.ver, G })); const arranca = d => { if (d && d.id && busca(d.id)) { E.id = d.id; E.ver = d.ver || ''; if (d.G) G = d.G; } ruta(); };
+window.claude?.hot?.ready ? window.claude.hot.ready(arranca) : arranca({});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Calendario de guardias CPBV</title>
+<meta name="claude:search" content="Aplicación para revisar, comparar y generar calendarios anuales de guardias de bomberos con seis turnos. Muestra el cuadrante del año, un semáforo de reglas, contadores y gráficas por turno y por subíndice, y un generador automático. Se puede editar cada día a mano y exportar a Excel. Es un cuadrante de turnos o planificador de guardias.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/*CSS*/
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="fila"><h1>Calendario de guardias</h1>
+    <div class="elige"><select id="cal" aria-label="Calendario"></select><span id="estado"></span></div></div>
+  <nav class="nav" role="tablist" id="nav"></nav>
+</header>
+<main>
+<section id="v-calendario">
+  <div class="imp" id="imp"></div>
+  <p class="lead" id="cal-lead"></p>
+  <div class="barra">
+    <label for="ver">Ver</label><select id="ver"></select>
+    <button class="b" id="deshacer" disabled>Deshacer</button>
+    <button class="b" id="x-excel">Excel</button><button class="b" id="x-print">Imprimir o PDF</button><button class="b" id="x-ics" hidden>Pasar a mi calendario</button><button class="b" id="x-json">Guardar copia</button>
+    <label class="b" style="display:inline-flex;align-items:center;cursor:pointer;color:inherit;font-size:16px">Abrir copia<input type="file" id="abrir" accept=".json,application/json" hidden></label>
+    <button class="b" id="borrar" hidden>Eliminar</button>
+  </div>
+  <div class="scroll" id="cuadro"></div>
+  <div class="meses" id="meses"></div>
+  <div class="imp" id="imp-nota"></div>
+  <div class="leyenda" id="leyenda"></div>
+</section>
+<section id="v-revision" hidden></section>
+<section id="v-contadores" hidden></section>
+<section id="v-comparar" hidden></section>
+<section id="v-generar" hidden></section>
+</main>
+<aside class="ficha" id="ficha" aria-label="Detalle del día" hidden></aside>
+<div id="tip" role="status"></div>
+<script id="motor">/*MOTOR*/</script>
+<script>/*EXCEL*/</script>
+<script id="datos" type="application/json">/*DATOS*/</script>
+<script>/*APP*/</script>
+</body>
+</html>
