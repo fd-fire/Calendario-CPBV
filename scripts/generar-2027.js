@@ -11,9 +11,9 @@ const cambios = { '2027-01-01': ['2027-01-02', '2027-01-09'], '2027-03-29': ['20
 const vacaciones = aprobado.vacaciones.map(v => cambios[v.ini] ? { turno: v.turno, ini: cambios[v.ini][0], fin: cambios[v.ini][1] } : { ...v });
 const cfg = { anyo: 2027, vacaciones, festivos: aprobado.festivos, negros: aprobado.negros, senalados: aprobado.senalados, turnosCortos: ['E'] };
 
-const recomendado = M.generar({ ...cfg, id: 'cpbv-2027-recomendado', nombre: 'Recomendado 2027', fuente: 'Generador, semilla 73. Reparto completo contando 2026' }, [c2026], { semilla: 73, intentos: 12, pasos: 1500000, pasos2: 8000000 });
+const recomendado = M.generar({ ...cfg, id: 'cpbv-2027-recomendado', nombre: 'Recomendado 2027', fuente: 'Generador, semilla 103. Reparto completo contando 2026' }, [c2026], { semilla: 103, intentos: 12, pasos: 1500000, pasos2: 8000000 });
 const minimos = M.generar({ ...cfg, id: 'cpbv-2027-minimos', nombre: 'Cambios mínimos 2027', fuente: 'Generador, semilla 5. Corrige el aprobado tocando lo menos posible' }, [c2026],
-  { semilla: 5, base: aprobado, intentos: 6, pasos: 900000, pasos2: 3000000, pesos: { cambio: 14, rojosAcumulados: 1, findes: .5, festivos: .5, repetirFestivo: 3, descansoCorto: .3, refRojos: 1, refCuatr: 1, coberturaVerano: 0, huecos: 0, ritmo: 1.6, findesSeguidos: 10, diasSemana: .1 } });
+  { semilla: 5, base: aprobado, intentos: 6, pasos: 900000, pasos2: 3000000, pesos: { cambio: 14, rojosAcumulados: 1, findes: .5, festivos: .5, repetirFestivo: 3, descansoCorto: .3, refRojos: 1, refCuatr: 1, hueco: 300, huecos: 0, ritmo: 1.6, findesSeguidos: 10, diasSemana: .1 } });
 for (const c of [recomendado, minimos]) {
   fs.mkdirSync(salida, { recursive: true }); fs.writeFileSync(path.join(salida, c.id + '.json'), JSON.stringify(c, null, 1));
   const a = M.auditar(c, [c2026]); console.log(c.nombre, JSON.stringify(a.resumen), JSON.stringify(M.diferencias(c, aprobado)), 'Fallas', c.fallas.turnos.join(''), 'negros', c.negros.map(x => c.titular[M.fechas.idx(x.f)]).join(''));

@@ -40,14 +40,14 @@ test('Cada regla detecta el fallo que dice detectar', () => {
     ['vac-sin-guardias', c => pon(c, '2027-07-10', 'E')], ['vac-periodos', c => c.vacaciones.pop()], ['vac-periodos', c => { c.vacaciones[0].fin = M.fechas.suma(c.vacaciones[0].ini, 4); }],
     ['fallas', c => { c.fallas.turnos = [c.titular[M.fechas.idx('2027-03-20')]]; }], ['negro-repetido', c => pon(c, '2027-01-01', 'B')], ['navidad-doble', c => pon(c, '2027-12-31', c.titular[M.fechas.idx('2027-12-24')])],
     ['navidad-doble', c => pon(c, '2027-01-01', 'A')], ['vispera-vacaciones', c => pon(c, '2027-07-05', 'E')], ['vac-iguales', c => { const v = c.vacaciones[0]; v.fin = M.fechas.suma(v.fin, -1); }],
-    ['ref-cuatrimestre', c => { const L = c.refuerzo.map((r, i) => r === 'a11' ? i : -1).filter(i => i >= 0), h = c.refuerzo.map((r, i) => !r && i > 130 && i < 240 ? i : -1).filter(i => i >= 0); c.refuerzo[L[0]] = null; c.refuerzo[h[0]] = 'a11'; }],
+    ['ref-cuatrimestre', c => { const s = Object.entries(M.contadores(c).sub).find(([k, v]) => k[0] !== 'e' && v.cuatr.join() === '1,1,1')[0], L = c.refuerzo.map((r, i) => r === s ? i : -1).filter(i => i >= 0), h = c.refuerzo.map((r, i) => !r && i > 275 ? i : -1).filter(i => i >= 0); c.refuerzo[L[0]] = null; c.refuerzo[h[0]] = s; }],
     ['ritmo', c => { const i = c.titular.indexOf('A', 40); pon(c, M.fechas.fecha(2027, i + 2), 'A'); }] ];
   for (const [id, rompe] of casos) { const c = copia(rec); rompe(c); A.notEqual(regla(c, id).estado, 'ok', id); }
   /* hallazgos de la revisión independiente */
   const dia = f => M.fechas.idx('2027-' + f), mueve = (c, sub, f) => { const i = dia(f), j = c.refuerzo.indexOf(sub); [c.refuerzo[i], c.refuerzo[j]] = [c.refuerzo[j], c.refuerzo[i]]; };
   let q = copia(rec); mueve(q, rec.fallas.turnos[0].toLowerCase() + '11', '03-20'); A.equal(regla(q, 'fallas').estado, 'falla', 'refuerzo al salir de Fallas');
   q = copia(rec); const ult = c26.refuerzo.filter(Boolean).pop(); mueve(q, ult, '01-11'); A.notEqual(regla(q, 'ref-separacion').estado, 'ok', 'el refuerzo de diciembre anterior cuenta');
-  q = copia(rec); q.refuerzo[dia('07-20')] = null; A.equal(regla(q, 'ref-verano').casos.length, 1);
+  q = copia(rec); q.refuerzo[dia('07-20')] = null; A.equal(regla(q, 'ref-temporada').casos.length, 1);
   q = copia(rec); mueve(q, 'e21', '07-05'); A.notEqual(regla(q, 'ref-vacaciones').estado, 'ok');
   q = copia(rec); for (const f of ['10-16', '10-23', '10-30']) pon(q, '2027-' + f, 'A'); A.notEqual(regla(q, 'findes-seguidos').estado, 'ok');
   const m = copia(rec); for (let i = 0; i < 31; i += 3) pon(m, M.fechas.fecha(2027, M.fechas.idx('2027-10-01') + i), 'B'); A.equal(regla(m, 'maximo-mes').estado, 'falla');
@@ -61,6 +61,25 @@ test('Revisión final: refuerzos seguidos, enlace con el año anterior y guardia
   const v = copia(c26), pd = (f, t) => { const i = M.fechas.idx('2026-' + f); v.titular = v.titular.slice(0, i) + t + v.titular.slice(i + 1); }; c = copia(rec); for (const f of ['12-27', '12-29', '12-31']) pd(f, 'B'); pon(c, '2027-01-02', 'B'); A.equal(regla(c, 'descanso-semanal', [v]).estado, 'falla', 'semana que cruza el año');
   c = copia(rec); const i = c.titular.indexOf('A', 200); pon(c, M.fechas.fecha(2027, i), c.titular[i + 3]); A.equal(regla(c, 'titulares').estado, 'falla', 'turno con 62 guardias');
   A.equal(M.auditar(apr, [c26]).resumen.r24, 284, 'c23, e42 y f12 van pegados a una guardia: tampoco tienen 48 h libres al lado');
+});
+
+test('V1 · Refuerzos por temporada: mayo a septiembre completos, y enero y febrero por encima del aprobado sin llenarse', () => {
+  const m = M.contadores(rec).meses.refuerzos, ap = M.contadores(apr).meses.refuerzos;
+  A.deepEqual(m.slice(4, 9), [31, 30, 31, 31, 30]); A.ok(m[0] + m[1] > ap[0] + ap[1] + 5 && m[0] + m[1] <= 32, `enero y febrero: ${m[0]} y ${m[1]}`); A.equal(m.reduce((a, b) => a + b), 285);
+  for (const k of [2, 3, 9]) A.ok(m[k] >= 22, `mes ${k + 1}: ${m[k]}`);
+  const t = M.refuerzosPorTemporada(2027, 285); A.equal(t.reduce((a, b) => a + b), 285); A.deepEqual(t.slice(4, 9), [31, 30, 31, 31, 30]); A.equal(M.refuerzosPorTemporada(2028, 270).reduce((a, b) => a + b), 270);
+});
+test('V2 · Cuatrimestres: el mínimo posible con la temporada completa son 18, el aprobado tiene 30 y a nadie le toca dos años seguidos', () => {
+  const r = regla(rec, 'ref-cuatrimestre'), a = regla(apr, 'ref-cuatrimestre'); A.equal(a.casos.length, 30); A.equal(a.estado, 'aviso'); A.equal(r.casos.length, 18); A.equal(r.estado, 'ok'); A.match(r.resumen, /mínimo/);
+  const falto = c => new Set(Object.entries(M.contadores(c).sub).filter(([, s]) => s.cuatr.some(k => !k)).map(([k]) => k)), v = falto(c26); A.deepEqual([...falto(rec)].filter(k => v.has(k)), []);
+});
+test('V3 · Historia: detecta el año que falta y elige el calendario que cuenta', () => {
+  A.deepEqual(M.historia([c26, apr, rec], 2027).falta, []); A.deepEqual(M.historia([c26, apr, rec], 2027).cals.map(c => c.id), ['cpbv-2026']);
+  const h = M.historia([c26, apr, rec], 2029); A.deepEqual(h.falta, [2028]); A.deepEqual(h.cals.map(c => c.id), []);
+  A.equal(M.historia([c26, apr, rec], 2028).cals[0].id, 'cpbv-2027-aprobado'); A.equal(M.historia([c26, apr, rec], 2028, { 2027: 'cpbv-2027-recomendado' }).cals[0].id, 'cpbv-2027-recomendado');
+});
+test('V7 · Compensación: explica por qué E hace dos días negros y F ninguno', () => {
+  const x = M.compensacion(rec, [c26]), e = x.find(k => k.turno === 'E'), f = x.find(k => k.turno === 'F'); A.deepEqual([e.negrosAntes, e.negros, f.negrosAntes, f.negros], [0, 2, 2, 0]); A.ok(e.texto && f.texto);
 });
 
 const rapido = { intentos: 2, pasos: 250000, pasos2: 900000 }, cfg = { anyo: 2027, vacaciones: rec.vacaciones, festivos: rec.festivos, negros: rec.negros, senalados: rec.senalados };
