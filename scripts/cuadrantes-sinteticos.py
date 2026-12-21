@@ -1,5 +1,6 @@
-"""Cuadrantes sintéticos con la plantilla oficial: calendarios al azar, varias tipografías, tamaños y calidades. Sirven para entrenar y probar la lectura."""
-import cv2,numpy as np,json,calendar,random,sys,glob
+"""Cuadrantes sintéticos con la plantilla oficial: calendarios al azar, varias tipografías, tamaños y calidades. Sirven para entrenar y probar la lectura.
+Uso, en una carpeta de trabajo: python3 …/cuadrantes-sinteticos.py CARPETA_CON_LAS_IMAGENES_REALES (im-002.png, im-006.png, q-05.png, pA.jpg y pB.jpg; no se publican)."""
+import cv2,numpy as np,json,calendar,random,sys,os
 from PIL import Image,ImageDraw,ImageFont
 FT='/usr/share/fonts/truetype/'
 F=[(FT+'dejavu/DejaVuSans.ttf',FT+'dejavu/DejaVuSans-Bold.ttf'),(FT+'dejavu/DejaVuSansCondensed.ttf',FT+'dejavu/DejaVuSansCondensed-Bold.ttf'),(FT+'liberation/LiberationSans-Regular.ttf',FT+'liberation/LiberationSans-Bold.ttf'),(FT+'liberation/LiberationSansNarrow-Regular.ttf',FT+'liberation/LiberationSansNarrow-Bold.ttf'),(FT+'crosextra/Carlito-Regular.ttf',FT+'crosextra/Carlito-Bold.ttf')]
@@ -51,7 +52,7 @@ def estropea(im,rng,s=None):
     return im
 if __name__=='__main__':
     rng=random.Random(5);man=[]
-    D='../img/'
+    D=os.path.join(sys.argv[1],'')
     reales={'ap':['im-002.png','im-006.png'],'p26':['q-05.png'],'pa':['pA.jpg'],'pb':['pB.jpg']}
     for k,fs in reales.items():
         for v in range(9):

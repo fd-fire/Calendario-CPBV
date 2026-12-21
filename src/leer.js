@@ -78,7 +78,7 @@
   function leer(paginas, modelo, cerca) {
     const avisos = [], vistos = []; let mejor = null;
     for (const p of paginas) { const e = p.g ? p : endereza(p.im), g = e && e.g; if (g) { p.g = g; p.im = e.im; }  if (g) g.meses.forEach(m => vistos.push({ ...m, g, im: p.im, pag: p.nombre })); }
-    if (vistos.length < 12) return { error: vistos.length ? `Solo encuentro ${vistos.length} meses. Hacen falta los doce: si el cuadrante está en dos imágenes, sube las dos a la vez.` : 'No encuentro ningún cuadrante con la plantilla oficial (37 columnas con sábados y domingos en rojo).' };
+    if (vistos.length < 12) return { error: vistos.length && vistos[0].g.c.a < 19 ? 'La imagen es demasiado pequeña para leerla entera. Sube el PDF, o haz la captura con más zoom (vale en dos partes: súbelas a la vez).' : vistos.length ? `Solo encuentro ${vistos.length} meses. Hacen falta los doce: si el cuadrante está en dos imágenes, sube las dos a la vez.` : 'No encuentro ningún cuadrante con la plantilla oficial (37 columnas con sábados y domingos en rojo).' };
     for (let i = 0; i + 12 <= vistos.length && (!mejor || !mejor.vale); i++) { // el primer grupo de 12 meses con turnos A-F y refuerzos es el general
       const M = vistos.slice(i, i + 12), a = eligeAnyo(M, cerca); if (a.n < 13) continue;
       const R = celdas(M, a.y, modelo), seg = R.t.filter(q => q.p > .9).length / R.t.length, refs = R.r.filter(q => q.v).length; if (!mejor || seg > mejor.seg) mejor = { M, y: a.y, R, seg, vale: seg > .9 && refs > 100, refs };

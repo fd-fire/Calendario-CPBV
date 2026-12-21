@@ -58,7 +58,7 @@ function tira(c) {
 }
 function cabecera() {
   const c = act(), [t, d] = tipo(c); $('nav').innerHTML = VISTAS.map(([k, n]) => `<button role="tab" data-v="${k}" aria-selected="${k === E.vista}">${n}</button>`).join('');
-  $('actual').hidden = E.vista === 'inicio' || E.vista === 'generar'; $('a-tipo').textContent = `${t}, ${c.anyo}`; $('a-nombre').textContent = c.nombre; $('a-desc').textContent = d; $('estado').innerHTML = pill(audita(c)); $('a-tira').innerHTML = tira(c); $('borrar').hidden = !mios.includes(c);
+  $('actual').hidden = E.vista === 'inicio' || E.vista === 'generar'; $('a-tipo').textContent = `${t}, ${c.anyo}`; $('a-nombre').textContent = c.nombre; $('a-desc').textContent = d; $('estado').innerHTML = pill(audita(c)); $('a-tira').innerHTML = tira(c); $('borrar').hidden = !mios.includes(c); if ($('borrar').dataset.de !== c.id) { $('borrar').dataset.de = c.id; delete $('borrar').dataset.ok; $('borrar').textContent = 'Eliminar'; }
 }
 const ir = v => { if (location.hash.slice(1) === v) ruta(); else location.hash = v; };
 const abreCal = (id, v = 'calendario') => { E.id = id; E.atras = []; ponLS('cpbv-ultimo', id); cerrar(); ir(v); scrollTo(0, 0); };
@@ -113,10 +113,12 @@ function abrir(i) {
   <label class="campo">Refuerzo<select id="e-r"><option value="">Ninguno</option>${T.map(t => `<optgroup label="Turno ${t}">${M.subindices(t).map(s => `<option${s === c.refuerzo[i] ? ' selected' : ''}>${s}</option>`).join('')}</optgroup>`).join('')}</select></label></div>
   <div class="dos"><label class="campo">Intercambiar con el día<input type="date" id="e-f" min="${c.anyo}-01-01" max="${c.anyo}-12-31"></label><label class="campo">Qué se intercambia<select id="e-q"><option value="t">Turno</option><option value="r">Refuerzo</option></select></label></div>
   <button class="b pri" id="e-ok">Intercambiar</button>
+  ${f.slice(5) === '03-19' ? `<fieldset class="fallas"><legend>Turnos que refuerzan esta noche (9 h)</legend>${T.map(t => `<label><input type="checkbox" data-t="${t}"${c.fallas?.turnos?.includes(t) ? ' checked' : ''}> ${t}</label>`).join('')}</fieldset>` : ''}
   ${casos.length ? '<button class="b" id="e-arregla">Buscar un cambio que lo arregle</button>' : ''}
   <p class="peq mut">${mios.includes(c) ? 'Los cambios se guardan en este navegador.' : 'Al cambiar algo se crea una copia tuya. El original no se toca.'}</p>`;
   if ($('e-arregla')) $('e-arregla').onclick = () => { cerrar(); abreAsistente(); pregunta(`Arregla el ${+f.slice(8)} de ${MES[+f.slice(5, 7) - 1].toLowerCase()}`); };
   $('cierra').onclick = cerrar; $('e-t').onchange = e => cambia(k => { k.titular = k.titular.slice(0, i) + e.target.value + k.titular.slice(i + 1); }); $('e-r').onchange = e => cambia(k => { k.refuerzo[i] = e.target.value || null; });
+  const ff = document.querySelector('#ficha .fallas'); if (ff) ff.onchange = () => { const L1 = [...ff.querySelectorAll('input:checked')].map(x => x.dataset.t); cambia(k => { k.fallas = { f: c.anyo + '-03-19', turnos: L1.length ? L1 : null, horas: L1.length ? 9 : null }; }); };
   $('e-ok').onclick = () => { const v = $('e-f').value; if (!v || +v.slice(0, 4) !== c.anyo) return aviso('Elige una fecha del mismo año.'); const j = FX.idx(v), q = $('e-q').value; if (j === i) return;
     cambia(k => { if (q === 't') { const s = k.titular.split('');[s[i], s[j]] = [s[j], s[i]]; k.titular = s.join(''); } else [k.refuerzo[i], k.refuerzo[j]] = [k.refuerzo[j], k.refuerzo[i]]; }); };
 }
@@ -124,7 +126,7 @@ const cerrar = () => { $('ficha').hidden = true; E.dia = null; };
 function cambia(fn) {
   let c = act();
   if (!mios.includes(c)) { c = JSON.parse(JSON.stringify(c)); c.id = 'mio-' + Date.now(); c.fuente = `Copia editada a mano de «${c.nombre}».`; c.nombre = 'Copia de ' + c.nombre; c.estado = 'borrador'; c.origen = 'copia'; mios.push(c); E.id = c.id; E.atras = []; }
-  const antes = audita(c).resumen; E.atras.push({ titular: c.titular, refuerzo: c.refuerzo.slice() }); fn(c); c.v = (c.v || 0) + 1; guarda(); pinta(); if (E.dia !== null) abrir(E.dia);
+  const antes = audita(c).resumen; E.atras.push({ titular: c.titular, refuerzo: c.refuerzo.slice(), fallas: JSON.parse(JSON.stringify(c.fallas || null)) }); fn(c); c.v = (c.v || 0) + 1; guarda(); pinta(); if (E.dia !== null) abrir(E.dia);
   const d = audita(c).resumen; aviso(d.fallan > antes.fallan ? 'Ese cambio incumple una norma. Mira «Revisión» o pulsa Deshacer.' : d.fallan + d.avisan < antes.fallan + antes.avisan ? 'El calendario mejora.' : 'Cambio hecho.');
 }
 $('deshacer').onclick = () => { const c = act(), p = E.atras.pop(); if (p) { Object.assign(c, p); c.v = (c.v || 0) + 1; guarda(); pinta(); if (E.dia !== null) abrir(E.dia); } };
@@ -208,7 +210,7 @@ function vistaComparar() {
 $('v-comparar').onclick = e => { const b = e.target.closest('[data-ir]'), o = e.target.closest('[data-abre]'); if (o) abreCal(o.dataset.abre); if (b) { ir('calendario'); abrir(+b.dataset.ir); } };
 
 /* ---------- crear un año ---------- */
-let G = null;
+let G = null, obreros = [];
 const diasDe = y => MES.map((_, m) => new Date(Date.UTC(y, m + 1, 0)).getUTCDate());
 const totalRef = () => 90 * M.guardiasObjetivo({ ...M.REGLAS, jornada: G.jornada, formacion: G.formacion, agp: G.agp }) - 15 * FX.diasAnyo(G.anyo);
 /* Lleva doce números a un total sin salirse de los días de cada mes. */
@@ -231,7 +233,7 @@ function panelHistoria() {
   if (h.falta.includes(a)) return `<div class="falta"><h3>Falta el calendario de ${a}</h3><p>Para repartir ${G.anyo} hay que saber qué trabajó cada turno en ${a}. Sin él, alguien podría repetir Navidad o Fallas dos años seguidos y no se compensaría nada.${h.falta.length > 1 ? ` También faltan ${h.falta.filter(y => y !== a).join(' y ')}: empieza por el más antiguo.` : ''}</p>
     <div class="barra"><button class="b pri" data-crear="${h.falta[0]}">Crear antes ${h.falta[0]}</button><button class="b" data-ini="1">Subir el de ${h.falta[0]}</button></div><label class="marca"><input type="checkbox" id="g-sin"${G.sin ? ' checked' : ''}> Seguir sin ${a}. Entiendo que no se comprobará nada entre años.</label></div>`;
   if (!op.length) return `<div class="falta"><p>No hay ningún año anterior a ${G.anyo} cargado. El reparto será justo dentro del año, pero no podrá compensar nada. <button class="ir" data-ini="1">Subir uno</button></p></div>`;
-  return `<div class="cuentan"><label class="campo">Calendario de ${a} que cuenta<select id="g-hist">${op.map(c => `<option value="${esc(c.id)}"${c.id === h.cals[0].id ? ' selected' : ''}>${esc(c.nombre)} (${tipo(c)[0].toLowerCase()})</option>`).join('')}</select></label><p class="peq mut">El reparto suma ${h.cals.map(c => `${esc(c.nombre)}`).join(' y ')}. ${h.cals[0].estado === 'aprobado' ? 'Es el oficial.' : `Has elegido uno que no es el oficial: compensará días que quizá no se trabajen así.`}${h.falta.length ? ` Antes falta ${h.falta.join(' y ')}, así que no se mira más atrás.` : ''}</p></div>`;
+  return `<div class="cuentan"><label class="campo">Calendario de ${a} que cuenta<select id="g-hist">${op.map(c => `<option value="${esc(c.id)}"${c.id === h.cals[0].id ? ' selected' : ''}>${esc(c.nombre)} (${tipo(c)[0].toLowerCase()})</option>`).join('')}</select></label><p class="peq mut">El reparto suma ${h.cals.map(c => `${esc(c.nombre)}`).join(' y ')}. ${h.cals[0].estado === 'aprobado' ? 'Es el oficial.' : op.some(c => c.estado === 'aprobado') ? 'Has elegido uno que no es el oficial: compensará días que quizá no se trabajen así.' : `Todavía no hay uno aprobado de ${a}. Si cambia, habrá que repetir este reparto.`}${h.falta.length ? ` Antes falta ${h.falta.join(' y ')}, así que no se mira más atrás.` : ''}</p></div>`;
 }
 function panelRefuerzos() {
   const t = totalRef(), s = G.ref.reduce((a, b) => a + b), D = diasDe(G.anyo); if (t <= 0) return '';
@@ -261,7 +263,7 @@ function vistaGenerar() {
   resultados();
 }
 const filaVac = (v, i, a, q, n) => `<div class="f"><select ${a} data-k="turno" data-n="${i}" aria-label="Turno">${T.map(t => `<option${t === v.turno ? ' selected' : ''}>${t}</option>`).join('')}</select><input type="date" value="${esc(v.ini)}" ${a} data-k="ini" data-n="${i}" aria-label="Desde"><input type="date" value="${esc(v.fin)}" ${a} data-k="fin" data-n="${i}" aria-label="Hasta"><span class="peq mut">${n}</span><button class="b" style="padding:0" ${q} data-n="${i}" aria-label="Quitar">×</button></div>`;
-const abiertos = () => [...document.querySelectorAll('#v-generar details')].map(d => d.open), repinta = () => { const o = abiertos(); vistaGenerar(); document.querySelectorAll('#v-generar details').forEach((d, i) => d.open = o[i]); };
+const abiertos = () => [...document.querySelectorAll('#v-generar details')].map(d => d.open), repinta = () => { const o = abiertos(), habia = obreros.length; if (habia) parar(''); vistaGenerar(); if (habia) $('g-estado').textContent = 'Búsqueda parada: has cambiado los datos.'; document.querySelectorAll('#v-generar details').forEach((d, i) => d.open = o[i]); };
 $('v-generar').onchange = e => { const x = e.target, d = x.dataset, id = x.id; if (d.l) { (d.l === 'vac' ? G.vac : G[d.l])[d.n][d.k] = x.value; if (d.l === 'vac') repinta(); return; }
   if (id === 'g-anyo') { const y = +x.value; if (y >= 2020 && y <= 2100) { const n = todos().find(c => c.anyo === y); nuevoG(y, n); repinta(); } return; } if (id === 'g-hist') { ponCuenta(G.anyo - 1, x.value); return repinta(); } if (id === 'g-sin') { G.sin = x.checked; return repinta(); } if (id === 'g-partir') { G.partir = x.value; if (G.modo !== 'mano') G.modo = x.value ? 'base' : 'temporada'; G.ref = refPor(G.modo); return repinta(); } if (id === 'g-modo') { G.modo = x.value; if (G.modo !== 'mano') G.ref = refPor(G.modo); return repinta(); } if (d.ref) { G.ref[+d.ref] = Math.max(0, Math.min(31, Math.round(+x.value || 0))); G.modo = 'mano'; return repinta(); }
   const k = id.slice(2); if (k === 'acumular') G.acumular = x.checked; else if (['jornada', 'formacion', 'agp', 'ritmo', 'descanso'].includes(k)) { G[k] = +x.value; if (k !== 'ritmo' && k !== 'descanso') { G.ref = refPor(G.modo === 'mano' ? 'temporada' : G.modo); repinta(); } } else if (k in G) G[k] = x.value; };
@@ -269,7 +271,6 @@ $('v-generar').onclick = e => { const x = e.target, d = x.dataset; if (d.q) { (d
   if (x.id === 'g-mas') { G.vac.push({ turno: 'A', ini: G.anyo + '-01-10', fin: G.anyo + '-01-17' }); return repinta(); } if (x.id === 'g-rotar') { const f = { anyo: G.anyo, vacaciones: G.vac }; G.vac = M.vacacionesRotadas(f, G.anyo); return repinta(); }
   if (x.id === 'g-cuadra') { G.ref = cuadra(G.ref, totalRef(), G.anyo); return repinta(); } if (d.ini) return ir('inicio'); if (d.crear) { nuevoG(+d.crear); return repinta(); } if (x.id === 'g-ir') return lanzar(); if (x.id === 'g-parar') return parar('Búsqueda parada.');
   if (d.cand) { const c = E.cand[+d.cand]; if (!mios.includes(c)) { mios.push(c); guarda(); } abreCal(c.id, d.a); } };
-let obreros = [];
 function parar(t) { obreros.forEach(w => w.terminate()); obreros = []; if ($('g-ir')) { $('g-ir').disabled = false; $('g-parar').hidden = true; $('g-prog').hidden = true; if (t) $('g-estado').textContent = t; } }
 function lanzar() {
   const err = t => { $('g-error').innerHTML = `<p class="nota error">${esc(t)}</p>`; }; $('g-error').innerHTML = '';
@@ -287,7 +288,7 @@ function lanzar() {
   for (let q = 0; q < Math.min(n, Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1))); q++) {
     let w; try { w = new Worker(url); } catch (x) { return parar('Este navegador no permite generar aquí.'); }
     w.onerror = () => { parar(''); err('El generador se ha parado por un error del navegador.'); };
-    w.onmessage = e => { const d = e.data; if (d.err) { parar(''); return err(d.err); } if (d.cal) { const c = d.cal; c.id = `gen-${Date.now()}-${d.k}`; c.origen = 'generado'; c.estado = 'propuesta'; c.fuente = `Generado con esta aplicación${prev.length ? ' contando ' + prev.map(x => x.anyo).join(' y ') : ' sin contar ningún año anterior'}. No es oficial.`; c.nombre = n > 1 ? `${G.nombre} (${d.k + 1})` : G.nombre; if (reglas) c.reglas = reglas; E.cand.push(c); hechos[d.k] = 1; fin++; E.cand.sort((a, b) => { const p = audita(a).resumen, r = audita(b).resumen; return p.fallan - r.fallan || p.avisan - r.avisan || (a.coste.titulares + a.coste.refuerzos) - (b.coste.titulares + b.coste.refuerzos); }); resultados(); sube(); if (fin === n) parar(`${pl(n, 'calendario generado', 'calendarios generados')}. El primero es el mejor.`); else da(w); } else { hechos[d.k] = Math.min(.99, d.p); sube(); } };
+    w.onmessage = e => { const d = e.data; if (d.err) { parar(''); return err(d.err); } if (d.cal) { const c = d.cal; c.id = `gen-${Date.now()}-${d.k}`; c.origen = 'generado'; c.estado = 'propuesta'; c.fuente = `Generado con esta aplicación${prev.length ? ' contando ' + prev.map(x => '«' + x.nombre + '»').join(' y ') : ' sin contar ningún año anterior'}. No es oficial.`; c.nombre = n > 1 ? `${cfg.nombre} (${d.k + 1})` : cfg.nombre; if (reglas) c.reglas = reglas; E.cand.push(c); hechos[d.k] = 1; fin++; E.cand.sort((a, b) => { const p = audita(a).resumen, r = audita(b).resumen; return p.fallan - r.fallan || p.avisan - r.avisan || (a.coste.titulares + a.coste.refuerzos) - (b.coste.titulares + b.coste.refuerzos); }); resultados(); sube(); if (fin === n) parar(audita(E.cand[0]).resumen.fallan ? 'Ninguno cumple todas las normas. Prueba con una búsqueda más larga o revisa las vacaciones.' : `${pl(n, 'calendario generado', 'calendarios generados')}. El primero es el mejor.`); else da(w); } else { hechos[d.k] = Math.min(.99, d.p); sube(); } };
     obreros.push(w); da(w);
   }
   sube();

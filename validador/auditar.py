@@ -42,6 +42,11 @@ Convenios (los que no fija reglas.md se han decidido aquí y se pueden discutir)
     {suelo(media), techo(media)}.
   - ritmo: menos de 72 h de descanso entre el fin de una guardia titular y el
     inicio de la siguiente del mismo turno (es decir, titulares a 3 días o menos).
+  - crema: la cremà (19 de marzo) y el día siguiente (20). El turno que fue
+    titular uno de esos dos días el año previo no trabaja ninguno de los dos
+    este año. Un caso por turno que repite de titular; además, un caso por
+    persona de uno de esos turnos que tenga refuerzo el 19 o el 20 de este año.
+    La víspera (18) no cuenta. Sin año previo no se puede comprobar.
 """
 import argparse
 import json
@@ -56,7 +61,7 @@ NORMAS = ["cobertura", "jornada", "descanso12", "maximo-mes", "descanso-semanal"
           "vac-sin-guardias", "vac-periodos", "fallas"]
 EQUIDAD = ["negro-repetido", "navidad-doble", "negros-acumulado", "vispera-vacaciones",
            "vac-iguales", "ref-cuatrimestre", "ref-separacion", "ref-rojos",
-           "rojos-acumulado", "ritmo"]
+           "rojos-acumulado", "ritmo", "crema"]
 IDS = NORMAS + EQUIDAD
 H = timedelta(hours=1)
 DIAS = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"]
@@ -413,6 +418,33 @@ def auditar(cal, prev=None):
             desc = (inicio(b) - fin(a)) / H
             if desc < 72:
                 R["ritmo"].append(f"turno {t}: titulares el {d2s(a)} y el {d2s(b)}, {desc:.0f} h de descanso entre ellas")
+
+    # ---------- cremà ----------
+    if prev:
+        def crema(c):
+            return [date(c.anyo, 3, 19), date(c.anyo, 3, 20)]
+
+        antes = {}
+        for d in crema(prev):
+            t = prev.tit(d)
+            if t:
+                antes.setdefault(t, []).append(d)
+        for t in TURNOS:
+            if t not in antes:
+                continue
+            hizo = " y ".join(x.strftime("%d/%m") for x in antes[t])
+            ahora = [d for d in crema(cal) if cal.tit(d) == t]
+            if ahora:
+                R["crema"].append(
+                    f"turno {t}: titular el {hizo} de {prev.anyo} y otra vez el "
+                    f"{' y '.join(x.strftime('%d/%m') for x in ahora)} de {cal.anyo}"
+                    f"{' (repite la cremà)' if any(x.day == 19 for x in ahora) else ''}")
+        for d in crema(cal):
+            r = cal.ref(d)
+            if r and r[0].upper() in antes:
+                hizo = " y ".join(x.strftime("%d/%m") for x in antes[r[0].upper()])
+                R["crema"].append(
+                    f"{r}: su turno fue titular el {hizo} de {prev.anyo} y tiene refuerzo el {d2s(d)}")
 
     reglas = {i: {"casos": len(R[i]), "detalle": R[i]} for i in IDS}
     incumplidas = sum(1 for i in NORMAS if R[i])

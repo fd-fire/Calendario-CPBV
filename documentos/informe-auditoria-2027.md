@@ -22,6 +22,8 @@ Además, el decreto es del 18 de diciembre, y el art. 8.4 pide que los cuadrante
 - **Refuerzos en rojo.** 24 subíndices no tienen ninguno en fin de semana o festivo; 19 tienen dos y e21 tiene tres.
 - **Refuerzos casi seguidos.** e11 el 2 y el 13 de enero; e31 el 12 y el 24 de abril. Parece un error al copiar: en la propuesta B-1.3 estaban intercambiados y no pasaba.
 - **Ritmo.** C hace guardia el 20 y el 22 de marzo; F, el 9 y el 12 de enero.
+- **La cremà y el día siguiente.** C la trabajó en 2026 y en 2027 trabaja el 20 de marzo.
+- **Tres fines de semana seguidos.** Le pasa al turno F.
 - **Festivos repetidos.** A repite la Inmaculada y D la Asunción respecto a 2026.
 
 ## 3. Las incidencias de UGT, una a una
@@ -39,22 +41,26 @@ Además, el decreto es del 18 de diciembre, y el art. 8.4 pide que los cuadrante
 | | Aprobado | Cambios mínimos | Recomendado |
 |---|---|---|---|
 | Normas incumplidas | 2 | 0 | 0 |
-| Criterios de reparto a revisar | 13 | 6 | 0 |
+| Criterios de reparto a revisar | 14 | 7 | 0 |
 | Días negros en dos años, por turno | de 1 a 3 | 2 todos | 2 todos |
-| Días rojos en dos años, por turno | de 36 a 44 | de 38 a 43 | 40 todos |
+| Días rojos en dos años, por turno | de 36 a 44 | de 36 a 44 | de 39 a 41 |
 | Vísperas de vacaciones trabajadas | 4 | 0 | 0 |
+| Guardia el 19 y el 20 de marzo (en 2026, C y D) | A y C | E y B | E y F |
+| Personas sin refuerzo en algún cuatrimestre (el mínimo es 18) | 30 | 26 | 18, ninguna repite de 2026 |
+| Refuerzos en enero y en febrero | 6 y 8 | 6 y 8 | 14 y 13 |
 | Refuerzos en rojo por persona | de 0 a 3 | de 0 a 3 | 1 todos |
-| Refuerzos con 48 h o más de descanso a cada lado | 1 de 285 | 28 de 285 | 146 de 285 |
-| Días que cambian de turno | – | 50 | 184 |
+| Refuerzos con 48 h o más de descanso a cada lado | 1 de 285 | 28 de 285 | 132 de 285 |
+| Días que cambian de turno | – | 52 | 192 |
 
 Las dos respetan las vacaciones publicadas, salvo cuatro periodos que se ajustan un día: F del 2 al 9 de enero, D del 29 de marzo al 5 de abril, E del 16 al 23 de diciembre y B del 24 al 31 de diciembre. Con eso, todos los turnos tienen 30 días.
 
 **Lo que cuesta el recomendado:**
 - Cambia la mitad del año a pocos días de empezar.
-- Mirado solo 2027 parece desigual, porque compensa 2026: F hace 16 días rojos y ningún día negro; E, 22 y dos (San José y Navidad).
-- Mayo se queda con 10 refuerzos, porque se prioriza cubrir cada día de junio a septiembre y que nadie pase un cuatrimestre sin refuerzo.
+- Mirado solo 2027 parece desigual, porque compensa 2026: F hace 17 días rojos y ningún día negro; E, 21 y dos (San José y Nochebuena). La aplicación y el impreso lo explican.
+- Con refuerzo todos los días de mayo a septiembre no caben los tres cuatrimestres para todos: 18 personas se quedan sin refuerzo en uno, que es lo mínimo. A ninguna le pasó en 2026.
+- La noche de Fallas refuerzan A, C y D. C ya hizo la cremà en 2026, pero no hay otra combinación con descanso completo: E está de guardia, F entra al día siguiente y B sale esa mañana.
 
-**Lo que no se puede conseguir:** que todos los refuerzos tengan más de 32 h de descanso a los dos lados. Con un turno de vacaciones quedan cinco, y entre dos guardias hay cuatro días libres: un refuerzo en medio deja 24 h en un lado. Pasa 180 días al año. Lo que sí se logra es que nadie tenga más de dos así en el año.
+**Lo que no se puede conseguir:** que todos los refuerzos tengan más de 32 h de descanso a los dos lados. Con un turno de vacaciones quedan cinco, y entre dos guardias hay cuatro días libres: un refuerzo en medio deja 24 h en un lado. Pasa 180 días al año. Lo que sí se logra es bajar de 284 a 153.
 
 ## 5. Las 35 horas
 El art. 7 iguala la jornada a la del personal de la Generalitat (Decreto 42/2019 «o norma legal que lo sustituya»). El Consell aprobó el 27/11/2026 las 35 h desde el 1/1/2027. En proporción, la jornada bajaría a unas 1.523,7 h, que son 63 guardias completas (63,5 exactas); menos 4, quedan 59. El ritmo de seis turnos ya exige 60 o 61, así que **no se arregla moviendo días**: haría falta otro turno, compensar una o dos guardias por persona o pagarlas. El mismo artículo también fija 37,5 h, de modo que la aplicación debe aclararla un jurista o la Comisión de Seguimiento (art. 6).

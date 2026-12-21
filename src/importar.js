@@ -17,6 +17,7 @@ $('v-inicio').onclick = e => { const x = e.target.closest('button'); if (!x) ret
   if (d.bien) { L.hechas.add(d.bien); return pintaLectura(); } if (x.id === 'l-todas') { L.r.dudas.filter(q => q.p > 0).forEach(q => L.hechas.add(q.que + q.i)); return pintaLectura(); } if (d.qvac) { L.r.vacaciones.splice(+d.n, 1); return pintaLectura(); } if (x.id === 'l-mas') { L.r.vacaciones.push({ turno: 'A', ini: L.r.anyo + '-01-10', fin: L.r.anyo + '-01-17' }); return pintaLectura(); } };
 $('v-inicio').onchange = e => { const x = e.target, d = x.dataset; if (x.id === 'fich') { const f = [...x.files]; x.value = ''; return subir(f); } if (d.cuenta) { ponCuenta(+d.cuenta, x.value); return vistaInicio(); }
   if (d.duda) { const i = +d.duda.slice(1); if (d.duda[0] === 't') L.r.titular = L.r.titular.slice(0, i) + x.value + L.r.titular.slice(i + 1); else L.r.refuerzo[i] = x.value || null; const q = L.r.dudas.find(q => q.que + q.i === d.duda); q.leido = x.value; L.hechas.add(d.duda); return pintaLectura(); }
+  if (d.fallas) { L.fallas = T.filter(t => t === d.fallas ? x.checked : L.fallas?.includes(t)); return; }
   if (d.lvac) { L.r.vacaciones[+d.n][d.k] = x.value; return pintaLectura(); } if (x.id === 'l-nombre') L.nombre = x.value; if (x.id === 'l-tipo') L.estado = x.value; };
 for (const t of ['dragover', 'dragleave', 'drop']) addEventListener(t, e => { if (![...(e.dataTransfer?.types || [])].includes('Files')) return; e.preventDefault(); $('zona')?.classList.toggle('sobre', t === 'dragover'); if (t === 'drop') { if (E.vista !== 'inicio') ir('inicio'); subir([...e.dataTransfer.files]); } });
 addEventListener('paste', e => { if (E.vista !== 'inicio' || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; const f = [...e.clipboardData.files], t = e.clipboardData.getData('text/plain'); if (f.length) { e.preventDefault(); subir(f); } else if (t.includes('\t')) { e.preventDefault(); const r = LeerExcel.leer([LeerExcel.deTexto(t)], cerca()); termina(r, 'Celdas pegadas', 'Celdas pegadas desde una hoja de cálculo.'); } });
@@ -29,6 +30,7 @@ async function deImagen(f) { const b = await createImageBitmap(f), e = Math.min(
 let modelo = null, turnoLectura = 0;
 async function subir(fs) {
   const yo = ++turnoLectura; L = null; if (!fs.length) return; if (E.vista !== 'inicio') ir('inicio'); const nom = fs[0].name || 'Captura pegada', para = () => yo !== turnoLectura;
+  if (fs.length > 1 && !fs.every(f => /^image\//.test(f.type))) return di('Sube los ficheros de uno en uno. Solo se pueden subir juntas las imágenes de un mismo cuadrante.', 'error');
   try {
     if (/\.json$/i.test(nom)) { let c = null; try { c = limpia(JSON.parse(await fs[0].text())); } catch (e) { /* se avisa abajo */ } if (!c) return di('Ese fichero no es un calendario guardado con esta aplicación.', 'error'); c.id = 'mio-' + Date.now(); mios.push(c); guarda(); cache.clear(); return abreCal(c.id, 'revision'); }
     if (/\.xls$/i.test(nom)) return di('Es un Excel antiguo (.xls). Ábrelo y guárdalo como .xlsx, o sube una captura.', 'error');
@@ -40,7 +42,7 @@ async function subir(fs) {
       for (let k = 1; k <= Math.min(doc.numPages, 80); k++) { if (para()) return; di(`Buscando el cuadrante: página ${k} de ${doc.numPages}…`); const p = await doc.getPage(k), v0 = p.getViewport({ scale: 1 }), v = p.getViewport({ scale: 2700 / Math.max(v0.width, v0.height) }), c = lienzo(v.width, v.height); await p.render({ canvasContext: c.getContext('2d', { willReadFrequently: true }), viewport: v }).promise; const e = Leer.endereza(pixeles(c)); if (!e) continue; P.push({ im: e.im, g: e.g, nombre: 'página ' + k }); r = Leer.leer(P, modelo, cerca()); if (!r.error) break; }
       doc.destroy(); return termina(r, nom, r.paginas ? `Leído de «${nom}», ${r.paginas.join(' y ')}.` : '');
     }
-    di('Leyendo la imagen…'); await respira(); for (const f of fs) P.push({ im: await deImagen(f), nombre: f.name || 'captura' }); if (para()) return; termina(Leer.leer(P, modelo, cerca()), nom, `Leído de la imagen «${nom}».`);
+    di('Leyendo la imagen…'); await respira(); for (const f of fs) P.push({ im: await deImagen(f), nombre: f.name || 'captura' }); if (para()) return; { const r = Leer.leer(P, modelo, cerca()); termina(r, nom, r.paginas ? `Leído de ${r.paginas.map(x => `«${x}»`).join(' y ')}.` : ''); }
   } catch (e) { di('No se ha podido leer ese fichero. ' + (/Excel/.test(e.message) ? e.message : 'Prueba con una captura del cuadrante o con el Excel.'), 'error'); }
 }
 function termina(r, nom, origen) { if (E.vista !== 'inicio') return; if (r.error) return di(r.error, 'error'); L = { r, nombre: 'Subido ' + r.anyo, estado: /decreto|dcalendario|aprobad/i.test(nom) ? 'aprobado' : 'propuesta', hechas: new Set(), origen }; pintaLectura(); $('lectura').scrollIntoView({ block: 'nearest' }); }
@@ -53,26 +55,34 @@ function pintaLectura() {
   ${av.map(a => `<p class="nota">${esc(a)}</p>`).join('')}
   ${D.length ? `<h4>${pl(D.length, 'casilla dudosa', 'casillas dudosas')}</h4><p class="peq mut">Compara el recorte con lo que he leído y corrígelo si hace falta.</p><div class="dudas">${D.map(q => `<div class="duda"><span class="rec" data-r="${q.que + q.i}">${q.texto ? esc(q.texto) : ''}</span><label><small>${larga(FX.fecha(r.anyo, q.i)).replace(/ de /g, ' ')}</small><select data-duda="${q.que + q.i}" aria-label="${q.que === 't' ? 'Turno' : 'Refuerzo'} del ${larga(FX.fecha(r.anyo, q.i))}">${(q.que === 't' ? T : ['', ...subs]).map(s => `<option value="${s}"${s === (q.leido || '') ? ' selected' : ''}>${s || 'Sin refuerzo'}</option>`).join('')}</select></label><button class="b" data-bien="${q.que + q.i}">Está bien</button></div>`).join('')}</div>${D.some(q => q.p > 0) ? `<button class="b" id="l-todas">Dar por buenas las que quedan</button>` : ''}` : r.dudas.length ? '<p class="bien">Todas las casillas dudosas están revisadas.</p>' : '<p class="bien">Todas las casillas se han leído con seguridad.</p>'}
   <details class="mas"${r.vacaciones.length ? '' : ' open'}><summary>Vacaciones leídas</summary><div class="lista">${r.vacaciones.map((v, i) => filaVac(v, i, 'data-lvac="1"', 'data-qvac="1"', v.ini && v.fin ? FX.idx(v.fin) - FX.idx(v.ini) + 1 + ' días' : '')).join('')}</div><button class="b" id="l-mas">Añadir periodo</button></details>
+  <fieldset class="fallas"><legend>Turnos que refuerzan la noche de Fallas (19 de marzo)</legend>${T.map(t => `<label><input type="checkbox" data-fallas="${t}"${L.fallas?.includes(t) ? ' checked' : ''}> ${t}</label>`).join('')}<p class="peq mut">No vienen en el cuadrante, sino en el texto del decreto. Si no lo sabes, déjalo en blanco y saldrá como «sin comprobar».</p></fieldset>
   <div class="form"><label class="campo">Nombre<input id="l-nombre" maxlength="60" value="${esc(L.nombre)}"></label><label class="campo">Qué es<select id="l-tipo"><option value="aprobado"${L.estado === 'aprobado' ? ' selected' : ''}>El aprobado de ${r.anyo}</option><option value="propuesta"${L.estado === 'aprobado' ? '' : ' selected'}>Una propuesta</option></select></label></div>
   <div class="barra"><button class="b pri" id="l-ok">Guardar y revisar</button><button class="b" id="l-no">Descartar</button></div></div>`;
   for (const q of D) { const c = recorte(q), s = e.querySelector(`[data-r="${q.que + q.i}"]`); if (c && s) s.append(c); } const dd = e.querySelector('.dudas'); if (dd) dd.scrollTop = y;
 }
 function guardaLectura() {
+  const pte = L.r.dudas.filter(q => !L.hechas.has(q.que + q.i)).length; if (pte) { aviso(`Antes de guardar, confirma ${pl(pte, 'la casilla dudosa', 'las casillas dudosas')}.`.replace(/confirma \d+ /, 'confirma ')); return document.querySelector('.dudas')?.scrollIntoView({ block: 'center' }); }
   const r = L.r, y = r.anyo, negros = M.negrosPorDefecto(y), esN = f => negros.some(x => x.f === f), fest = M.festivosPorDefecto(y); for (const f of r.rojos) if (!fest.some(x => x.f === f) && !esN(f)) fest.push({ f, n: 'Festivo en el cuadrante' });
   const sen = r.negros.filter(f => !esN(f)).map(f => ({ f, n: f.slice(5) === '03-20' ? 'Día siguiente a San José (en negro en el cuadrante)' : 'En negro en el cuadrante' })); if (!r.negros.length) sen.push({ f: y + '-03-20', n: 'Día siguiente a San José (en negro en el cuadrante)' });
-  const c = limpia({ id: 'mio-' + Date.now(), nombre: L.nombre.trim() || 'Subido ' + y, anyo: y, estado: L.estado, origen: 'subido', fuente: L.origen, titular: r.titular, refuerzo: r.refuerzo, vacaciones: r.vacaciones, festivos: fest.sort((a, b) => a.f < b.f ? -1 : 1), negros, senalados: sen, fallas: { f: y + '-03-19', turnos: null, horas: null } });
-  if (!c) return aviso('Revisa las fechas de las vacaciones: alguna no es válida.'); c.fallas.turnos = null; mios.push(c); guarda(); cache.clear(); L = null; abreCal(c.id, 'revision');
+  const c = limpia({ id: 'mio-' + Date.now(), nombre: L.nombre.trim() || 'Subido ' + y, anyo: y, estado: L.estado, origen: 'subido', fuente: L.origen, titular: r.titular, refuerzo: r.refuerzo, vacaciones: r.vacaciones, festivos: fest.sort((a, b) => a.f < b.f ? -1 : 1), negros, senalados: sen, fallas: { f: y + '-03-19', turnos: L.fallas?.length ? L.fallas : null, horas: L.fallas?.length ? 9 : null } });
+  if (!c) return aviso('Revisa las fechas de las vacaciones: alguna no es válida.'); mios.push(c); guarda(); cache.clear(); L = null; abreCal(c.id, 'revision');
 }
 
 /* ---------- cuadro que explica una regla ---------- */
-const globo = $('globo'); let fijo = false, tGlobo;
+const globo = $('globo'); let fijo = false, tGlobo, dGlobo = null;
 function abreGlobo(x, clava) {
   const [cid, rid] = x.dataset.globo.split('|'), c = cid ? busca(cid) : null, r = audita(c || act()).reglas.find(q => q.id === rid); if (!r) return; clearTimeout(tGlobo); fijo = clava; const n = r.casos.length;
   globo.innerHTML = `<b>${esc(r.nombre)}</b><p>${esc(AYUDA[rid] || '')}</p><p class="mut">Fuente: ${esc(r.base)}.</p>${c ? `<div class="casos"><span class="pill ${r.estado}">${icono[r.estado]} ${{ ok: 'Correcto', aviso: 'A revisar', falla: 'Incumple' }[r.estado]}</span> <span>${esc(c.nombre)}: ${esc(r.resumen)}</span>${n ? `<ul>${r.casos.slice(0, 6).map(k => `<li>${esc(k.t)}</li>`).join('')}${n > 6 ? `<li>y ${n - 6} más</li>` : ''}</ul>` : ''}</div>${clava ? `<button class="ir" data-ver="${esc(c.id)}">Abrir su revisión</button>` : ''}` : ''}`;
-  globo.hidden = false; const q = x.getBoundingClientRect(), w = globo.offsetWidth, h = globo.offsetHeight; globo.style.left = Math.max(8, Math.min(innerWidth - w - 8, q.left + q.width / 2 - w / 2)) + 'px'; globo.style.top = (q.bottom + h + 12 < innerHeight ? q.bottom + 8 : Math.max(8, q.top - h - 8)) + 'px';
+  dGlobo = x; globo.scrollTop = 0; globo.hidden = false; colocaGlobo();
+}
+/* Al lado del número, nunca encima: en el hueco más grande y con desplazamiento si no cabe. */
+function colocaGlobo() {
+  const q = dGlobo.getBoundingClientRect(); if (q.bottom < 0 || q.top > innerHeight) return cierraGlobo(); globo.style.maxHeight = 'none'; const w = globo.offsetWidth, h = globo.offsetHeight, ab = innerHeight - q.bottom - 16, ar = q.top - 16, baja = h <= ab || ab >= ar, alto = Math.min(h, Math.max(120, baja ? ab : ar));
+  globo.style.maxHeight = alto + 'px'; globo.style.left = Math.max(8, Math.min(innerWidth - w - 8, q.left + q.width / 2 - w / 2)) + 'px'; globo.style.top = (baja ? q.bottom + 8 : q.top - alto - 8) + 'px';
 }
 const cierraGlobo = () => { globo.hidden = true; fijo = false; };
 document.addEventListener('mouseover', e => { const x = e.target.closest?.('[data-globo]'); if (x) { if (!fijo) abreGlobo(x, false); } else if (!fijo && !globo.hidden && !e.target.closest?.('#globo')) { clearTimeout(tGlobo); tGlobo = setTimeout(() => fijo || cierraGlobo(), 120); } });
 document.addEventListener('focusin', e => { const x = e.target.closest?.('[data-globo]'); if (x && !fijo) abreGlobo(x, false); });
-document.addEventListener('click', e => { const x = e.target.closest('[data-globo]'), v = e.target.closest('[data-ver]'); if (v) { cierraGlobo(); return abreCal(v.dataset.ver, 'revision'); } if (x) return abreGlobo(x, true); if (!e.target.closest('#globo')) cierraGlobo(); });
-addEventListener('scroll', () => { if (!globo.hidden) cierraGlobo(); }, true);
+document.addEventListener('click', e => { const x = e.target.closest('[data-globo]'), v = e.target.closest('[data-ver]'); if (v) { cierraGlobo(); return abreCal(v.dataset.ver, 'revision'); } if (x) { abreGlobo(x, true); if (e.detail === 0) globo.querySelector('[data-ver]')?.focus(); return; } if (!e.target.closest('#globo')) cierraGlobo(); });
+addEventListener('scroll', e => { if (!globo.hidden && e.target !== globo) colocaGlobo(); }, true);
+globo.addEventListener('keydown', e => { if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); const d = dGlobo; cierraGlobo(); d?.focus(); cierraGlobo(); } });

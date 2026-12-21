@@ -32,7 +32,7 @@ Cuadrantes de forestales, jefes de parque, sala, oficiales de apoyo y oficinas. 
 
 ## Decisiones tomadas
 - (*) Contador de días negros: F hizo dos en 2026 y E ninguno, así que en 2027 E hace dos (separados) y F ninguno. Alternativa: uno por turno, sin arrastre.
-- (*) Cada persona tiene al menos un refuerzo por cuatrimestre (lo pide el acuerdo y UGT) y hay refuerzo todos los días de junio a septiembre (así lo hacen los dos cuadrantes oficiales). A cambio, mayo y los meses de invierno tienen más días sin refuerzo. Alternativa: repartir igual todo el año.
+- **Cambiado en la versión 2** (`specs/version-2.md`): los refuerzos siguen la temporada forestal, de mayo a septiembre. Antes: (*) Cada persona tiene al menos un refuerzo por cuatrimestre (lo pide el acuerdo y UGT) y hay refuerzo todos los días de junio a septiembre (así lo hacen los dos cuadrantes oficiales). A cambio, mayo y los meses de invierno tienen más días sin refuerzo. Alternativa: repartir igual todo el año.
 - El turno con 60 guardias ordinarias y 4 refuerzos es E, como en el aprobado (en 2026 fue A).
 - No se guardan en el repo los PDF originales, porque llevan nombres de personas. Se cita el expediente.
 

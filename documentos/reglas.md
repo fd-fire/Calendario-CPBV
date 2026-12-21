@@ -17,14 +17,14 @@ Fuente principal: Acuerdo sobre condiciones de trabajo del personal empleado pú
 ## Equidad (criterios de reparto)
 | Criterio | Fuente |
 |---|---|
-| Refuerzos repartidos «equitativamente a lo largo del año» | Art. 8.2.a |
-| Días negros: 1 y 6 de enero, 19 de marzo, 24, 25 y 31 de diciembre. Un turno no repite el mismo día dos años seguidos, ni hace dos en la misma Navidad | Lista: art. 9.2. Criterio: README |
-| Quien hizo de más un año hace de menos el siguiente (contadores) | README |
-| No salir de guardia el mismo día que empiezan las vacaciones | UGT y README |
-| Mismos días de vacaciones para todos | README |
+| Refuerzos repartidos «equitativamente a lo largo del año»: uno por cuatrimestre y persona, hasta donde deja la temporada forestal. Con refuerzo diario de mayo a septiembre faltan 18 como mínimo, y no se repiten las personas de un año a otro | Art. 8.2.a |
+| Días negros: 1 y 6 de enero, 19 de marzo, 24, 25 y 31 de diciembre. Un turno no repite el mismo día dos años seguidos, ni hace dos en la misma Navidad | Lista: art. 9.2. Criterio: reparto del servicio |
+| Quien hizo de más un año hace de menos el siguiente. Se suman los años cargados | Criterios de reparto, confirmado el 21/12/2026 |
+| No salir de guardia el mismo día que empiezan las vacaciones | UGT y criterios de reparto |
+| Mismos días de vacaciones para todos | Criterios de reparto |
 | Refuerzos en rojo iguales para todos los subíndices | UGT (casos A12 y F22) |
 | Refuerzos de una misma persona a 60 días o más, contando el último del año anterior | Art. 8.2.a y revisión independiente |
-| Refuerzo todos los días de junio a septiembre | Así es en los cuadrantes aprobados de 2026 y de 2027 |
+| Refuerzo todos los días de mayo a septiembre (temporada forestal) | Decisión del 21/12/2026. Así es en los cuadrantes aprobados de 2026 y de 2027 |
 | Ningún refuerzo a dos días o menos de las vacaciones | Así es en el aprobado de 2027 |
 | La cremà (19 de marzo) y el día siguiente (20): quien trabajó uno de los dos un año no trabaja ninguno el siguiente | Regla del servicio, 21/12/2026 |
 | Ningún turno trabaja tres fines de semana seguidos | Revisión independiente |

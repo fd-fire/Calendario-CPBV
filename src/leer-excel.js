@@ -43,6 +43,6 @@
     }
     return { error: 'Hay doce meses, pero los días de la semana no encajan con ningún año cercano.' };
   }
-  function leer(H, cerca) { let err = ''; for (const h of H) { const r = cuadrante(h, cerca); if (!r.error) return r; err = err || r.error; } return { error: err || 'No encuentro el cuadrante: hacen falta doce filas con los días del mes y, debajo, el turno y el refuerzo.' }; }
+  function leer(H, cerca) { let err = ''; for (const h of H) { const r = cuadrante(h, cerca); if (r.titular) return r; err = err || r.error; } return { error: err || 'No encuentro el cuadrante: hacen falta doce filas con los días del mes y, debajo, el turno y el refuerzo.' }; }
   const LeerExcel = { hojas, deTexto, leer }; if (typeof module !== 'undefined' && module.exports) module.exports = LeerExcel; else raiz.LeerExcel = LeerExcel;
 })(typeof self !== 'undefined' ? self : this);

@@ -48,12 +48,14 @@
     const L = ['L', 'M', 'MX', 'J', 'V', 'S', 'D'], cab = [{ v: '', e: B }]; for (let c = 0; c < 37; c++) cab.push({ v: L[c % 7], e: { ...B, negrita: 1, ...(c % 7 > 4 ? { fondo: 'EE2D2D', tinta: 'FFFFFF' } : {}) } }); filas.push(cab);
     let i0 = 0;
     for (let m = 0; m < 12; m++) {
-      const nd = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(), h = semana(y, i0), R = [[], [], [], []], nom = [{ v: MESES[m], e: { borde: 1, negrita: 1, fondo: 'B3B3B3' } }, { v: 'Turno', e: B }, { v: 'Refuerzo', e: B }, { v: 'Vacaciones', e: B }];
+      const nd = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(), h = semana(y, i0), R = [[], [], []], nom = [{ v: MESES[m], e: { borde: 1, negrita: 1, fondo: 'B3B3B3' } }, { v: 'Turno', e: B }, { v: 'Refuerzo', e: B }];
       nom.forEach((x, k) => R[k].push(x)); const fv = filas.length + 4;
       for (let c = 0; c < 37; c++) { const d = c - h, dentro = d >= 0 && d < nd, i = i0 + d, es = dentro ? (P.negro[i] || (cal.senalados || []).some(x => idx(x.f) === i) ? { fondo: '1A1A1A', tinta: 'FFFFFF' } : P.rojo[i] ? { fondo: 'EE2D2D', tinta: 'FFFFFF' } : {}) : { fondo: 'E6E6E6' };
         R[0].push({ v: dentro ? d + 1 : '', e: { ...B, negrita: 1, fondo: 'B3B3B3', ...es } }); R[1].push({ v: dentro ? cal.titular[i] : '', e: { ...B, negrita: 1, ...es } }); R[2].push({ v: dentro ? cal.refuerzo[i] || '' : '', e: { ...B, tam: 9, ...es } });
-        const t = dentro ? M.TURNOS.find(q => P.vac[q][i]) : null, antes = d > 0 && dentro ? M.TURNOS.find(q => P.vac[q][i - 1]) : null; R[3].push({ v: t && t !== antes ? 'Vac ' + t : '', e: t ? { borde: 1, centro: 1, tam: 9, negrita: 1, fondo: VAC[t] } : { borde: 1 } });
-        if (t && t !== antes) { let z = d; while (z + 1 < nd && P.vac[t][i0 + z + 1] && M.TURNOS.find(q => P.vac[q][i0 + z + 1]) === t) z++; if (z > d) un.push(`${col(c + 1)}${fv}:${col(h + z + 1)}${fv}`); } }
+      }
+      /* Vacaciones: una fila, o más si dos turnos coinciden algún día (el que empieza y el que acaba). */
+      const vf = []; for (const v of [...cal.vacaciones].sort((p, q) => p.ini < q.ini ? -1 : 1)) { const p = Math.max(idx(v.ini), i0) - i0, u = Math.min(idx(v.fin), i0 + nd - 1) - i0; if (p > u) continue; let k = vf.findIndex(L => L.every(z => p > z[1] || u < z[0])); if (k < 0) k = vf.push([]) - 1; vf[k].push([p, u, v.turno]); } if (!vf.length) vf.push([]);
+      vf.forEach((L, k) => { const F = [{ v: 'Vacaciones', e: B }]; for (let c = 0; c < 37; c++) { const z = L.find(z => c - h >= z[0] && c - h <= z[1]); F.push(z ? { v: c - h === z[0] ? 'Vac ' + z[2] : '', e: { borde: 1, centro: 1, tam: 9, negrita: 1, fondo: VAC[z[2]] } } : { v: '', e: { borde: 1 } }); } for (const [p, u] of L) if (u > p) un.push(`${col(p + h + 1)}${fv + k}:${col(u + h + 1)}${fv + k}`); R.push(F); });
       filas.push(...R); i0 += nd;
     }
     const C = aud.contadores.turnos, Z = { negrita: 1, borde: 1, centro: 1, ajuste: 1, fondo: 'E6E6E6' }, ct = [[{ v: `Contadores por turno, ${y}`, e: { negrita: 1, tam: 14 } }], ['Turno', 'Guardias ordinarias', 'Refuerzos por persona', 'Sábados', 'Domingos', 'Festivos entre semana', 'Días rojos del turno', 'Días negros', 'Días de vacaciones', `Rojos acumulados ${aud.anyos.join('+')}`, 'Negros acumulados'].map(v => ({ v, e: Z }))];

@@ -12,7 +12,8 @@
 - V6. **Explicaciones.** En Comparar, al pasar por un número (o tocarlo) sale un cuadro con qué pide la regla, de dónde sale y qué casos hay.
 - V7. **Compensación explicada.** Se ve por qué un turno hace más o menos este año, con lo que hizo el anterior. También en el impreso.
 - V8. **Asistente.** Responde preguntas y propone cambios. Nunca cambia nada sin enseñar el efecto y pedir confirmación, y las reglas las comprueba siempre el motor. En la web pública funciona sin IA externa, gratis. En la versión de Claude usa Claude con la cuenta de cada persona.
-- V9. **Coste cero.** Ninguna clave, servicio ni suscripción de pago.
+- V9. **Cremà.** Quien trabajó el 19 o el 20 de marzo de un año no trabaja ninguno de los dos al siguiente. El 19 es el más importante. La víspera no cuenta.
+- V10. **Coste cero.** Ninguna clave, servicio ni suscripción de pago.
 
 ## Fuera de alcance
 Fotos hechas en perspectiva, torcidas o con reflejos. Otras plantillas distintas del cuadrante oficial. Cuentas de usuario o guardar en servidor.
