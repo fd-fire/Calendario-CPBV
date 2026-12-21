@@ -2,7 +2,7 @@
 
 Aplicación para revisar, comparar y generar el calendario anual de guardias de bomberos con seis turnos, y calendario 2027 corregido.
 
-**Usarla:** abre `index.html` en cualquier navegador. No necesita instalación ni conexión.
+**Usarla:** https://fd-fire.github.io/Calendario-CPBV/ (móvil, tableta u ordenador). También puedes descargar `index.html` y abrirlo sin conexión.
 
 | Pantalla | Para qué |
 |---|---|
