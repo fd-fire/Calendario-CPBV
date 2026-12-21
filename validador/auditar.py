@@ -25,7 +25,7 @@ Convenios (los que no fija reglas.md se han decidido aquí y se pueden discutir)
   - vac-periodos: mismo número de periodos por turno y mínimo 7 días naturales.
   - fallas: 9 h; turnos asignados; no puede ir quien hace guardia ese día ni
     quien entra al día siguiente (titular o refuerzo), ni quien está de vacaciones.
-  - negro-repetido / navidad-doble: persona a persona (titular o refuerzo). Si
+  - negro-repetido / navidad-doble: persona a persona (titular o refuerzo), mirando los dos años previos. Si
     afecta a las 15 personas del turno se cuenta un solo caso del turno.
     Navidad = 24, 25 y 31 de diciembre de un año y 1 y 6 de enero del siguiente.
   - negros-acumulado / rojos-acumulado: titulares por turno, año previo + este;
@@ -43,7 +43,7 @@ Convenios (los que no fija reglas.md se han decidido aquí y se pueden discutir)
   - ritmo: menos de 72 h de descanso entre el fin de una guardia titular y el
     inicio de la siguiente del mismo turno (es decir, titulares a 3 días o menos).
   - crema: la cremà (19 de marzo) y el día siguiente (20). El turno que fue
-    titular uno de esos dos días el año previo no trabaja ninguno de los dos
+    titular uno de esos dos días en los dos años previos no trabaja ninguno de los dos
     este año. Un caso por turno que repite de titular; además, un caso por
     persona de uno de esos turnos que tenga refuerzo el 19 o el 20 de este año.
     La víspera (18) no cuenta. Sin año previo no se puede comprobar.
@@ -163,7 +163,7 @@ def agrupa_por_turno(casos_persona):
     return out
 
 
-def auditar(cal, prev=None):
+def auditar(cal, prev=None, prev2=None):
     R = {i: [] for i in IDS}
     P = personas()
     dias = cal.dias()
@@ -323,16 +323,17 @@ def auditar(cal, prev=None):
     def negros_persona(c, p):
         return {d: k for d, k in c.guardias(p) if d in c.negros}
 
-    if prev:
+    # Dos años: el anterior y el de antes.
+    for ant in [c for c in (prev, prev2) if c]:
         rep = defaultdict(dict)
         for p in P:
-            a = negros_persona(prev, p)
+            a = negros_persona(ant, p)
             b = negros_persona(cal, p)
             for d in b:
-                dp = date(d.year - 1, d.month, d.day)
+                dp = date(ant.anyo, d.month, d.day)
                 if dp in a:
-                    rep[d][p] = f"hace {cal.negros[d]} ({d.strftime('%d/%m')}) en {prev.anyo} y en {cal.anyo}"
-        R["negro-repetido"] = agrupa_por_turno(dict(sorted(rep.items())))
+                    rep[d][p] = f"hace {cal.negros[d]} ({d.strftime('%d/%m')}) en {ant.anyo} y en {cal.anyo}"
+        R["negro-repetido"] += agrupa_por_turno(dict(sorted(rep.items())))
 
     # Navidad: dic (24, 25, 31) de un año + ene (1, 6) del siguiente
     navs = []
@@ -371,7 +372,8 @@ def auditar(cal, prev=None):
 
     cont = contadores(cal)
     contp = contadores(prev) if prev else None
-    acum = {t: {k: cont[t][k] + (contp[t][k] if contp else 0) for k in cont[t]} for t in TURNOS}
+    contp2 = contadores(prev2) if prev2 else None
+    acum = {t: {k: cont[t][k] + (contp[t][k] if contp else 0) + (contp2[t][k] if contp2 else 0) for k in cont[t]} for t in TURNOS}
 
     for rid, clave, tol in (("negros-acumulado", "negros", 1), ("rojos-acumulado", "rojos", 2)):
         vals = {t: acum[t][clave] for t in TURNOS}
@@ -420,13 +422,13 @@ def auditar(cal, prev=None):
                 R["ritmo"].append(f"turno {t}: titulares el {d2s(a)} y el {d2s(b)}, {desc:.0f} h de descanso entre ellas")
 
     # ---------- cremà ----------
-    if prev:
-        def crema(c):
-            return [date(c.anyo, 3, 19), date(c.anyo, 3, 20)]
+    def crema(c):
+        return [date(c.anyo, 3, 19), date(c.anyo, 3, 20)]
 
+    for ant in [c for c in (prev, prev2) if c]:
         antes = {}
-        for d in crema(prev):
-            t = prev.tit(d)
+        for d in crema(ant):
+            t = ant.tit(d)
             if t:
                 antes.setdefault(t, []).append(d)
         for t in TURNOS:
@@ -436,7 +438,7 @@ def auditar(cal, prev=None):
             ahora = [d for d in crema(cal) if cal.tit(d) == t]
             if ahora:
                 R["crema"].append(
-                    f"turno {t}: titular el {hizo} de {prev.anyo} y otra vez el "
+                    f"turno {t}: titular el {hizo} de {ant.anyo} y otra vez el "
                     f"{' y '.join(x.strftime('%d/%m') for x in ahora)} de {cal.anyo}"
                     f"{' (repite la cremà)' if any(x.day == 19 for x in ahora) else ''}")
         for d in crema(cal):
@@ -444,7 +446,7 @@ def auditar(cal, prev=None):
             if r and r[0].upper() in antes:
                 hizo = " y ".join(x.strftime("%d/%m") for x in antes[r[0].upper()])
                 R["crema"].append(
-                    f"{r}: su turno fue titular el {hizo} de {prev.anyo} y tiene refuerzo el {d2s(d)}")
+                    f"{r}: su turno fue titular el {hizo} de {ant.anyo} y tiene refuerzo el {d2s(d)}")
 
     reglas = {i: {"casos": len(R[i]), "detalle": R[i]} for i in IDS}
     incumplidas = sum(1 for i in NORMAS if R[i])
@@ -515,6 +517,7 @@ def main():
     ap = argparse.ArgumentParser(description="Audita un calendario de guardias del CPBV.")
     ap.add_argument("calendario")
     ap.add_argument("--previo", help="calendario del año anterior")
+    ap.add_argument("--previo2", help="calendario de dos años antes")
     ap.add_argument("--json", action="store_true", help="salida en JSON")
     ap.add_argument("--todo", action="store_true", help="en texto, lista todo el detalle")
     a = ap.parse_args()
@@ -526,7 +529,11 @@ def main():
             prev = Cal(json.load(fh))
         if prev.anyo != cal.anyo - 1:
             print(f"aviso: el previo es de {prev.anyo} y el calendario de {cal.anyo}", file=sys.stderr)
-    res = auditar(cal, prev)
+    prev2 = None
+    if a.previo2:
+        with open(a.previo2, encoding="utf-8") as fh:
+            prev2 = Cal(json.load(fh))
+    res = auditar(cal, prev, prev2)
     if a.json:
         print(json.dumps(res, ensure_ascii=False, indent=1))
     else:

@@ -93,3 +93,27 @@ test('Generador: 2028 (bisiesto), con 2026 y 2027 como historia', () => { const 
   A.equal(g.titular.length, 366); A.equal(a.resumen.fallan, 0, JSON.stringify(a.reglas.filter(r => r.estado === 'falla'))); for (const t of M.TURNOS) A.equal(a.contadores.turnos[t].titulares, 61); A.equal(a.reglas.find(r => r.id === 'navidad-doble').estado, 'ok'); });
 test('Generador: sin año anterior también funciona', () => A.equal(M.auditar(M.generar(cfg, [], { ...rapido, semilla: 2 }), []).resumen.fallan, 0));
 test('Generador: con 35 h explica que no cabe en vez de inventar', () => A.throws(() => M.generar({ ...cfg, reglas: { jornada: 1523.7 } }, [c26], rapido), /59 guardias.*61|Hace falta otro turno/));
+
+/* ---------- versión 3 ---------- */
+const limpio = { intentos: 4, pasos: 400000, pasos2: 1500000, vueltas: 2, msReparar: 8000 }, dia28 = f => M.fechas.idx('2028-' + f);
+const g28 = require('./muestras/generado-2028.json');
+test('W5 · Dos años: un día negro o la cremà repetidos a los dos años se avisan; a los tres, no', () => {
+  const pon2 = (c, f, t) => { const i = dia28(f); c.titular = c.titular.slice(0, i) + t + c.titular.slice(i + 1); }, r = (c, id, p) => M.auditar(c, p).reglas.find(x => x.id === id);
+  let c = copia(g28); pon2(c, '12-24', c26.titular[M.fechas.idx('2026-12-24')]); A.ok(r(c, 'negro-repetido', [apr, c26]).casos.some(k => /Nochebuena.*2026/.test(k.t)), 'Nochebuena de 2026 en 2028'); A.ok(!r(c, 'negro-repetido', [apr]).casos.some(k => /Nochebuena/.test(k.t)), 'sin 2026 no hay con qué comparar');
+  c = copia(g28); pon2(c, '03-19', c26.titular[M.fechas.idx('2026-03-20')]); A.match(r(c, 'crema', [apr, c26]).casos.map(k => k.t).join(), /2026/, 'quien hizo el 20 en 2026 no hace el 19 en 2028');
+});
+test('W1 · Vacaciones: iguala los días de los turnos sin dejar huecos ni solapes', () => {
+  const a = M.ajustarVacaciones(apr.vacaciones, 2027, c26), n = {}; for (const v of a.vacaciones) n[v.turno] = (n[v.turno] || 0) + M.fechas.idx(v.fin) - M.fechas.idx(v.ini) + 1; A.equal(new Set(Object.values(n)).size, 1, JSON.stringify(n)); A.ok(a.cambios.length); A.equal(M.ajustarVacaciones(a.vacaciones, 2027, c26).cambios.length, 0, 'volver a ajustar no cambia nada');
+});
+test('W1 · Partiendo de los datos del firmado de 2027, lo generado acaba sin un solo aviso', () => {
+  // La aplicación prueba varias semillas y sigue si ninguna sale limpia: aquí se hace lo mismo, de una en una.
+  const c = { anyo: 2027, vacaciones: apr.vacaciones, festivos: apr.festivos, negros: apr.negros, senalados: rec.senalados }; let a; for (let k = 1; k <= 6; k++) { a = M.auditar(M.generarLimpio(c, [c26], { ...limpio, semilla: k * 31 }), [c26]); if (!M.puntos(a)) break; }
+  A.deepEqual(a.reglas.filter(r => r.estado !== 'ok').map(r => r.id + ': ' + r.casos[0].t), []);
+});
+test('W1 · Sabe cuándo un aviso de días negros es inevitable', () => { A.equal(M.negrosForzados(2028, [apr, c26]), true); A.equal(M.negrosForzados(2028, [rec, c26]), false); A.equal(M.negrosForzados(2027, [c26]), false); });
+test('W4 y W5 · Diez años seguidos: ningún día negro ni la cremà se repiten en dos años, y todos acaban con los mismos', () => {
+  const H = [c26, rec]; for (let y = 2028; y < 2038; y++) { const prev = H.slice().reverse().slice(0, 5), c = M.prepararAnyo(y, prev, 4), t = M.TURNOS.map(() => 0), n = M.fechas.idx(y + '-12-31') + 1; let s = Array(n).fill('-'); c.fijos.forEach(x => { s[M.fechas.idx(x.f)] = x.turno; }); H.push({ anyo: y, vacaciones: c.vacaciones, festivos: c.festivos, negros: c.negros, senalados: c.senalados, titular: s.join(''), refuerzo: Array(n).fill('') }); }
+  const q = (c, m) => c.titular[M.fechas.idx(c.anyo + '-' + m)], mal = []; for (let i = 2; i < H.length; i++) for (const b of [H[i - 1], H[i - 2]]) { for (const m of ['01-01', '01-06', '03-19', '12-24', '12-25', '12-31']) if (q(H[i], m) === q(b, m)) mal.push(`${m} ${b.anyo}-${H[i].anyo}`); for (const m of ['03-19', '03-20']) if (['03-19', '03-20'].some(k => q(b, k) === q(H[i], m))) mal.push(`fallas ${b.anyo}-${H[i].anyo}`); } A.deepEqual(mal, []);
+  const tot = M.TURNOS.map(t => H.reduce((a, c) => a + c.negros.filter(x => c.titular[M.fechas.idx(x.f)] === t).length, 0)); A.ok(Math.max(...tot) - Math.min(...tot) <= 1, tot.join());
+});
+test('W6 · Fallas: refuerzan quienes no salen de guardia esa mañana y nunca quien hizo la cremà el año anterior si se puede evitar', () => A.deepEqual(rec.fallas.turnos, ['A', 'B', 'D']));

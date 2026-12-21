@@ -49,7 +49,7 @@ Además, el decreto es del 18 de diciembre, y el art. 8.4 pide que los cuadrante
 | Personas sin refuerzo en algún cuatrimestre (el mínimo es 18) | 30 | 18, ninguna repite de 2026 |
 | Refuerzos en enero y en febrero | 6 y 8 | 14 y 13 |
 | Refuerzos en rojo por persona | de 0 a 3 | 1 todos |
-| Refuerzos con 48 h o más de descanso a cada lado | 1 de 285 | 132 de 285 |
+| Refuerzos con 48 h o más de descanso a cada lado | 1 de 285 | 129 de 285 |
 
 **Qué cambia para la gente.** Los refuerzos del año y las guardias por persona son los mismos. De los 365 días, en 173 está de guardia el mismo turno que en el firmado y en 192 está otro.
 
@@ -59,11 +59,11 @@ Respeta las vacaciones publicadas, salvo cuatro periodos que se ajustan un día:
 - Cambia la mitad del año a pocos días de empezar.
 - Mirado solo 2027 parece desigual, porque compensa 2026: F hace 17 días rojos y ningún día negro; E, 21 y dos (San José y Nochebuena). La aplicación y el impreso lo explican.
 - Con refuerzo todos los días de mayo a septiembre no caben los tres cuatrimestres para todos: 18 personas se quedan sin refuerzo en uno, que es lo mínimo. A ninguna le pasó en 2026.
-- La noche de Fallas refuerzan A, C y D. C ya hizo la cremà en 2026, pero no hay otra combinación con descanso completo: E está de guardia, F entra al día siguiente y B sale esa mañana.
+- La noche de Fallas refuerzan A, B y D. E está de guardia, F entra al día siguiente y C ya hizo la cremà en 2026. B sale de guardia esa mañana: el acuerdo no lo excluye, pero descansa menos. La otra opción era A, C y D, con C repitiendo.
 
 **¿Y tocar menos días?** Se puede arreglar solo lo que incumple normas cambiando el turno de 52 días, pero quedan siete criterios de reparto sin cumplir. Se calcula en la aplicación, en «Crear un año», partiendo del firmado.
 
-**Lo que no se puede conseguir:** que todos los refuerzos tengan más de 32 h de descanso a los dos lados. Con un turno de vacaciones quedan cinco, y entre dos guardias hay cuatro días libres: un refuerzo en medio deja 24 h en un lado. Pasa 180 días al año. Lo que sí se logra es bajar de 284 a 153.
+**Lo que no se puede conseguir:** que todos los refuerzos tengan más de 32 h de descanso a los dos lados. Con un turno de vacaciones quedan cinco, y entre dos guardias hay cuatro días libres: un refuerzo en medio deja 24 h en un lado. Pasa 180 días al año. Lo que sí se logra es bajar de 284 a 156.
 
 ## 5. Las 35 horas
 El art. 7 iguala la jornada a la del personal de la Generalitat (Decreto 42/2019 «o norma legal que lo sustituya»). El Consell aprobó el 27/11/2026 las 35 h desde el 1/1/2027. En proporción, la jornada bajaría a unas 1.523,7 h, que son 63 guardias completas (63,5 exactas); menos 4, quedan 59. El ritmo de seis turnos ya exige 60 o 61, así que **no se arregla moviendo días**: haría falta otro turno, compensar una o dos guardias por persona o pagarlas. El mismo artículo también fija 37,5 h, de modo que la aplicación debe aclararla un jurista o la Comisión de Seguimiento (art. 6).

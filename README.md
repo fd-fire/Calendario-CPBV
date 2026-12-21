@@ -11,7 +11,8 @@ Aplicación para revisar, comparar y crear el calendario anual de guardias de bo
 | Revisión | 27 comprobaciones: qué pide cada una, de dónde sale y la fecha de cada fallo |
 | Contadores | Guardias, sábados, domingos, festivos y días negros por turno; cómo se compensa con los años anteriores; refuerzos por subíndice |
 | Comparar | Todos los calendarios del mismo año, regla a regla, con la explicación al pasar por encima |
-| Crear un año | Calendarios nuevos, o uno corregido cambiando lo mínimo. Avisa si falta el año anterior |
+| Crear un año | Uno o hasta diez años seguidos que encajan entre ellos, o uno corregido cambiando lo mínimo. Sigue buscando si queda algún aviso y dice cuáles no se pueden evitar |
+| Lo mío | En el móvil: tu próxima guardia, tu mes, tus refuerzos y vacaciones. Se puede instalar y funciona sin conexión |
 | Asistente | Contesta preguntas sobre el calendario abierto y prueba cambios antes de aplicarlos. Para una conversación abierta, pasa la pregunta con los datos a la IA de Google, a ChatGPT o a Claude, gratis |
 
 Todo funciona en el navegador, sin coste y sin enviar datos a ningún sitio. Los calendarios que subas, edites o generes se guardan en ese navegador; para pasarlos a otra persona, «Descargar», «Copia para esta aplicación». [Cómo lee los PDF y cuánto acierta](documentos/lectura.md).

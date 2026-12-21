@@ -15,7 +15,7 @@
   const idx = f => Math.round((ms(f) - Date.UTC(+f.slice(0, 4), 0, 1)) / DIA);
   const fecha = (y, i) => iso(Date.UTC(y, 0, 1) + i * DIA);
   const semana = (y, i) => (new Date(Date.UTC(y, 0, 1) + i * DIA).getUTCDay() + 6) % 7; // 0 = lunes
-  const mesDe = (y, i) => new Date(Date.UTC(y, 0, 1) + i * DIA).getUTCMonth();
+  const tabla = {}, mesDe = (y, i) => { const t = tabla[y] || (tabla[y] = Array.from({ length: diasAnyo(y) }, (_, k) => new Date(Date.UTC(y, 0, 1) + k * DIA).getUTCMonth())); return i in t ? t[i] : new Date(Date.UTC(y, 0, 1) + i * DIA).getUTCMonth(); };
   const suma = (f, k) => iso(ms(f) + k * DIA);
   const corta = f => f.slice(8, 10) + '/' + f.slice(5, 7);
 
@@ -109,8 +109,8 @@
 
   /* ---------- auditoría ---------- */
   /* prev: calendarios de años anteriores (cualquier orden). Se usa el inmediatamente anterior para el enlace de Navidad. */
-  function auditar(cal, prev = [], reglas = {}) {
-    const R = Object.assign({}, REGLAS, reglas), P = preparar(cal), { y, n } = P, ant = prev.find(c => c.anyo === y - 1), C = contadores(cal, ant), res = [];
+  function auditar(cal, prev = [], reglas = {}, memo = {}) { // memo: cuentas de los años anteriores, para no repetirlas al probar muchos cambios
+    const R = Object.assign({}, REGLAS, reglas), P = preparar(cal), { y, n } = P, ant = prev.find(c => c.anyo === y - 1), atras = [ant, ant && prev.find(c => c.anyo === y - 2)].filter(Boolean), C = contadores(cal, ant), res = []; // atras: los dos años anteriores
     const nAnt = ant ? diasAnyo(y - 1) : 0;
     const tit = i => i >= 0 ? cal.titular[i] : ant ? ant.titular[nAnt + i] : undefined;
     const ref = i => i >= 0 ? cal.refuerzo[i] : ant ? ant.refuerzo[nAnt + i] : undefined;
@@ -175,8 +175,8 @@
     /* Equidad */
     const ini = [], fin = []; // días negros de cada Navidad
     casos = [];
-    if (ant) for (const x of cal.negros) { const a = (ant.negros || []).find(q => q.f.slice(5) === x.f.slice(5)); if (a && ant.titular[idx(a.f)] === cal.titular[idx(x.f)]) casos.push({ f: x.f, t: `${x.n}: el turno ${cal.titular[idx(x.f)]} ya lo hizo en ${y - 1}` }); }
-    add('negro-repetido', 'equidad', 'Ningún turno repite el mismo día negro que el año anterior', 'Criterios de reparto del servicio', casos, ant ? 'Los seis rotan' : 'Sin año anterior con que comparar');
+    for (const b of atras) for (const x of cal.negros) { const a = (b.negros || []).find(q => q.f.slice(5) === x.f.slice(5)); if (a && b.titular[idx(a.f)] === cal.titular[idx(x.f)]) casos.push({ f: x.f, t: `${x.n}: el turno ${cal.titular[idx(x.f)]} ya lo hizo en ${b.anyo}` }); }
+    add('negro-repetido', 'equidad', 'Ningún turno repite el mismo día negro en dos años', 'Criterios de reparto del servicio', casos, ant ? (atras.length > 1 ? 'Ninguno coincide con los dos años anteriores' : `Ninguno coincide con ${y - 1}`) : 'Sin año anterior con que comparar');
 
     casos = [];
     if (ant) for (const x of ant.negros) if (x.f.slice(5, 7) === '12') ini.push([ant.titular[idx(x.f)], x]);
@@ -184,7 +184,7 @@
     for (const [L, txt] of [[ini, `Navidad ${y - 1}-${y}`], [fin, `Navidad ${y}`]]) for (const t of TURNOS) { const q = L.filter(e => e[0] === t); if (q.length > 1) casos.push({ f: q[q.length - 1][1].f, t: `${txt}: el turno ${t} hace ${q.map(e => e[1].n + ' (' + corta(e[1].f) + ')').join(' y ')}` }); }
     add('navidad-doble', 'equidad', 'Ningún turno hace dos días negros en la misma Navidad', 'Criterios de reparto del servicio', casos, 'Cada turno, como mucho uno');
 
-    const historia = prev.concat([cal]), Ac = acumulado(historia), an = TURNOS.map(t => Ac[t].negros), txtAc = k => TURNOS.map(t => t + ' ' + Ac[t][k]).join(' · ');
+    const historia = prev.concat([cal]), Ap = memo.ap || (memo.ap = acumulado(prev)), Ah = acumulado([cal]), Ac = Object.fromEntries(TURNOS.map(t => [t, Object.fromEntries(Object.keys(Ap[t]).map(k => [k, Ap[t][k] + Ah[t][k]]))])), an = TURNOS.map(t => Ac[t].negros), txtAc = k => TURNOS.map(t => t + ' ' + Ac[t][k]).join(' · ');
     casos = rango(an) > 1 ? [{ t: `Acumulado de ${historia.length} año(s): ${txtAc('negros')}` }] : [];
     add('negros-acumulado', 'equidad', 'Días negros acumulados equilibrados', 'Criterios de reparto del servicio', casos, txtAc('negros'));
 
@@ -200,7 +200,7 @@
     const vd = TURNOS.map(t => C.turnos[t].vacDias); casos = rango(vd) ? [{ t: 'Días naturales por turno: ' + TURNOS.map((t, k) => t + ' ' + vd[k]).join(' · ') }] : [];
     add('vac-iguales', 'equidad', 'Mismos días de vacaciones en todos los turnos', 'Criterios de reparto del servicio', casos, `${vd[0]} días naturales cada turno`);
 
-    casos = []; const faltoAnt = new Set(); if (ant) { const q = contadores(ant).sub; for (const k in q) if (q[k].cuatr.some(v => !v)) faltoAnt.add(k); }
+    casos = []; const faltoAnt = new Set(); if (ant) { const q = (memo.ca = memo.ca || contadores(ant)).sub; for (const k in q) if (q[k].cuatr.some(v => !v)) faltoAnt.add(k); }
     for (const p of personas) { const c = p.r.cuatr; c.forEach((k, q) => { if (p.r.dias.length && !k) casos.push({ s: p.s, t: `${p.s}: sin refuerzo ${['de enero a abril', 'de mayo a agosto', 'de septiembre a diciembre'][q]}${faltoAnt.has(p.s) ? ` (ya le faltó un cuatrimestre en ${y - 1})` : ''}` }); }); }
     /* Si mayo-agosto se lleva más de lo que toca, a los otros dos cuatrimestres no les llega para las 90 personas: ese hueco no se puede evitar. */
     const totR = cal.refuerzo.filter(Boolean).length, q2 = cal.refuerzo.filter((r, i) => r && Math.floor(mesDe(y, i) / 4) === 1).length, minimo = Math.max(0, 2 * personas.length - (totR - q2));
@@ -224,11 +224,11 @@
     casos = []; for (const [k, nom] of [['sabados', 'Sábados'], ['domingos', 'Domingos']]) { const v = TURNOS.map(t => C.turnos[t][k]); if (rango(v) > 2) casos.push({ t: nom + ': ' + TURNOS.map((t, q) => t + ' ' + v[q]).join(' · ') }); }
     add('finde', 'equidad', 'Sábados y domingos del año repartidos', 'Pendiente de comprobación (UGT)', casos, 'Diferencia máxima de 2 entre turnos');
 
-    casos = []; if (ant) { for (const x of cal.festivos.concat(cal.senalados || [])) { if (P.negro[idx(x.f)]) continue; const a = ant.festivos.concat(ant.senalados || []).find(q => q.n === x.n); if (a && ant.titular[idx(a.f)] === cal.titular[idx(x.f)]) casos.push({ f: x.f, t: `${x.n}: el turno ${cal.titular[idx(x.f)]} repite respecto a ${y - 1}` }); } }
-    add('festivo-repetido', 'equidad', 'Los demás festivos tampoco repiten turno', 'Criterios de reparto del servicio', casos, 'Rotan todos');
+    casos = []; for (const b of atras) for (const x of cal.festivos.concat(cal.senalados || [])) { if (P.negro[idx(x.f)]) continue; const a = b.festivos.concat(b.senalados || []).find(q => q.n === x.n); if (a && b.titular[idx(a.f)] === cal.titular[idx(x.f)]) casos.push({ f: x.f, t: `${x.n}: el turno ${cal.titular[idx(x.f)]} ya lo hizo en ${b.anyo}` }); }
+    add('festivo-repetido', 'equidad', 'Los demás festivos tampoco se repiten en dos años', 'Criterios de reparto del servicio', casos, 'Rotan todos');
 
-    casos = []; if (ant) { const dA = ['19', '20'].map(d => [d, ant.titular[idx(`${y - 1}-03-${d}`)]]); for (const d of ['19', '20']) { const f = `${y}-03-${d}`, t = cal.titular[idx(f)], a = dA.filter(q => q[1] === t); if (a.length) casos.push({ f, t: `${d === '19' ? 'Cremà (19/03)' : 'Día siguiente a la cremà (20/03)'}: el turno ${t} ya trabajó el ${a.map(q => q[0] + '/03').join(' y el ')} en ${y - 1}` }); const r = refuerzoDe(cal.refuerzo[idx(f)]), b = dA.filter(q => q[1] === r); if (r && b.length) casos.push({ f, t: `${cal.refuerzo[idx(f)]} refuerza el ${d}/03 y su turno ya trabajó el ${b.map(q => q[0] + '/03').join(' y el ')} en ${y - 1}` }); } }
-    add('crema', 'equidad', 'La cremà y el día siguiente cambian de turno cada año', 'Regla del servicio', casos, ant ? `19 y 20 de marzo: turnos ${['19', '20'].map(d => cal.titular[idx(`${y}-03-${d}`)]).join(' y ')}. En ${y - 1} fueron ${['19', '20'].map(d => ant.titular[idx(`${y - 1}-03-${d}`)]).join(' y ')}` : 'Sin año anterior con que comparar');
+    casos = []; for (const b of atras) { const dA = ['19', '20'].map(d => [d, b.titular[idx(`${b.anyo}-03-${d}`)]]), cuando = L => `${L.map(q => q[0] + '/03').join(' y el ')} en ${b.anyo}`; for (const d of ['19', '20']) { const f = `${y}-03-${d}`, t = cal.titular[idx(f)], a = dA.filter(q => q[1] === t); if (a.length) casos.push({ f, t: `${d === '19' ? 'Cremà (19/03)' : 'Día siguiente a la cremà (20/03)'}: el turno ${t} ya trabajó el ${cuando(a)}` }); const r = refuerzoDe(cal.refuerzo[idx(f)]), z = dA.filter(q => q[1] === r); if (r && z.length) casos.push({ f, t: `${cal.refuerzo[idx(f)]} refuerza el ${d}/03 y su turno ya trabajó el ${cuando(z)}` }); } }
+    add('crema', 'equidad', 'La cremà y el día siguiente no se repiten en dos años', 'Regla del servicio', casos, ant ? `19 y 20 de marzo: turnos ${['19', '20'].map(d => cal.titular[idx(`${y}-03-${d}`)]).join(' y ')}. ${atras.map(b => `En ${b.anyo} fueron ${['19', '20'].map(d => b.titular[idx(`${b.anyo}-03-${d}`)]).join(' y ')}`).join('; ')}` : 'Sin año anterior con que comparar');
 
     casos = []; const g = Object.fromEntries(TURNOS.map(t => [t, []])); let menor = 99;
     for (let i = -30; i < n; i++) { const t = tit(i); if (!g[t]) continue; const L = g[t]; if (L.length && i >= 0) { const s = i - L[L.length - 1]; menor = Math.min(menor, s); if (s < 4) casos.push({ f: F(i), t: `Turno ${t}: vuelve a los ${s} días (${corta(F(L[L.length - 1]))} y ${corta(F(i))}), ${(s - 1) * 24} h de descanso` }); } L.push(i); }
@@ -249,7 +249,7 @@
     add('findes-seguidos', 'equidad', 'Ningún turno trabaja tres fines de semana seguidos', 'Revisión independiente', casos, 'Como mucho, dos seguidos');
 
     const o60 = TURNOS.filter(t => C.turnos[t].titulares === Math.min(...TURNOS.map(q => C.turnos[q].titulares)));
-    casos = []; if (ant && o60.length === 1) { const a = contadores(ant).turnos, o = TURNOS.filter(t => a[t].titulares === Math.min(...TURNOS.map(q => a[q].titulares))); if (o.length === 1 && o[0] === o60[0]) casos.push({ t: `El turno ${o60[0]} vuelve a tener una guardia ordinaria menos y un refuerzo más` }); }
+    casos = []; if (ant && o60.length === 1) { const a = (memo.ca = memo.ca || contadores(ant)).turnos, o = TURNOS.filter(t => a[t].titulares === Math.min(...TURNOS.map(q => a[q].titulares))); if (o.length === 1 && o[0] === o60[0]) casos.push({ t: `El turno ${o60[0]} vuelve a tener una guardia ordinaria menos y un refuerzo más` }); }
     add('turno-corto', 'equidad', 'Rota el turno con una guardia ordinaria menos', 'Criterios de reparto del servicio', casos, o60.length === 1 ? `Este año es el ${o60[0]}` : 'Todos iguales');
 
     const fallan = res.filter(r => r.estado === 'falla').length, avisan = res.filter(r => r.estado === 'aviso').length;
@@ -263,7 +263,7 @@
 
   /* Reparto de los días negros: prueba todas las combinaciones y las ordena por justicia. */
   function repartirNegros(cfg, prev, acumular, parecido) {
-    const y = cfg.anyo, P = preparar(Object.assign({ titular: '', refuerzo: [] }, cfg)), ant = prev.find(c => c.anyo === y - 1), nA = ant ? diasAnyo(y - 1) : 0;
+    const y = cfg.anyo, P = preparar(Object.assign({ titular: '', refuerzo: [] }, cfg)), ant = prev.find(c => c.anyo === y - 1), ant2 = ant && prev.find(c => c.anyo === y - 2), nA = ant ? diasAnyo(y - 1) : 0;
     const dias = cfg.negros.map(x => idx(x.f)), base = acumular ? acumulado(prev) : null, sol = [];
     const ult = {}; if (ant) for (const t of TURNOS) ult[t] = ant.titular.lastIndexOf(t) - nA;
     const navA = ant ? ant.negros.filter(x => x.f.slice(5, 7) === '12').map(x => ant.titular[idx(x.f)]) : [];
@@ -276,8 +276,8 @@
         let c = 1000 * (Math.max(0, dob(nav0) - excI) + Math.max(0, dob(nav1) - excF)) + 100 * tot.reduce((s, q) => s + (q - med) * (q - med), 0);
         for (const t of TURNOS) { const m = asig.filter(q => q === t).length; if (m > 1) c += 15 * (m - 1); // si dobla, separados
           if (m > 1) { const d = dias.filter((_, j) => asig[j] === t); for (let j = 1; j < d.length; j++) if (d[j] - d[j - 1] < 60) c += 500; } }
-        cfg.negros.forEach((x, j) => { const md = x.f.slice(5); if (ant && (md === '12-24' || md === '12-25') && ant.negros.some(q => /12-2[45]$/.test(q.f) && ant.titular[idx(q.f)] === asig[j])) c += 3; });
-        const cremaDos = ant ? ['19', '20'].map(d => ant.titular[idx(`${y - 1}-03-${d}`)]) : [];
+        cfg.negros.forEach((x, j) => { const md = x.f.slice(5); for (const b of [ant, ant2]) if (b) { if ((md === '12-24' || md === '12-25') && b.negros.some(q => /12-2[45]$/.test(q.f) && b.titular[idx(q.f)] === asig[j])) c += b === ant ? 12 : 8; if (b === ant2 && b.negros.some(q => q.f.slice(5) === md && b.titular[idx(q.f)] === asig[j])) c += 90; } });
+        const cremaDos = [ant, ant2].filter(Boolean).flatMap(b => ['19', '20'].map(d => b.titular[idx(`${b.anyo}-03-${d}`)]));
         if (ant) cfg.negros.forEach((x, j) => { if (x.f.slice(5) === '03-19' && cremaDos.includes(asig[j])) c += 60; });
         if (parecido) c += 2 * asig.filter((q, j) => parecido.titular[dias[j]] !== q).length;
         sol.push({ c, asig: asig.slice() }); return;
@@ -295,6 +295,41 @@
     return sol.sort((a, b) => a.c - b.c);
   }
 
+  /* Mira varios años a la vez para que los días negros y la cremà roten sin quedarse sin salida.
+     vac: vacaciones de este año (fijas), o null para elegir también a qué puesto pasa cada turno, sin repetir puesto en seis años.
+     Devuelve quién hace cada día negro y el 20 de marzo de este año, y las vacaciones. */
+  function planificar(y, vac, prev, op = {}) {
+    const MD = ['01-01', '01-06', '03-19', '12-24', '12-25', '12-31'], ant = prev.find(c => c.anyo === y - 1), ant2 = ant && prev.find(c => c.anyo === y - 2), nA = ant ? diasAnyo(y - 1) : 0, H = op.horizonte || 4, ancho = op.ancho || 24;
+    const deCal = c => c ? MD.concat('03-20').map(m => TURNOS.indexOf(c.titular[idx(c.anyo + '-' + m)])) : null, base = acumulado(op.acumular === false ? [] : prev), raizVac = vac ? { anyo: y, vacaciones: vac } : ant || null; if (!raizVac) throw new Error('Hacen falta unas vacaciones de partida.');
+    /* Vacaciones y días posibles de cada año según cuántos puestos se haya avanzado. */
+    const cache = {}, vacDe = (Y, of) => { const k = Y + '|' + of; if (cache[k]) return cache[k]; const v = vac && Y === y ? vac : ajustarVacaciones(vacacionesRotadas(raizVac, Y, of), Y, Y === y ? ant : null).vacaciones, V = preparar({ anyo: Y, vacaciones: v, titular: '', refuerzo: [] }).vac, D = MD.concat('03-20').map(m => idx(Y + '-' + m));
+      const libre = D.map(i => TURNOS.map(t => !V[t][i] && !(i + 1 < V[t].length && V[t][i + 1]))); if (Y === y && ant) for (let q = 0; q < 2; q++) TURNOS.forEach((t, z) => { const u = ant.titular.lastIndexOf(t) - nA; if (D[q] - u < 4 || !D[q] && refuerzoDe(ant.refuerzo[nA - 1]) === t || D[q] < 6 && sinDescansoEnlace(ant, t, D[q])) libre[q][z] = false; }); return cache[k] = { v, libre }; };
+    /* Puestos que ya ha ocupado en años anteriores, para no repetirlos. */
+    const vistos = [0]; if (ant && !vac) for (const c of prev) { if (c === ant) continue; const k = [1, 2, 3, 4, 5].find(o => { const r = vacacionesRotadas(ant, c.anyo, o), cerca = c.vacaciones.filter(v => r.some(w => w.turno === v.turno && Math.abs(idx(w.ini) - idx(v.ini)) <= 3)).length; return cerca >= .7 * c.vacaciones.length; }); if (k !== undefined) vistos.push(k); }
+    let haz = [{ c: 0, h: [deCal(ant2), deCal(ant)], tot: TURNOS.map(t => base[t].negros), of: 0, us: vistos.slice(0, 5), primero: null }];
+    for (let k = 0; k < H; k++) {
+      const Y = y + k, sig = []; let techo = Infinity;
+      for (const e of haz) for (const salto of vac && !k ? [0] : [1, 2, 3, 4, 5]) {
+        const of = (e.of + salto) % 6, rep = salto && !op.sinPuesto && e.us.includes(of) ? 260 : 0, V = vacDe(Y, of), libre = V.libre, [b2, b1] = e.h, a = [], c0 = e.c + rep + (salto > 1 ? 15 : 0); if (c0 > techo) continue;
+        const fijoC = (q, t) => (b1 && b1[q] === t ? 2000 : 0) + (b2 && b2[q] === t ? 1600 : 0) + (q === 3 || q === 4 ? (b1 && (b1[3] === t || b1[4] === t) ? 40 : 0) + (b2 && (b2[3] === t || b2[4] === t) ? 25 : 0) : 0), cre = t => (b1 && (b1[2] === t || b1[6] === t) ? 1000 : 0) + (b2 && (b2[2] === t || b2[6] === t) ? 1600 : 0);
+        const tot = e.tot.slice(), corte = () => Math.min(techo, c0 + 6000);
+        (function rec(q, c) {
+          if (c > corte()) return;
+          if (q === 6) { const med = tot.reduce((p, r) => p + r) / 6, rg = Math.max(...tot) - Math.min(...tot); c += 60 * tot.reduce((p, r) => p + (r - med) * (r - med), 0) + 1100 * Math.max(0, rg - 1);
+            let m = null; for (let t = 0; t < 6; t++) if (t !== a[2] && libre[6][t]) { const z = cre(t); if (!m || z < m.z) m = { z, t }; } if (!m || c + m.z > corte()) return; const h = a.concat(m.t); sig.push({ c: c + m.z, h: [b1, h], tot: tot.slice(), of, us: [...e.us.slice(-4), of], primero: e.primero || { h, of } });
+            if (sig.length > 40 * ancho) { sig.sort((p, r) => p.c - r.c); sig.length = 8 * ancho; techo = sig[sig.length - 1].c; } return; }
+          for (let t = 0; t < 6; t++) { if (!libre[q][t]) continue; let x = fijoC(q, t); if (q === 2) x += cre(t); if (q < 2 && b1 && (b1[3] === t || b1[4] === t || b1[5] === t)) x += 1000; for (let j = 0; j < q; j++) if (a[j] === t) x += q < 2 || j > 2 ? 3000 : q === 2 ? 60 : 30; if (x >= 3000) continue; a.push(t); tot[t]++; rec(q + 1, c + x); a.pop(); tot[t]--; }
+        })(0, c0); }
+      sig.sort((p, q) => p.c - q.c); const visto = new Set(); haz = []; for (const e of sig) { const z = e.h[1].join('') + (e.h[0] || []).join('') + '|' + e.of + '|' + e.primero.h.join('') + e.primero.of; if (visto.has(z)) continue; visto.add(z); haz.push(e); if (haz.length >= ancho) break; }
+      if (!haz.length) throw new Error(`No hay reparto posible de los días negros de ${Y} con esas vacaciones.`);
+    }
+    const g = haz[0].primero; return { coste: haz[0].c, salto: g.of, vacaciones: vacDe(y, g.of).v, fijos: MD.concat('03-20').map((m, q) => ({ f: y + '-' + m, turno: TURNOS[g.h[q]] })) };
+  }
+
+  /* ¿Lo que pasó en los años anteriores impide repartir bien los días negros de este, se pongan como se pongan las vacaciones? Prueba todas las combinaciones de un solo año. */
+  const NEGRAS = ['negro-repetido', 'navidad-doble', 'negros-acumulado', 'crema'];
+  function negrosForzados(y, prev) { if (!prev.some(c => c.anyo === y - 1)) return false; try { return planificar(y, null, prev, { horizonte: 1, ancho: 400, sinPuesto: true }).coste >= 600; } catch (e) { return true; } }
+
   function generar(cfg, prev = [], op = {}) {
     const W = Object.assign({}, PESOS, op.pesos), R = Object.assign({}, REGLAS, cfg.reglas), rnd = azar(op.semilla || 1), avance = op.avance || (() => {});
     const P = preparar(Object.assign({ titular: '', refuerzo: [] }, cfg)), { y, n } = P, ant = prev.find(c => c.anyo === y - 1), nA = ant ? diasAnyo(y - 1) : 0;
@@ -310,10 +345,10 @@
     if (cuota.some(q => obj - q > 6)) throw new Error('Salen más de 6 refuerzos por persona: revisa la jornada.');
 
     const prevDia = TURNOS.map(t => ant ? ant.titular.lastIndexOf(t) - nA : -7);
-    const festNombre = {}, conSen = c => c.festivos.concat(c.senalados || []); conSen(cfg).forEach(x => festNombre[idx(x.f)] = x.n); const hizo = {}; if (ant) conSen(ant).forEach(x => { hizo[x.n] = TURNOS.indexOf(ant.titular[idx(x.f)]); });
-    const repite = new Int8Array(n).fill(-1); for (const i in festNombre) if (festNombre[i] in hizo) repite[i] = hizo[festNombre[i]];
+    const festNombre = {}, conSen = c => c.festivos.concat(c.senalados || []); conSen(cfg).forEach(x => festNombre[idx(x.f)] = x.n); const atras = [ant, ant && prev.find(c => c.anyo === y - 2)].filter(Boolean), hizo = {}; for (const b of atras) conSen(b).forEach(x => { hizo[x.n] = (hizo[x.n] || 0) | 1 << TURNOS.indexOf(b.titular[idx(x.f)]); });
+    const repite = new Uint8Array(n); for (const i in festNombre) repite[i] = hizo[festNombre[i]] || 0; // turnos que ya hicieron ese festivo en los dos años anteriores
     const malEnlace = Array.from({ length: 6 }, (_, i) => TURNOS.map(t => !!ant && sinDescansoEnlace(ant, t, i))); // primeros días del año que dejarían a alguien sin descanso semanal
-    const crema = idx(y + '-03-19'), cremaAntes = ant ? [0, 1].map(q => TURNOS.indexOf(ant.titular[idx(`${y - 1}-03-19`) + q])) : []; // cremà y día siguiente
+    const crema = idx(y + '-03-19'), cremaAntes = atras.flatMap(b => [0, 1].map(q => TURNOS.indexOf(b.titular[idx(`${b.anyo}-03-19`) + q]))); // cremà y día siguiente, dos años
     /* Objetivos de rojos, sábados, domingos y festivos, contando lo ya trabajado en años anteriores. */
     const tot = { r: 0, s: 0, d: 0, f: 0 }; for (let i = 0; i < n; i++) { if (P.rojo[i]) tot.r++; if (sem[i] === 5) tot.s++; if (sem[i] === 6) tot.d++; if (sem[i] < 5 && P.rojo[i]) tot.f++; }
     const metas = (k, total) => { const s = TURNOS.reduce((a, t) => a + AC[t][k], 0) + total; return TURNOS.map(t => s / T - AC[t][k]); };
@@ -333,7 +368,7 @@
         const g = i - u, d0 = u + 1 > 0 ? u + 1 : 0, nv = sumaVac[t][i] - sumaVac[t][d0], otros = sumaOtros[t][i] - sumaOtros[t][d0];
         if (i < n) {
           k++; if (P.rojo[i]) r++; if (sem[i] === 5) s++; else if (sem[i] === 6) d++; else if (P.rojo[i]) f++;
-          if (v[i] || i === 0 && ant && refuerzoDe(ant.refuerzo[nA - 1]) === TURNOS[t] || i < 6 && malEnlace[i][t]) c += 5000; if (vis[i]) c += W.vispera; if (repite[i] === t) c += W.repetirFestivo; if ((i === crema || i === crema + 1) && cremaAntes.includes(t)) c += W.vispera; if (baseTit && baseTit[i] !== t) c += W.cambio;
+          if (v[i] || i === 0 && ant && refuerzoDe(ant.refuerzo[nA - 1]) === TURNOS[t] || i < 6 && malEnlace[i][t]) c += 5000; if (vis[i]) c += W.vispera; if (repite[i] >> t & 1) c += W.repetirFestivo; if ((i === crema || i === crema + 1) && cremaAntes.includes(t)) c += W.vispera; if (baseTit && baseTit[i] !== t) c += W.cambio;
           ds[sem[i]]++; if (i >= ss0 && i <= ss1 && ++ss > 2) c += 30;
           if (sem[i] >= 5) { const w = Math.floor((i + sem[0]) / 7); if (w !== fin) { racha = w === fin + 1 ? racha + 1 : 1; fin = w; if (racha === 2) c += 2; else if (racha > 2) c += W.findesSeguidos; } }
           if (mes[i] !== mk) { mk = mes[i]; m = 0; } if (++m > 7) c += 50;
@@ -386,13 +421,14 @@
 
     /* Fase 2: refuerzos */
     const tit = mejor.tit;
-    /* Noche de Fallas: turnos que ni están de guardia, ni entran al día siguiente, ni salen esa mañana, ni están de vacaciones. */
-    const fi = idx(y + '-03-19'), fuera = [tit[fi], tit[fi + 1], tit[fi - 1]], fturnos = TURNOS.filter((t, k) => !fuera.includes(k) && !P.vac[t][fi]).slice(0, 3);
+    /* Noche de Fallas: turnos que ni están de guardia, ni entran al día siguiente, ni están de vacaciones. Primero, los que no hicieron la cremà el año anterior; después, los que no salen de guardia esa mañana. */
+    const fi = idx(y + '-03-19'), penaF = k => atras.reduce((c, b, q) => { const g = d => b.titular[idx(`${b.anyo}-03-${d}`)] === TURNOS[k]; return c + (g('19') ? (q ? 1.5 : 6) : 0) + (g('20') ? (q ? .5 : 2) : 0) + (b.fallas && b.fallas.turnos && b.fallas.turnos.includes(TURNOS[k]) ? (q ? .3 : .6) : 0); }, tit[fi - 1] === k ? 4 : 0);
+    const fturnos = TURNOS.map((t, k) => k).filter(k => k !== tit[fi] && k !== tit[fi + 1] && !P.vac[TURNOS[k]][fi]).sort((a, b) => penaF(a) - penaF(b) || a - b).slice(0, 3).sort().map(k => TURNOS[k]);
     const subs = [], turnoSub = []; TURNOS.forEach((t, k) => subindices(t).forEach(s => { subs.push(s); turnoSub.push(k); }));
     const NS = subs.length, apto = []; // coste de poner un refuerzo del turno t el día i
     for (let t = 0; t < T; t++) { const w = new Float64Array(n); for (let i = 0; i < n; i++) {
       const g = j => j >= 0 ? (j < n ? tit[j] === t : false) : ant ? ant.titular[nA + j] === TURNOS[t] : false;
-      if (vacDe[t][i] || g(i) || g(i - 1) || g(i + 1)) w[i] = 5000; else if ((i === fi || i === fi + 1) && fturnos.includes(TURNOS[t])) w[i] = 5000; else if (P.negro[i] || (i === crema || i === crema + 1) && cremaAntes.includes(t)) w[i] = 300; else if (vispera[t][i]) w[i] = W.vispera; else if ([-2, -1, 1, 2].some(q => vacDe[t][i + q]) || i === fi - 1 && fturnos.includes(TURNOS[t])) w[i] = 60; else if (g(i - 2) || g(i + 2)) w[i] = 1;
+      if (vacDe[t][i] || g(i) || g(i - 1) || g(i + 1)) w[i] = 5000; else if ((i === fi || i === fi + 1) && fturnos.includes(TURNOS[t])) w[i] = 5000; else if (P.negro[i] || (i === crema || i === crema + 1) && cremaAntes.includes(t)) w[i] = 300; else if (vispera[t][i]) w[i] = W.vispera; else if ([-2, -1, 1, 2].some(q => vacDe[t][i + q]) || i === fi - 1 && fturnos.includes(TURNOS[t])) w[i] = 200; else if (g(i - 2) || g(i + 2)) w[i] = 1;
       if (w[i] < 5000) for (let a = i - 6; a <= i; a++) { let k = 0, ok = false; for (let j = a; j < a + 7; j++) { k = j === i || g(j) ? 0 : k + 1; if (k > 1) ok = true; } if (!ok) { w[i] = 5000; break; } } } apto.push(w); }
     const baseRef = base ? base.refuerzo.map(r => r ? subs.indexOf(r) : -1) : null;
     const cuatr = i => Math.floor(mes[i] / 4), dias = subs.map(() => []);
@@ -435,16 +471,77 @@
       vacaciones: cfg.vacaciones, festivos: cfg.festivos, negros: cfg.negros, senalados: cfg.senalados || [], fallas: { f: y + '-03-19', turnos: fturnos, horas: 9 }, coste: { titulares: Math.round(mejor.E), refuerzos: Math.round(m2) } };
   }
 
+  /* Deja las vacaciones con los mismos días para todos y sin empezar saliendo de guardia el 1 de enero. Mueve lo mínimo y cuenta qué ha movido. */
+  function ajustarVacaciones(vac, y, ant) {
+    const n = diasAnyo(y), V = vac.map((v, k) => ({ k, turno: v.turno, a: idx(v.ini), b: idx(v.fin) })), largo = v => v.b - v.a + 1, suma_ = t => V.reduce((q, v) => q + (v.turno === t ? largo(v) : 0), 0), enc = (v, a, b) => V.filter(w => w !== v && w.a <= b && w.b >= a);
+    const nA = ant ? ant.titular.length : 0; for (const v of V) if (v.a === 0 && ant && (ant.titular[nA - 1] === v.turno || refuerzoDe(ant.refuerzo[nA - 1]) === v.turno)) { v.a++; v.b++; }
+    for (let r = 0; r < 60; r++) {
+      const tot = TURNOS.map(suma_), mx = Math.max(...tot), t = TURNOS.find((_, k) => tot[k] < mx); if (!t) break; const op = [];
+      for (const v of V.filter(q => q.turno === t)) for (const d of [1, -1]) { const x = d > 0 ? v.b + 1 : v.a - 1; if (x < 0 || x >= n) continue; const ch = enc(v, x, x), f = fecha(y, x).slice(5); let c = largo(v) * .1 + (f === '03-19' || f === '03-20' ? 5 : 0), mueve = null;
+        if (ch.length) { const w = ch[0], a = w.a - (d > 0 ? -1 : 1), b = w.b - (d > 0 ? -1 : 1); if (ch.length === 1 && w.turno !== t && a >= 0 && b < n && !enc(w, a, b).some(q => q !== v)) { c += 3; mueve = [w, a, b]; } else c += 8; } op.push({ c, v, d, mueve }); }
+      if (!op.length) break; op.sort((p, q) => p.c - q.c); const o = op[0]; if (o.d > 0) o.v.b++; else o.v.a--; if (o.mueve) { o.mueve[0].a = o.mueve[1]; o.mueve[0].b = o.mueve[2]; }
+    }
+    const vacaciones = V.map(v => ({ turno: v.turno, ini: fecha(y, v.a), fin: fecha(y, v.b) })), cambios = V.filter(v => vac[v.k].ini !== fecha(y, v.a) || vac[v.k].fin !== fecha(y, v.b)).map(v => ({ turno: v.turno, antes: [vac[v.k].ini, vac[v.k].fin], ahora: [fecha(y, v.a), fecha(y, v.b)] }));
+    return { vacaciones: vacaciones.sort((a, b) => a.ini < b.ini ? -1 : 1), cambios };
+  }
+
   /* Vacaciones de partida para un año nuevo: mismas ranuras que el anterior y cada turno avanza una posición. */
   function vacacionesRotadas(cal, y, salto = 1) {
-    const cortos = [], largos = []; for (const v of cal.vacaciones.slice().sort((a, b) => a.ini < b.ini ? -1 : 1)) (idx(v.fin) - idx(v.ini) + 1 >= 10 ? largos : cortos).push(v);
-    const out = [], mueve = f => fecha(y, Math.min(diasAnyo(y) - 1, Math.max(0, idx(f) + (diasAnyo(y) > diasAnyo(cal.anyo) && idx(f) >= 59 ? 1 : 0))));
-    for (const L of [cortos, largos]) { const orden = []; L.forEach(v => { if (!orden.includes(v.turno)) orden.push(v.turno); });
+    const P = cal.vacaciones.slice().sort((a, b) => a.ini < b.ini ? -1 : 1), cortos = [], largos = []; for (const v of P) (idx(v.fin) - idx(v.ini) + 1 >= 10 ? largos : cortos).push(v);
+    const pareja = L => { const n = TURNOS.map(t => L.filter(v => v.turno === t).length); return !rango(n); }, out = [], mueve = f => f.slice(5) === '02-29' ? y + '-02-28' : y + f.slice(4);
+    for (const L of pareja(cortos) && pareja(largos) ? [cortos, largos] : [P]) { const orden = []; L.forEach(v => { if (!orden.includes(v.turno)) orden.push(v.turno); });
       for (const v of L) { const k = orden.indexOf(v.turno); out.push({ turno: orden[(k + salto) % orden.length], ini: mueve(v.ini), fin: mueve(v.fin) }); } }
     return out.sort((a, b) => a.ini < b.ini ? -1 : 1);
   }
+  /* Cuánto falta para que un calendario esté limpio. Las normas pesan mucho más que el reparto. */
+  const puntos = a => a.reglas.reduce((s, r) => s + (r.estado === 'falla' ? 1000 + 1000 * r.casos.length : r.estado === 'aviso' ? 20 + r.casos.length : 0), 0);
+  /* Prueba permutas alrededor de cada caso pendiente y se queda con las que mejoran sin estropear nada. */
+  function reparar(cal, prev = [], op = {}) {
+    const c = { ...cal, refuerzo: cal.refuerzo.slice() }, n = c.titular.length, memo = {}, R = cal.reglas || {}, mide = () => auditar(c, prev, R, memo), hasta = Date.now() + (op.ms || 15000), quieto = new Set((cal.negros || []).map(x => idx(x.f)).concat(idx(c.anyo + '-03-19'), idx(c.anyo + '-03-20'))); let a = mide(), p = puntos(a);
+    const cambia = (i, j, q) => { if (q) { [c.refuerzo[i], c.refuerzo[j]] = [c.refuerzo[j], c.refuerzo[i]]; } else { const t = c.titular.split(''); [t[i], t[j]] = [t[j], t[i]]; c.titular = t.join(''); } };
+    const yaNo = new Set(), rnd = azar(op.semilla || 17), vistos = new Set(); let lados = 0; const foto = () => c.titular + c.refuerzo.join(','); // pasos de lado: cambios que ni mejoran ni empeoran, para salir de un atasco
+    while (p > 0 && Date.now() < hasta) {
+      const pend = a.reglas.filter(r => r.estado !== 'ok').sort((x, z) => (x.estado === 'falla' ? 0 : 1) - (z.estado === 'falla' ? 0 : 1)).flatMap(r => r.casos.map(k => ({ id: r.id, k }))).filter(x => !yaNo.has(x.id + x.k.t)); if (!pend.length) break; const iguales = []; const { id, k } = pend[0], prueba = [], sub = /^[a-f][1-5][1-3]/.exec(k.t);
+      const dia = k.f && +k.f.slice(0, 4) === c.anyo ? idx(k.f) : -1;
+      if (sub) for (let i = 0; i < n; i++) if (c.refuerzo[i] === sub[0]) for (let j = 0; j < n; j++) if (c.refuerzo[j] !== sub[0]) prueba.push([i, j, 1, Math.abs(j - i) + (dia >= 0 && Math.abs(i - dia) > 1 ? 60 : 0)]);
+      if (dia >= 0) for (const i of [dia, dia - 1, dia + 1]) if (i >= 0 && i < n) for (let d = 1; d <= 24; d++) for (const j of [i - d, i + d]) if (j >= 0 && j < n) { if (!sub && c.refuerzo[i] !== c.refuerzo[j]) prueba.push([i, j, 1, d + 8]); if (c.titular[i] !== c.titular[j] && !quieto.has(i) && !quieto.has(j)) prueba.push([i, j, 0, d + (sub ? 40 : 0)]); }
+      if (id === 'ref-temporada' && dia >= 0 && !c.refuerzo[dia]) for (let j = 0; j < n; j++) if (c.refuerzo[j] && Math.abs(j - dia) > 24) prueba.push([dia, j, 1, 100 + Math.abs(j - dia)]);
+      if (!sub && dia < 0) for (let q = 0; q < 160; q++) { const i = (q * 97 + 13) % n, j = i + 1 + q % 6; if (j < n && c.titular[i] !== c.titular[j] && !quieto.has(i) && !quieto.has(j)) prueba.push([i, j, 0, q]); }
+      prueba.sort((x, z) => x[3] - z[3]); let m = null; for (const [i, j, q] of prueba) { if (Date.now() > hasta) break; cambia(i, j, q); const b = mide(), z = puntos(b); cambia(i, j, q); if (z < p && (!m || z < m.z)) { m = { z, i, j, q }; if (z <= p - 21) break; } if (z === p && !m) iguales.push([i, j, q]); }
+      if (m) { cambia(m.i, m.j, m.q); a = mide(); p = puntos(a); } else {
+        let e = null; while (iguales.length && lados < 60 && !e) { const w = iguales.splice(Math.floor(rnd() * Math.min(iguales.length, 40)), 1)[0]; cambia(...w); if (vistos.has(foto())) cambia(...w); else e = w; }
+        if (e) { vistos.add(foto()); lados++; a = mide(); } else yaNo.add(id + k.t);
+      } if (op.avance) op.avance(pend.length);
+    }
+    return { ...c, _puntos: undefined };
+  }
+  /* Arregla un calendario que ya existe: iguala las vacaciones si hace falta y busca permutas. Devuelve una copia. */
+  function arreglar(cal, prev = [], op = {}) {
+    const ant = prev.find(c => c.anyo === cal.anyo - 1), a = auditar(cal, prev, cal.reglas), mal = a.reglas.filter(r => r.estado !== 'ok').map(r => r.id); let c = { ...cal, refuerzo: cal.refuerzo.slice() }, ajustes = [];
+    if (mal.includes('vac-iguales') || cal.vacaciones.some(v => v.ini.slice(5) === '01-01' && ant && ant.titular.endsWith(v.turno))) { const q = ajustarVacaciones(cal.vacaciones, cal.anyo, ant), fijo = new Set(cal.negros.map(x => idx(x.f))); let choca = false; for (const v of q.vacaciones) for (let i = idx(v.ini); i <= idx(v.fin); i++) if (fijo.has(i) && cal.titular[i] === v.turno) choca = true; if (!choca) { c.vacaciones = q.vacaciones; ajustes = q.cambios; } }
+    const r = reparar(c, prev, op), z = auditar(r, prev, cal.reglas); return puntos(z) < puntos(a) ? { ...r, ajustes } : { ...cal, sinCambios: true };
+  }
+  /* Lo que usa la aplicación: ajusta vacaciones, mira los años siguientes, reparte, repara y, si queda algo, vuelve a intentarlo reforzando justo lo que falla. */
+  const REFUERZA = { 'festivo-repetido': ['repetirFestivo', 3], 'vispera-vacaciones': ['vispera', 3], 'ref-rojos': ['refRojos', 3], 'ref-separacion': ['refSeparacion', 3], finde: ['findes', 3], 'rojos-acumulado': ['rojosAcumulados', 3], ritmo: ['ritmo', 1.4], 'findes-seguidos': ['findesSeguidos', 3], 'ref-descanso32': ['descansoCorto', 3], 'ref-cuatrimestre': ['refCuatr', 4], 'ref-temporada': ['hueco', 3] };
+  function generarLimpio(cfg0, prev = [], op = {}) {
+    const y = cfg0.anyo, ant = prev.find(c => c.anyo === y - 1), aj = op.ajustar === false ? { vacaciones: cfg0.vacaciones, cambios: [] } : ajustarVacaciones(cfg0.vacaciones, y, ant), cfg = { ...cfg0, vacaciones: aj.vacaciones }, avance = op.avance || (() => {});
+    if (!op.base && !(cfg.fijos || []).length && cfg.negros.length === 6) try { cfg.fijos = planificar(y, aj.vacaciones, prev, { acumular: cfg.acumular }).fijos; } catch (e) { /* sin plan: decide el generador */ }
+    const pesos = { repetirFestivo: 60, refSeparacion: 3, ...op.pesos }, vueltas = op.vueltas || 3; let mejor = null;
+    for (let v = 0; v < vueltas; v++) {
+      const av = (q, t) => avance((v + q * .9) / vueltas, v ? 'Afinando' : t); let g; try { g = generar(cfg, prev, { ...op, pesos, semilla: (op.semilla || 1) + v * 1009, avance: av }); } catch (e) { if (!cfg.fijos || !/días negros/.test(e.message)) throw e; cfg.fijos = cfg0.fijos; g = generar(cfg, prev, { ...op, pesos, semilla: (op.semilla || 1) + v * 1009, avance: av }); }
+      if (cfg0.reglas) g.reglas = cfg0.reglas; g = reparar(g, prev, { ms: op.msReparar || 15000 }); const a = auditar(g, prev, cfg0.reglas), p = puntos(a); if (!mejor || p < mejor.p) mejor = { p, g }; if (!p) break;
+      for (const r of a.reglas) if (r.estado !== 'ok' && REFUERZA[r.id]) { const [k, x] = REFUERZA[r.id]; pesos[k] = (pesos[k] === undefined ? PESOS[k] : pesos[k]) * x; }
+    }
+    avance(1, 'Terminado'); return { ...mejor.g, ajustes: aj.cambios };
+  }
+  /* Datos de partida de un año nuevo: vacaciones en el puesto que mejor encaja, festivos, días negros y quién hace cada uno. siguientes: cuántos años más se van a generar. */
+  function prepararAnyo(y, prev, siguientes = 0) {
+    const cfg = { anyo: y, festivos: festivosPorDefecto(y), negros: negrosPorDefecto(y), senalados: [{ f: y + '-03-20', n: 'Día siguiente a San José' }] }, p = planificar(y, null, prev, { horizonte: Math.min(6, 4 + siguientes), ancho: 60 });
+    return { ...cfg, vacaciones: p.vacaciones, fijos: p.fijos };
+  }
+
   const diferencias = (a, b) => { let t = 0, r = 0; for (let i = 0; i < a.titular.length; i++) { if (a.titular[i] !== b.titular[i]) t++; if ((a.refuerzo[i] || '') !== (b.refuerzo[i] || '')) r++; } return { titulares: t, refuerzos: r }; };
 
-  const Motor = { TURNOS, REGLAS, PESOS, auditar, contadores, acumulado, generar, repartirNegros, vacacionesRotadas, festivosPorDefecto, negrosPorDefecto, refuerzosPorTemporada, historia, compensacion, TEMPORADA, pascua, subindices, guardiasObjetivo, diferencias, preparar, fechas: { idx, fecha, semana, mesDe, diasAnyo, suma, corta } };
+  const Motor = { TURNOS, REGLAS, PESOS, auditar, puntos, reparar, arreglar, planificar, negrosForzados, NEGRAS, prepararAnyo, generarLimpio, contadores, acumulado, generar, repartirNegros, vacacionesRotadas, ajustarVacaciones, festivosPorDefecto, negrosPorDefecto, refuerzosPorTemporada, historia, compensacion, TEMPORADA, pascua, subindices, guardiasObjetivo, diferencias, preparar, fechas: { idx, fecha, semana, mesDe, diasAnyo, suma, corta } };
   if (typeof module !== 'undefined' && module.exports) module.exports = Motor; else raiz.Motor = Motor;
 })(typeof self !== 'undefined' ? self : this);

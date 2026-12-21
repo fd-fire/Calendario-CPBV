@@ -9,7 +9,7 @@ const AYUDA = {
   'vac-sin-guardias': 'Durante sus vacaciones, un turno no tiene guardias ni refuerzos.',
   'vac-periodos': 'Todos los turnos tienen el mismo número de periodos de vacaciones, y ninguno dura menos de siete días.',
   fallas: 'La noche del 19 de marzo refuerzan los turnos que decide la Jefatura, y se pagan 9 horas. No pueden ser el que ya está de guardia, el que entra al día siguiente ni uno que esté de vacaciones, y sus personas no hacen otro refuerzo el 19 ni el 20. Si no se indican los turnos, no se puede comprobar.',
-  'negro-repetido': 'Los días negros son Año Nuevo, Reyes, San José, Nochebuena, Navidad y Nochevieja. El turno que estuvo de guardia uno de ellos un año no lo está el mismo día al siguiente. Se miran los turnos, no los refuerzos.',
+  'negro-repetido': 'Los días negros son Año Nuevo, Reyes, San José, Nochebuena, Navidad y Nochevieja. El turno que está de guardia uno de ellos no lo está el mismo día en los dos años siguientes. Se miran los turnos, no los refuerzos.',
   'navidad-doble': 'Un mismo turno no está de guardia dos días negros en las mismas Navidades, contando desde Nochebuena hasta Reyes. Se miran los turnos, no los refuerzos.',
   'negros-acumulado': 'Se suman los días negros de los años cargados. Entre el turno que más lleva y el que menos no debe haber más de uno de diferencia.',
   'vispera-vacaciones': 'Una guardia acaba a las 8 de la mañana del día siguiente. Si un turno trabaja la víspera, empieza las vacaciones saliendo de guardia y pierde parte del primer día.',
@@ -19,12 +19,30 @@ const AYUDA = {
   'ref-rojos': 'Los refuerzos que caen en día rojo (sábado, domingo, festivo, día negro o 20 de marzo) se reparten por igual: nadie tiene muchos más que los demás.',
   'rojos-acumulado': 'Los días rojos son sábados, domingos, festivos, días negros y el 20 de marzo. Se suman los de los años cargados, para que quien hizo más el año pasado haga menos este.',
   finde: 'Los sábados y los domingos se reparten por separado, para que nadie tenga casi todos los domingos o casi todos los sábados.',
-  'festivo-repetido': 'El turno que estuvo de guardia un festivo un año no lo está el mismo al siguiente. Los que cambian de fecha, como Semana Santa, se comparan por su nombre. Los días negros tienen su propia regla.',
-  crema: 'El turno que trabajó la cremà (19 de marzo) o el día siguiente (20) un año no trabaja ninguno de esos dos días al siguiente, ni de guardia ni de refuerzo suelto. No mira qué turnos enteros refuerzan la noche de Fallas.',
+  'festivo-repetido': 'El turno que está de guardia un festivo no lo está el mismo en los dos años siguientes. Los que cambian de fecha, como Semana Santa, se comparan por su nombre. Los días negros tienen su propia regla.',
+  crema: 'El turno que trabaja la cremà (19 de marzo) o el día siguiente (20) no trabaja ninguno de esos dos días en los dos años siguientes, ni de guardia ni de refuerzo suelto. No mira qué turnos enteros refuerzan la noche de Fallas.',
   ritmo: 'Entre dos guardias del mismo turno pasan al menos tres días. No es obligatorio, pero acortarlo cansa.',
   'ref-descanso32': 'Lo bueno es que un refuerzo tenga dos días libres antes y dos después. Con seis turnos no siempre se puede: muchas veces queda uno solo, que son 24 horas. Se avisa cuando le pasa a más del 60 % de los refuerzos.',
   'ref-vacaciones': 'No se pone un refuerzo a dos días o menos del principio o del final de las vacaciones.',
   'ref-temporada': 'De mayo a septiembre, que es la temporada forestal, hay un refuerzo todos los días.',
   'findes-seguidos': 'Ningún turno trabaja tres fines de semana seguidos dentro del año.',
   'turno-corto': 'El turno que hace una guardia menos cambia cada año.'
+};
+/* Qué puede hacer la persona cuando una regla no se cumple. */
+const REMEDIO = {
+  general: 'Pulsa «Arreglar lo que se pueda», o toca un día del cuadrante y cámbialo tú.',
+  jornada: 'A esa persona le sobra o le falta algún refuerzo. Toca un día sin refuerzo para ponérselo, o uno suyo para quitárselo.',
+  descanso12: 'Hay que separar las dos guardias. Toca el día del refuerzo y cámbialo con el de otro día.',
+  'descanso-semanal': 'Hay que mover uno de sus refuerzos a otra semana. Toca el día y cámbialo con el de otro día.',
+  'vac-sin-guardias': 'Toca ese día y pon a otro turno o a otra persona.',
+  'vac-periodos': 'Viene de las fechas de vacaciones, no del reparto. Se cambian en «Crear un año».',
+  fallas: 'Toca el 19 de marzo en el cuadrante y marca los turnos que refuerzan esa noche.',
+  'vispera-vacaciones': 'El turno sale de guardia justo cuando empieza sus vacaciones. Se arregla cambiando esa guardia con la de otro turno, o moviendo un día las vacaciones.',
+  'vac-iguales': 'Viene de las fechas de vacaciones, no del reparto: a algún turno le falta un día. «Arreglar lo que se pueda» alarga un día el periodo que toca.',
+  'negros-acumulado': 'No se arregla cambiando un día: hay que repartir otra vez los seis días negros. Genera uno nuevo en «Crear un año».',
+  'negro-repetido': 'Hay que darle ese día a otro turno. Si no es posible por las vacaciones, genera uno nuevo en «Crear un año».',
+  'navidad-doble': 'Hay que darle uno de esos dos días a otro turno. A veces no se puede por las vacaciones de Navidad.',
+  'festivo-repetido': 'Cambia esa guardia con la de otro turno que no hiciera ese festivo en los dos años anteriores.',
+  'ref-cuatrimestre': 'Depende de cuántos refuerzos hay cada mes. Se reparte de nuevo en «Crear un año».',
+  'ref-descanso32': 'Es del conjunto del año, no de un día. Genera uno nuevo con más «Descanso de 48 h junto a refuerzos».'
 };

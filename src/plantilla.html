@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Calendario de guardias CPBV</title>
 <meta name="claude:search" content="Aplicación para revisar, comparar y crear calendarios anuales de guardias de bomberos con seis turnos. Lee un cuadrante en PDF, imagen o Excel, dice qué reglas incumple, muestra contadores por turno y persona, y tiene un generador y un asistente. Cada día se puede cambiar a mano y se exporta a Excel. Es un cuadrante o planificador de turnos.">
+<meta name="theme-color" content="#15181c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="iconos/icono-192.png">
+<link rel="apple-touch-icon" href="iconos/icono-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap" rel="stylesheet">
 <style>
@@ -19,6 +23,7 @@
   <div class="barra"><button class="b" id="a-cambiar">Cambiar de calendario</button><details class="menu" id="menu"><summary class="b">Descargar</summary><div><button id="x-excel">Excel</button><button id="x-print">Imprimir o guardar en PDF</button><button id="x-json">Copia para esta aplicación</button></div></details><button class="b" id="borrar" hidden>Eliminar</button></div></div>
 </div></div>
 <main>
+<section id="v-mio" hidden></section>
 <section id="v-inicio" hidden></section>
 <section id="v-calendario" hidden>
   <div class="imp" id="imp"></div>
@@ -34,6 +39,8 @@
 <section id="v-comparar" hidden></section>
 <section id="v-generar" hidden></section>
 </main>
+<nav class="abajo" id="abajo" aria-label="Secciones"></nav>
+<div class="mas-hoja" id="mas" hidden><button data-v="contadores">Contadores</button><button data-v="comparar">Comparar con otro calendario</button><button data-v="generar">Crear un año o varios</button><button data-v="asistente">Asistente</button><button data-v="instalar" id="mas-ins">Instalar en el móvil</button></div>
 <aside class="ficha" id="ficha" aria-label="Detalle del día" hidden></aside>
 <aside class="asis" id="asistente" aria-label="Asistente" hidden><div class="as-cab"><div><h2>Asistente</h2><p class="peq mut" id="as-que"></p></div><button class="b" id="as-x">Cerrar</button></div><div id="as-log" aria-live="polite"></div><div id="as-sug"></div><form id="as-f"><input id="as-q" autocomplete="off" maxlength="600" aria-label="Tu pregunta" placeholder="Escribe tu pregunta"><button class="b pri">Enviar</button></form><p class="peq mut" id="as-pie">Aquí contesta la propia aplicación, con los datos del calendario. Para una conversación abierta, bajo cada respuesta puedes pasar la pregunta a una IA.</p></aside>
 <div id="globo" class="globo" role="dialog" aria-label="Explicación de la regla" hidden></div>

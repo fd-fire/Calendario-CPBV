@@ -2,7 +2,7 @@
    Responde y propone. Nunca cambia nada: enseña el efecto calculado por el motor y espera a que la persona lo acepte.
    Sin conexión usa reglas propias. En claude.ai, además, pregunta a Claude con la cuenta de quien lo usa. */
 const chat = []; let muestraClaude = null, pensando = null;
-const sinT = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), lista = L => L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' y ' + L.at(-1), breve = i => { const f = FX.fecha(act().anyo, i); return `${+f.slice(8)} de ${MES[+f.slice(5, 7) - 1].toLowerCase()}`; };
+const sinT = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), breve = i => { const f = FX.fecha(act().anyo, i); return `${+f.slice(8)} de ${MES[+f.slice(5, 7) - 1].toLowerCase()}`; };
 const FECHAS = [[/nochebuena/, '12-24'], [/nochevieja/, '12-31'], [/ano nuevo/, '01-01'], [/dia siguiente a la crema/, '03-20'], [/\bcrema\b|san jose|noche de fallas/, '03-19'], [/\breyes\b/, '01-06'], [/\bnavidad\b/, '12-25']];
 /* Fechas de una frase, en el orden en que salen, como índices del año abierto. */
 function fechasEn(t) {
@@ -38,8 +38,19 @@ const infoRegla = id => { const c = act(), r = audita(c).reglas.find(x => x.id =
 const infoFallas = () => { const c = act(), i = FX.idx(c.anyo + '-03-19'), f = c.fallas?.turnos; return `Noche de Fallas de ${c.anyo} (19 de marzo): de guardia, turno ${c.titular[i]}. ${f ? `Refuerzan los turnos ${lista(f)}${c.fallas.horas ? `, ${c.fallas.horas} horas` : ''}.` : 'En este calendario no está indicado qué turnos refuerzan.'} El 20 está de guardia el turno ${c.titular[i + 1]}.`; };
 const INFO35 = 'Con 35 horas semanales la jornada bajaría en proporción a unas 1.523,7 horas: 63 guardias de 24 h, y quitando 2 de formación y 2 de asuntos propios quedan 59. Con seis turnos cada uno hace ya 60 o 61, así que no se arregla moviendo días. Si se aplican o no es una cuestión jurídica que esta aplicación no resuelve.';
 const cualCal = t => { const o = todos().filter(x => x !== act() && x.anyo === act().anyo), junto = t.replace(/[^a-z0-9]/g, ''); return o.find(x => /b-?1\.?3/.test(sinT(x.nombre)) && /b ?-?13|b ?-?1\.3/.test(t)) || o.find(x => /\ba-?1\b/.test(sinT(x.nombre)) && /\ba ?-?1\b/.test(t)) || o.find(x => sinT(x.nombre).split(/[\s()]+/).some(w => w.length > 4 && !/^\d+$|^propuesta$|^generado$|^subido$|^copia$/.test(w) && junto.includes(w))); };
+/* «Hazme el calendario de 2028» o «genera de 2028 a 2030»: abre «Crear un año», pone los datos y pulsa el botón. */
+async function ordenCrear(t) {
+  if (!/\b(haz|hazme|haznos|crea|creame|genera|generame|prepara|preparame|saca|sacame)\b/.test(t) || !/calendari|cuadrante|\banos?\b|(genera|crea)(me)? (de |el )?20\d\d/.test(t) || /quien|lista|resumen/.test(t)) return null;
+  const A = [...t.matchAll(/\b(20\d\d)\b/g)].map(m => +m[1]), num = { dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10 }, k = /\b(\d{1,2}|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\s+(anos|calendarios)/.exec(t);
+  const y = A[0] || Math.max(...todos().filter(c => c.estado === 'aprobado').map(c => c.anyo)) + 1, n = Math.max(1, Math.min(10, A.length > 1 ? A[1] - A[0] + 1 : k ? num[k[1]] || +k[1] : 1)); if (y < 2026 || y > 2060) return { texto: 'Dime un año entre 2026 y 2060.' };
+  if (obreros.length) return { texto: 'Ya hay una búsqueda en marcha en «Crear un año». Espera a que acabe o párala.' };
+  ir('generar'); for (let k = 0; k < 40 && !$('g-ir'); k++) await new Promise(r => setTimeout(r, 25)); const pon = (id, v) => { const x = $(id); if (!x) return; x.value = String(v); x.dispatchEvent(new Event('change', { bubbles: true })); }; pon('g-anyo', y); pon('g-cuantos', n); $('g-ir').click();
+  const e = $('g-error').textContent.trim(); return { texto: e ? `No he podido empezar. ${e}` : `Generando ${n > 1 ? `de ${y} a ${y + n - 1}` : y} en «Crear un año». Puede tardar unos minutos. Cuando acabe, los resultados salen en esa pantalla.` };
+}
 async function responde(q) {
   const t = sinT(q).replace(/[¿?¡!]/g, ' ').replace(/\s+/g, ' ').trim(), c = act(), F = fechasEn(t), S = [...t.matchAll(/\b([a-f][1-5][1-3])\b/g)].map(m => m[1]), Tm = /\bturno\s+([a-f])\b/.exec(t) || /\b(?:al|del|el|la|los)\s+([a-f])\b/.exec(t), tu = Tm && Tm[1].toUpperCase(), ref = /refuerz/.test(t), orden = /^(por favor |oye |y |puedes |podrias |quiero )*(arregla|corrige|soluciona|mejora|intercambia|permuta|cambia|pon|pasa|asigna|quita|mete)(r|me|lo|le)?\b/.exec(t), verbo = orden && orden[2], explica = /\bque (es|son|significa|pide)|explica|\bregla|\bnorma\b/.test(t);
+  const pedido = await ordenCrear(t); if (pedido) return pedido;
+  const ver = /\b(ensename|abre|ver|muestrame|calendario de)\b/.test(t) && S.length === 1 && !F.length; if (ver) { E.ver = S[0]; ir('calendario'); return { texto: infoSub(S[0]) }; }
   const otro = /\b(20\d\d)\b/.exec(t); if (otro && +otro[1] !== c.anyo && !/compens|acumul|respecto/.test(t)) return { texto: `Tienes abierto ${c.nombre}, que es de ${c.anyo}. Para preguntar por ${otro[1]}, ${todos().some(x => x.anyo === +otro[1]) ? 'ábrelo antes en «Calendarios».' : 'súbelo o créalo antes: no está cargado.'}` };
   if (verbo && /arregla|corrige|soluciona|mejora/.test(verbo)) {
     let i = F[0]; if (i === undefined) { const ca = audita(c).reglas.filter(r => r.estado !== 'ok').sort((a, b) => (a.estado === 'falla' ? 0 : 1) - (b.estado === 'falla' ? 0 : 1)).flatMap(r => r.casos).filter(k => k.f && +k.f.slice(0, 4) === c.anyo && (!S.length || k.t.startsWith(S[0]))); if (!ca.length) return { texto: S.length ? `${S[0]} no tiene ningún día concreto que arreglar.` : 'No hay ningún día concreto que arreglar.' }; i = FX.idx(ca[0].f); }

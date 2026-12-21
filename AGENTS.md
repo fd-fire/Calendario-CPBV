@@ -1,7 +1,7 @@
 # AGENTS.md — Calendario de guardias CPBV
 
 ## Verificar
-- Todo: `./verificar` (dos o tres minutos). Con `--largo` regenera además los calendarios de 2027 y comprueba que salen idénticos.
+- Todo: `./verificar` (unos diez minutos). Con `--largo` regenera además los calendarios de 2027 y comprueba que salen idénticos.
 - Un solo grupo: `node --test tests/motor.test.js` o `python3 tests/app.prueba.py` (necesita Playwright; si falta, se omite).
 - Tras tocar `src/` o `datos/`: `node scripts/construir.js`. `index.html` se genera, no se edita a mano.
 
@@ -12,7 +12,7 @@
 - El motor corre también dentro de un worker que lee el texto de `<script id="motor">`: no uses en él `document`, `window` ni `require`.
 
 - `src/modelo-lectura.js` lo escribe `scripts/entrenar-lectura.py`. Si cambias `casilla` o `normaliza` en `src/leer.js`, hay que volver a entrenar: la red espera las casillas recortadas exactamente así.
-- `src/app.js`, `src/ayuda.js`, `src/importar.js` y `src/asistente.js` son trozos de un mismo programa: `construir.js` los une en un solo bloque, en ese orden, y no funcionan sueltos.
+- `src/app.js`, `src/ayuda.js`, `src/importar.js`, `src/movil.js` y `src/asistente.js` son trozos de un mismo programa: `construir.js` los une en un solo bloque, en ese orden, y no funcionan sueltos.
 
 ## Decisiones que no están en el código
 - Coste cero: ni claves, ni servicios, ni suscripciones que puedan cobrar. El asistente de la web pública no usa IA externa; dentro de claude.ai usa la cuenta de cada persona.
@@ -21,6 +21,10 @@
 - El asistente no cambia nada por su cuenta: propone, el motor calcula el efecto y la persona acepta.
 - Un dato que no se lee con seguridad se enseña para confirmarlo. No se rellena en silencio.
 - Refuerzos: todos los días de mayo a septiembre y algo más que el aprobado en enero y febrero. Con eso, 18 personas se quedan sin refuerzo en un cuatrimestre como mínimo.
+- Regla de dos años: un día negro, un festivo o la cremà no le vuelven a tocar al mismo turno en los dos años siguientes. Se decide antes que nada, en `planificar`, mirando varios años por delante; el generador solo rellena alrededor.
+- Lo generado sale limpio o explica por qué no: si ninguna semilla llega a cero avisos, la aplicación sigue buscando, y `negrosForzados` dice cuándo el año anterior lo hace imposible.
+- En ordenador la web no cambia por el móvil: lo del móvil va por debajo de 820 px y en `src/movil.js`.
+- `sw.js` pide siempre primero la versión de internet. No lo cambies a «primero lo guardado»: la gente se quedaría con calendarios viejos.
 - Las reglas, su fuente y los supuestos están en `documentos/reglas.md`. Una regla nueva entra ahí, en el motor, en el auditor, en `src/ayuda.js` y en una prueba.
 - «Norma» es lo que hace que el calendario esté mal. «Reparto» es equidad. No subas un criterio a norma sin fuente.
 - No se guardan aquí los decretos en PDF ni nombres de personas.
