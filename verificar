@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# verificar: dice si el proyecto está bien (sale con 0) o no (sale con 1).
+# Lo ejecuta cualquier IA antes de dar algo por terminado, y tú cuando quieras: ./verificar
+# Añade abajo una línea «comprobar» por cada comprobación. Con --pista, si falla, dice cómo arreglarlo.
+set -uo pipefail
+cd "$(dirname "$0")"
+
+total=0
+fallos=0
+# comprobar "qué compruebas" [--pista "cómo arreglarlo si falla"] comando…
+comprobar() {
+  local descripcion="$1"; shift
+  local pista=""
+  if [ "${1:-}" = "--pista" ]; then pista="$2"; shift 2; fi
+  total=$((total + 1))
+  local salida
+  if salida="$("$@" 2>&1)"; then
+    echo "✔ $descripcion"
+  else
+    echo "✘ $descripcion"
+    [ -n "$salida" ] && printf '%s\n' "$salida" | tail -n 20 | sed 's/^/    /'
+    [ -n "$pista" ] && echo "    Cómo arreglarlo: $pista"
+    fallos=$((fallos + 1))
+  fi
+}
+
+# --- Tus comprobaciones (de lo básico a lo concreto) ---
+comprobar "Pruebas del motor (reglas, casos conocidos y generador)" --pista "Mira qué prueba falla: node --test tests/motor.test.js" node --test tests/motor.test.js
+comprobar "El motor y el auditor independiente coinciden" --pista "Uno de los dos cuenta mal: compara el caso a mano con documentos/reglas.md antes de tocar nada" python3 validador/comparar.py
+comprobar "El recomendado de 2027 no incumple nada (auditor independiente)" --pista "node scripts/generar-2027.js lo regenera" python3 validador/auditar.py datos/cpbv-2027-recomendado.json --previo datos/cpbv-2026.json
+comprobar "El de cambios mínimos cumple las normas (auditor independiente)" python3 validador/auditar.py datos/cpbv-2027-minimos.json --previo datos/cpbv-2026.json
+comprobar "index.html está al día con src/ y datos/" --pista "node scripts/construir.js" node scripts/construir.js --comprobar
+comprobar "La aplicación funciona en un navegador real" --pista "python3 tests/app.prueba.py dice en qué paso falla" python3 tests/app.prueba.py
+if [ "${1:-}" = "--largo" ]; then
+  comprobar "Los calendarios de 2027 se regeneran idénticos (unos tres minutos)" bash -c 'd=$(mktemp -d) && node scripts/generar-2027.js "$d" && diff "$d/cpbv-2027-recomendado.json" datos/ && diff "$d/cpbv-2027-minimos.json" datos/'
+fi
+# --- Fin de tus comprobaciones ---
+
+echo
+if [ "$total" -eq 0 ]; then
+  echo "verificar no tiene comprobaciones todavía: no se puede saber si el proyecto está bien."
+  echo "Añade al menos una línea «comprobar» en este fichero."
+  exit 1
+fi
+if [ "$fallos" -eq 0 ]; then
+  echo "OK: $total de $total comprobaciones pasan."
+  exit 0
+fi
+echo "FALLA: $fallos de $total comprobaciones no pasan."
+exit 1
