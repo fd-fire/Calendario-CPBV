@@ -350,7 +350,8 @@ def auditar(cal, prev=None, prev2=None):
             for c, d in lista:
                 if c.tit(d) == p[0].upper() or c.ref(d) == p:
                     hechos.append(d)
-            if len(hechos) >= 2:
+            # Dos de diciembre del año previo son cosa del año previo, no de este.
+            if len(hechos) >= 2 and any(d.year == cal.anyo for d in hechos):
                 doble[p] = f"{nombre}: " + " y ".join(d2s(x) for x in hechos)
         R["navidad-doble"] += agrupa_por_turno({nombre: doble})
 

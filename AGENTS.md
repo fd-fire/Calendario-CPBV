@@ -18,9 +18,9 @@
 - Coste cero: ni claves, ni servicios, ni suscripciones que puedan cobrar. El asistente de la web pública no usa IA externa; dentro de claude.ai usa la cuenta de cada persona.
 - Se enseña una sola propuesta de 2027, la que no tiene errores («Corregido 2027», fichero `cpbv-2027-recomendado`). `cpbv-2027-minimos` se conserva para las pruebas y no sale en la aplicación.
 - «Firmado» es la palabra para el calendario aprobado por decreto.
-- El asistente no cambia nada por su cuenta: propone, el motor calcula el efecto y la persona acepta.
+- El asistente no cambia ningún calendario por su cuenta. Generar sí puede, si se le pide con una orden clara, porque crea calendarios nuevos. Para lo demás propone, el motor calcula el efecto y la persona acepta.
 - Un dato que no se lee con seguridad se enseña para confirmarlo. No se rellena en silencio.
-- Refuerzos: todos los días de mayo a septiembre y algo más que el aprobado en enero y febrero. Con eso, 18 personas se quedan sin refuerzo en un cuatrimestre como mínimo.
+- Refuerzos: todos los días de mayo a septiembre y algo más que el aprobado en enero y febrero. Con eso, 18 personas se quedan sin refuerzo en un cuatrimestre como mínimo (33 en año bisiesto).
 - Regla de dos años: un día negro, un festivo o la cremà no le vuelven a tocar al mismo turno en los dos años siguientes. Se decide antes que nada, en `planificar`, mirando varios años por delante; el generador solo rellena alrededor.
 - Lo generado sale limpio o explica por qué no: si ninguna semilla llega a cero avisos, la aplicación sigue buscando, y `negrosForzados` dice cuándo el año anterior lo hace imposible.
 - En ordenador la web no cambia por el móvil: lo del móvil va por debajo de 820 px y en `src/movil.js`.

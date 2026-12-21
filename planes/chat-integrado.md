@@ -16,7 +16,7 @@ Escribir una pregunta en el asistente y que una IA conteste ahí mismo, con los 
 |---|---|---|
 | Quién necesita cuenta | Solo quien mantiene la aplicación, una gratuita | Cada persona |
 | Coste | 0 €. El plan gratuito no pide tarjeta; al llegar al tope da error, no cobra | 0 € con los modelos gratuitos |
-| Tope | 10.000 unidades al día entre todos: unas 450 preguntas (estimación) | 50 preguntas al día por persona |
+| Tope | 10.000 unidades al día entre todos: unas 500 preguntas (estimación) | 50 preguntas al día por persona |
 | Para quien pregunta | Escribir y ya | Registrarse y volver |
 | Datos | Pasan por Cloudflare | Pasan por OpenRouter y el proveedor del modelo |
 
@@ -49,6 +49,8 @@ Sin IA ya funciona lo básico: «genera el calendario de 2028», «enséñame e3
 - Aviso en pantalla: no escribir datos personales.
 
 ## Fuentes
-- Cloudflare Workers AI, precios y límites: https://developers.cloudflare.com/workers-ai/platform/pricing/
-- OpenRouter, límites de los modelos gratuitos: https://openrouter.ai/docs
-- IA integrada en Chrome: https://developer.chrome.com/docs/ai
+- Cloudflare, unidades gratuitas y qué pasa al agotarlas: https://developers.cloudflare.com/workers-ai/platform/pricing/
+- Cloudflare, plan gratuito sin tarjeta: https://www.cloudflare.com/product/workers-ai/
+- OpenRouter, 50 peticiones al día y 20 por minuto: https://openrouter.zendesk.com/hc/en-us/articles/39501163636379
+- Google, servicio de pago obligatorio para usuarios del EEE (texto de octubre de 2025; confirmar el vigente antes de construir): https://ai.google.dev/gemini-api/terms-archive/terms_10_07_25
+- Chrome, solo ordenador y 22 GB libres: https://developer.chrome.com/docs/modern-web-guidance/guides/built-in-ai/language-model

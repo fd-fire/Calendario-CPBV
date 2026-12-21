@@ -116,4 +116,10 @@ test('W4 y W5 · Diez años seguidos: ningún día negro ni la cremà se repiten
   const q = (c, m) => c.titular[M.fechas.idx(c.anyo + '-' + m)], mal = []; for (let i = 2; i < H.length; i++) for (const b of [H[i - 1], H[i - 2]]) { for (const m of ['01-01', '01-06', '03-19', '12-24', '12-25', '12-31']) if (q(H[i], m) === q(b, m)) mal.push(`${m} ${b.anyo}-${H[i].anyo}`); for (const m of ['03-19', '03-20']) if (['03-19', '03-20'].some(k => q(b, k) === q(H[i], m))) mal.push(`fallas ${b.anyo}-${H[i].anyo}`); } A.deepEqual(mal, []);
   const tot = M.TURNOS.map(t => H.reduce((a, c) => a + c.negros.filter(x => c.titular[M.fechas.idx(x.f)] === t).length, 0)); A.ok(Math.max(...tot) - Math.min(...tot) <= 1, tot.join());
 });
-test('W6 · Fallas: refuerzan quienes no salen de guardia esa mañana y nunca quien hizo la cremà el año anterior si se puede evitar', () => A.deepEqual(rec.fallas.turnos, ['A', 'B', 'D']));
+test('W6 · Fallas: el generador deja fuera a quien está de guardia, a quien entra al día siguiente y a quien hizo la cremà el año anterior', () => {
+  const i = M.fechas.idx('2027-03-19'), g = M.generar(cfg, [c26], { ...rapido, semilla: 4 }), fuera = [g.titular[i], g.titular[i + 1], c26.titular[M.fechas.idx('2026-03-19')]]; A.equal(g.fallas.turnos.length, 3); A.deepEqual(g.fallas.turnos.filter(t => fuera.includes(t)), []); A.deepEqual(rec.fallas.turnos, ['A', 'B', 'D']);
+});
+test('Revisión: dos días negros de diciembre pasado no son un aviso de este año', () => {
+  const p = copia(c26), pon3 = (f, t) => { const i = M.fechas.idx('2026-' + f); p.titular = p.titular.slice(0, i) + t + p.titular.slice(i + 1); }; pon3('12-24', 'F'); pon3('12-31', 'F'); A.equal(regla(rec, 'navidad-doble', [p]).casos.length, 0);
+});
+test('Vacaciones de un año nuevo: dice cuáles se han movido', () => { const c = M.prepararAnyo(2028, [apr, c26], 0), n = {}; for (const v of c.vacaciones) n[v.turno] = (n[v.turno] || 0) + M.fechas.idx(v.fin) - M.fechas.idx(v.ini) + 1; A.equal(new Set(Object.values(n)).size, 1); A.ok(c.ajustes.length); });

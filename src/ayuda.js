@@ -38,7 +38,7 @@ const REMEDIO = {
   'vac-periodos': 'Viene de las fechas de vacaciones, no del reparto. Se cambian en «Crear un año».',
   fallas: 'Toca el 19 de marzo en el cuadrante y marca los turnos que refuerzan esa noche.',
   'vispera-vacaciones': 'El turno sale de guardia justo cuando empieza sus vacaciones. Se arregla cambiando esa guardia con la de otro turno, o moviendo un día las vacaciones.',
-  'vac-iguales': 'Viene de las fechas de vacaciones, no del reparto: a algún turno le falta un día. «Arreglar lo que se pueda» alarga un día el periodo que toca.',
+  'vac-iguales': 'Viene de las fechas de vacaciones, no del reparto: a algún turno le falta un día. «Arreglar lo que se pueda» alarga un día el periodo que toca, si ese día el turno no está de guardia. Si lo está, se arregla generando uno nuevo.',
   'negros-acumulado': 'No se arregla cambiando un día: hay que repartir otra vez los seis días negros. Genera uno nuevo en «Crear un año».',
   'negro-repetido': 'Hay que darle ese día a otro turno. Si no es posible por las vacaciones, genera uno nuevo en «Crear un año».',
   'navidad-doble': 'Hay que darle uno de esos dos días a otro turno. A veces no se puede por las vacaciones de Navidad.',

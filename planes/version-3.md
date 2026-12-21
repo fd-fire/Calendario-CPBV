@@ -11,6 +11,9 @@ Spec: `specs/version-3.md`. Tipo de tarea: 3.
 | 5 | Móvil: «Lo mío», navegación abajo, instalable y sin conexión | `tests/app.prueba.py` a 390 px |
 | 6 | Revisión de un agente que no lo ha escrito, contra la spec | Lista de fallos corregida |
 
+## Revisión independiente
+Hecha por otro modelo, sin haber visto cómo se construyó. Ningún fallo grave, tres medios y ocho grupos de leves. Los medios, corregidos: decía «no se puede evitar» en casos en que sí se podía, el asistente generaba con frases que no lo pedían, y no avisaba de las vacaciones movidas en un año nuevo.
+
 ## Lo que se ha aprendido
 - Repartir los días negros año a año acaba en un callejón: el tercero o el cuarto obliga a repetir. Hay que mirar varios años por delante.
 - Con las vacaciones fijas hay años sin solución. Por eso se deja elegir el puesto.

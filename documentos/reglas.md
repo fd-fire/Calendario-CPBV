@@ -17,7 +17,7 @@ Fuente principal: Acuerdo sobre condiciones de trabajo del personal empleado pú
 ## Equidad (criterios de reparto)
 | Criterio | Fuente |
 |---|---|
-| Refuerzos repartidos «equitativamente a lo largo del año»: uno por cuatrimestre y persona, hasta donde deja la temporada forestal. Con refuerzo diario de mayo a septiembre faltan 18 como mínimo, y no se repiten las personas de un año a otro | Art. 8.2.a |
+| Refuerzos repartidos «equitativamente a lo largo del año»: uno por cuatrimestre y persona, hasta donde deja la temporada forestal. Con refuerzo diario de mayo a septiembre faltan 18 como mínimo (33 en año bisiesto), y no se repiten las personas de un año a otro | Art. 8.2.a |
 | Días negros: 1 y 6 de enero, 19 de marzo, 24, 25 y 31 de diciembre. A un turno no le vuelve a tocar el mismo día en los dos años siguientes, ni hace dos en la misma Navidad | Lista: art. 9.2. Criterio: reparto del servicio |
 | Quien hizo de más un año hace de menos el siguiente. Se suman los años cargados | Criterios de reparto, confirmado el 21/12/2026 |
 | No salir de guardia el mismo día que empiezan las vacaciones | UGT y criterios de reparto |
