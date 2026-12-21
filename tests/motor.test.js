@@ -1,0 +1,71 @@
+/* Pruebas del motor. Los valores esperados salen de los documentos (acuerdo, incidencias de UGT, cuadrantes), no del código. */
+const test = require('node:test'), A = require('node:assert/strict'), fs = require('fs'), path = require('path');
+const M = require('../src/motor.js'), lee = f => JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'datos', f + '.json')));
+const c26 = lee('cpbv-2026'), apr = lee('cpbv-2027-aprobado'), b13 = lee('cpbv-2027-propuesta-b13'), a1 = lee('cpbv-2027-propuesta-a1'), rec = lee('cpbv-2027-recomendado'), min = lee('cpbv-2027-minimos');
+const regla = (c, id, p = [c26]) => M.auditar(c, p).reglas.find(r => r.id === id), copia = c => JSON.parse(JSON.stringify(c));
+const pon = (c, f, t) => { const i = M.fechas.idx(f); c.titular = c.titular.slice(0, i) + t + c.titular.slice(i + 1); };
+
+test('Fechas: Pascua y festivos coinciden con los cuadrantes oficiales', () => {
+  A.equal(M.pascua(2026), '2026-04-05'); A.equal(M.pascua(2027), '2027-03-28'); A.equal(M.pascua(2028), '2028-04-16');
+  for (const c of [c26, apr]) A.deepEqual(M.festivosPorDefecto(c.anyo).map(x => x.f), c.festivos.map(x => x.f).sort());
+  A.equal(M.fechas.semana(2027, 0), 4); A.equal(M.fechas.diasAnyo(2028), 366);
+});
+test('Jornada: 1.632,5 h son 68 guardias, menos 2 y 2, quedan 64', () => { A.equal(M.guardiasObjetivo(), 64); A.equal(M.guardiasObjetivo({ jornada: 1632.5 * 35 / 37.5, horasGuardia: 24, formacion: 2, agp: 2 }), 59); });
+test('Transcripción: 365 titulares y 285 refuerzos; un turno con 60 y 4 refuerzos por subíndice, el resto 61 y 3', () => {
+  for (const [c, corto] of [[c26, 'A'], [apr, 'E'], [b13, 'E'], [a1, 'C']]) { const k = M.contadores(c); A.equal(c.refuerzo.filter(Boolean).length, 285); A.equal(Object.keys(k.sub).length, 90);
+    for (const t of M.TURNOS) { A.equal(k.turnos[t].titulares, t === corto ? 60 : 61); for (const s of M.subindices(t)) A.equal(k.sub[s].dias.length, t === corto ? 4 : 3, s); } }
+});
+test('Incidencias de UGT dadas por subsanadas: se confirman en los datos', () => {
+  const todosRojos = c => Object.entries(M.contadores(c).sub).filter(([, s]) => s.rojos === s.dias.length).map(([k]) => k).sort();
+  A.deepEqual(todosRojos(b13), ['a12', 'f22']); A.deepEqual(todosRojos(apr), []); // A12 y F22
+  A.equal(b13.fallas.horas, 12); A.equal(apr.fallas.horas, 9); // Fallas de 12 a 9 h
+  const sj = M.fechas.idx('2027-03-19'); A.equal(b13.titular[sj], 'C'); A.equal(apr.titular[sj], 'A'); A.equal(c26.titular[M.fechas.idx('2026-03-19')], 'C'); // San José
+});
+test('Vísperas de vacaciones en el aprobado: son cuatro (F, C, D y B), como dice el README, y no las ocho de la lista de UGT', () => {
+  A.deepEqual(regla(apr, 'vispera-vacaciones').casos.map(c => c.f + c.t[6]).sort(), ['2027-01-01F', '2027-03-11C', '2027-03-29D', '2027-12-25B']);
+  const ugt = [['A', '05-22'], ['B', '06-02'], ['C', '06-13'], ['E', '07-05'], ['F', '07-16'], ['B', '08-07']]; for (const [t, f] of ugt) A.notEqual(apr.titular[M.fechas.idx('2027-' + f)], t, `${t} ${f}`);
+});
+test('El aprobado tiene refuerzos pegados a una guardia ordinaria: c23, e42 y f12', () => {
+  const r = regla(apr, 'descanso12'); A.equal(r.estado, 'falla'); A.deepEqual([...new Set(r.casos.map(c => c.t.slice(0, 3)))].sort(), ['c23', 'e42', 'f12']);
+});
+test('Navidad 2026-2027 en el aprobado: A hace Nochebuena y Año Nuevo', () => A.match(regla(apr, 'navidad-doble').casos[0].t, /turno A hace Nochebuena \(24\/12\) y Año Nuevo \(01\/01\)/));
+
+test('Recomendado: cumple todas las reglas', () => { const a = M.auditar(rec, [c26]); A.equal(a.resumen.fallan + a.resumen.avisan, 0, JSON.stringify(a.reglas.filter(r => r.estado !== 'ok').map(r => r.id))); });
+test('Cambios mínimos: cumple todas las normas, la Navidad y las vísperas, y toca menos de 60 días', () => { const a = M.auditar(min, [c26]); A.equal(a.resumen.fallan, 0); for (const id of ['navidad-doble', 'vispera-vacaciones', 'vac-iguales', 'negros-acumulado', 'negro-repetido', 'ritmo']) A.equal(a.reglas.find(r => r.id === id).estado, 'ok', id); A.ok(M.diferencias(min, apr).titulares < 60); });
+test('Las vacaciones publicadas solo se mueven un día', () => { for (const c of [rec, min]) { A.equal(c.vacaciones.length, 18); for (const v of apr.vacaciones) A.ok(c.vacaciones.some(w => w.turno === v.turno && Math.abs(M.fechas.idx(w.ini) - M.fechas.idx(v.ini)) <= 1 && Math.abs(M.fechas.idx(w.fin) - M.fechas.idx(v.fin)) <= 1), v.turno + v.ini); } });
+
+test('Cada regla detecta el fallo que dice detectar', () => {
+  const casos = [
+    ['cobertura', c => pon(c, '2027-06-15', 'X')], ['jornada', c => { c.refuerzo[c.refuerzo.findIndex(Boolean)] = null; }], ['descanso12', c => pon(c, '2027-02-02', c.titular[M.fechas.idx('2027-02-01')])],
+    ['vac-sin-guardias', c => pon(c, '2027-07-10', 'E')], ['vac-periodos', c => c.vacaciones.pop()], ['vac-periodos', c => { c.vacaciones[0].fin = M.fechas.suma(c.vacaciones[0].ini, 4); }],
+    ['fallas', c => { c.fallas.turnos = [c.titular[M.fechas.idx('2027-03-20')]]; }], ['negro-repetido', c => pon(c, '2027-01-01', 'B')], ['navidad-doble', c => pon(c, '2027-12-31', c.titular[M.fechas.idx('2027-12-24')])],
+    ['navidad-doble', c => pon(c, '2027-01-01', 'A')], ['vispera-vacaciones', c => pon(c, '2027-07-05', 'E')], ['vac-iguales', c => { const v = c.vacaciones[0]; v.fin = M.fechas.suma(v.fin, -1); }],
+    ['ref-cuatrimestre', c => { const L = c.refuerzo.map((r, i) => r === 'a11' ? i : -1).filter(i => i >= 0), h = c.refuerzo.map((r, i) => !r && i > 130 && i < 240 ? i : -1).filter(i => i >= 0); c.refuerzo[L[0]] = null; c.refuerzo[h[0]] = 'a11'; }],
+    ['ritmo', c => { const i = c.titular.indexOf('A', 40); pon(c, M.fechas.fecha(2027, i + 2), 'A'); }] ];
+  for (const [id, rompe] of casos) { const c = copia(rec); rompe(c); A.notEqual(regla(c, id).estado, 'ok', id); }
+  /* hallazgos de la revisión independiente */
+  const dia = f => M.fechas.idx('2027-' + f), mueve = (c, sub, f) => { const i = dia(f), j = c.refuerzo.indexOf(sub); [c.refuerzo[i], c.refuerzo[j]] = [c.refuerzo[j], c.refuerzo[i]]; };
+  let q = copia(rec); mueve(q, rec.fallas.turnos[0].toLowerCase() + '11', '03-20'); A.equal(regla(q, 'fallas').estado, 'falla', 'refuerzo al salir de Fallas');
+  q = copia(rec); const ult = c26.refuerzo.filter(Boolean).pop(); mueve(q, ult, '01-11'); A.notEqual(regla(q, 'ref-separacion').estado, 'ok', 'el refuerzo de diciembre anterior cuenta');
+  q = copia(rec); q.refuerzo[dia('07-20')] = null; A.equal(regla(q, 'ref-verano').casos.length, 1);
+  q = copia(rec); mueve(q, 'e21', '07-05'); A.notEqual(regla(q, 'ref-vacaciones').estado, 'ok');
+  q = copia(rec); for (const f of ['10-16', '10-23', '10-30']) pon(q, '2027-' + f, 'A'); A.notEqual(regla(q, 'findes-seguidos').estado, 'ok');
+  const m = copia(rec); for (let i = 0; i < 31; i += 3) pon(m, M.fechas.fecha(2027, M.fechas.idx('2027-10-01') + i), 'B'); A.equal(regla(m, 'maximo-mes').estado, 'falla');
+  const s = copia(rec), k = M.fechas.idx('2027-10-04'); for (const d of [0, 2, 4, 6]) pon(s, M.fechas.fecha(2027, k + d), 'B'); A.equal(regla(s, 'descanso-semanal').estado, 'falla');
+});
+
+test('Revisión final: refuerzos seguidos, enlace con el año anterior y guardias por turno', () => {
+  const dia = f => M.fechas.idx('2027-' + f);
+  let c = copia(rec); c.refuerzo[dia('06-01')] = c.refuerzo[dia('06-02')] = 'f41'; A.ok(regla(c, 'descanso12').casos.some(k => /f41/.test(k.t)), 'dos refuerzos seguidos de la misma persona');
+  const p = copia(c26); p.refuerzo[364] = rec.titular[0].toLowerCase() + '11'; A.equal(regla(rec, 'descanso12', [p]).estado, 'falla', 'refuerzo el 31/12 y titular el 1/1');
+  const v = copia(c26), pd = (f, t) => { const i = M.fechas.idx('2026-' + f); v.titular = v.titular.slice(0, i) + t + v.titular.slice(i + 1); }; c = copia(rec); for (const f of ['12-27', '12-29', '12-31']) pd(f, 'B'); pon(c, '2027-01-02', 'B'); A.equal(regla(c, 'descanso-semanal', [v]).estado, 'falla', 'semana que cruza el año');
+  c = copia(rec); const i = c.titular.indexOf('A', 200); pon(c, M.fechas.fecha(2027, i), c.titular[i + 3]); A.equal(regla(c, 'titulares').estado, 'falla', 'turno con 62 guardias');
+  A.equal(M.auditar(apr, [c26]).resumen.r24, 284, 'c23, e42 y f12 van pegados a una guardia: tampoco tienen 48 h libres al lado');
+});
+
+const rapido = { intentos: 2, pasos: 250000, pasos2: 900000 }, cfg = { anyo: 2027, vacaciones: rec.vacaciones, festivos: rec.festivos, negros: rec.negros, senalados: rec.senalados };
+test('Generador: mismo resultado con la misma semilla y sin incumplir normas', () => { const a = M.generar(cfg, [c26], { ...rapido, semilla: 7 }), b = M.generar(cfg, [c26], { ...rapido, semilla: 7 }); A.deepEqual(a, b); A.equal(M.auditar(a, [c26]).resumen.fallan, 0); });
+test('Generador: 2028 (bisiesto), con 2026 y 2027 como historia', () => { const y = 2028, g = M.generar({ anyo: y, vacaciones: M.vacacionesRotadas(rec, y), festivos: M.festivosPorDefecto(y), negros: M.negrosPorDefecto(y), senalados: [] }, [rec, c26], { ...rapido, semilla: 3 }), a = M.auditar(g, [rec, c26]);
+  A.equal(g.titular.length, 366); A.equal(a.resumen.fallan, 0, JSON.stringify(a.reglas.filter(r => r.estado === 'falla'))); for (const t of M.TURNOS) A.equal(a.contadores.turnos[t].titulares, 61); A.equal(a.reglas.find(r => r.id === 'navidad-doble').estado, 'ok'); });
+test('Generador: sin año anterior también funciona', () => A.equal(M.auditar(M.generar(cfg, [], { ...rapido, semilla: 2 }), []).resumen.fallan, 0));
+test('Generador: con 35 h explica que no cabe en vez de inventar', () => A.throws(() => M.generar({ ...cfg, reglas: { jornada: 1523.7 } }, [c26], rapido), /59 guardias.*61|Hace falta otro turno/));
