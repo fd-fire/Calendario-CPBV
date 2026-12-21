@@ -238,7 +238,7 @@
 
     /* Parejas: Nochebuena y Navidad; Año Nuevo y Nochevieja. Quien hace uno no hace el otro en los dos años siguientes (el mismo día ya lo mira negro-repetido). */
     casos = []; for (const b of atras) for (const [d1, d2, n1, n2] of PAREJAS) for (const [d, o, nd, no] of [[d1, d2, n1, n2], [d2, d1, n2, n1]]) { const f = `${y}-${d}`, t = cal.titular[idx(f)], antes = b.titular[idx(`${b.anyo}-${o}`)]; if (t && t === antes) casos.push({ f, t: `${nd} (${corta(f)}): el turno ${t} hizo ${no} en ${b.anyo}` }); const r = cal.refuerzo[idx(f)], z = refuerzoDe(r); if (z && [d, o].some(m => b.titular[idx(`${b.anyo}-${m}`)] === z)) casos.push({ f, t: `${r} refuerza ${nd} y su turno hizo ${[d, o].filter(m => b.titular[idx(`${b.anyo}-${m}`)] === z).map(m => m === d ? nd : no).join(' y ')} en ${b.anyo}` }); }
-    add('pareja', 'preferencia', 'Nochebuena y Navidad, Año Nuevo y Nochevieja van por parejas', 'Regla del servicio', casos, ant ? 'Quien hizo uno de los dos no hace el otro en los dos años siguientes' : 'Sin año anterior con que comparar');
+    add('pareja', 'preferencia', 'Nochebuena y Navidad, Año Nuevo y Nochevieja van por parejas', 'Preferencia pedida el 21/12/2026', casos, ant ? 'Quien hizo uno de los dos no hace el otro en los dos años siguientes' : 'Sin año anterior con que comparar');
 
     casos = []; const g = Object.fromEntries(TURNOS.map(t => [t, []])); let menor = 99;
     for (let i = -30; i < n; i++) { const t = tit(i); if (!g[t]) continue; const L = g[t]; if (L.length && i >= 0) { const s = i - L[L.length - 1]; menor = Math.min(menor, s); if (s < 4) casos.push({ f: F(i), t: `Turno ${t}: vuelve a los ${s} días (${corta(F(L[L.length - 1]))} y ${corta(F(i))}), ${(s - 1) * 24} h de descanso` }); } L.push(i); }

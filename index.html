@@ -469,7 +469,7 @@ details.mas>summary{cursor:pointer;font-weight:600;padding:8px 0}
 
     /* Parejas: Nochebuena y Navidad; Año Nuevo y Nochevieja. Quien hace uno no hace el otro en los dos años siguientes (el mismo día ya lo mira negro-repetido). */
     casos = []; for (const b of atras) for (const [d1, d2, n1, n2] of PAREJAS) for (const [d, o, nd, no] of [[d1, d2, n1, n2], [d2, d1, n2, n1]]) { const f = `${y}-${d}`, t = cal.titular[idx(f)], antes = b.titular[idx(`${b.anyo}-${o}`)]; if (t && t === antes) casos.push({ f, t: `${nd} (${corta(f)}): el turno ${t} hizo ${no} en ${b.anyo}` }); const r = cal.refuerzo[idx(f)], z = refuerzoDe(r); if (z && [d, o].some(m => b.titular[idx(`${b.anyo}-${m}`)] === z)) casos.push({ f, t: `${r} refuerza ${nd} y su turno hizo ${[d, o].filter(m => b.titular[idx(`${b.anyo}-${m}`)] === z).map(m => m === d ? nd : no).join(' y ')} en ${b.anyo}` }); }
-    add('pareja', 'preferencia', 'Nochebuena y Navidad, Año Nuevo y Nochevieja van por parejas', 'Regla del servicio', casos, ant ? 'Quien hizo uno de los dos no hace el otro en los dos años siguientes' : 'Sin año anterior con que comparar');
+    add('pareja', 'preferencia', 'Nochebuena y Navidad, Año Nuevo y Nochevieja van por parejas', 'Preferencia pedida el 21/12/2026', casos, ant ? 'Quien hizo uno de los dos no hace el otro en los dos años siguientes' : 'Sin año anterior con que comparar');
 
     casos = []; const g = Object.fromEntries(TURNOS.map(t => [t, []])); let menor = 99;
     for (let i = -30; i < n; i++) { const t = tit(i); if (!g[t]) continue; const L = g[t]; if (L.length && i >= 0) { const s = i - L[L.length - 1]; menor = Math.min(menor, s); if (s < 4) casos.push({ f: F(i), t: `Turno ${t}: vuelve a los ${s} días (${corta(F(L[L.length - 1]))} y ${corta(F(i))}), ${(s - 1) * 24} h de descanso` }); } L.push(i); }
@@ -1102,15 +1102,15 @@ const REMEDIO = {
   descanso12: 'Hay que separar las dos guardias. Toca el día del refuerzo y cámbialo con el de otro día.',
   'descanso-semanal': 'Hay que mover uno de sus refuerzos a otra semana. Toca el día y cámbialo con el de otro día.',
   'vac-sin-guardias': 'Toca ese día y pon a otro turno o a otra persona.',
-  'vac-periodos': 'Viene de las fechas de vacaciones, no del reparto. Se cambian en «Crear un año».',
+  'vac-periodos': 'Viene de las fechas de vacaciones, no del reparto. Se cambian en «Generador de calendarios».',
   fallas: 'Toca el 19 de marzo en el cuadrante y marca los turnos que refuerzan esa noche.',
   'vispera-vacaciones': 'El turno sale de guardia justo cuando empieza sus vacaciones. Se arregla cambiando esa guardia con la de otro turno, o moviendo un día las vacaciones.',
   'vac-iguales': 'Viene de las fechas de vacaciones, no del reparto: a algún turno le falta un día. «Arreglar lo que se pueda» alarga un día el periodo que toca, si ese día el turno no está de guardia. Si lo está, se arregla generando uno nuevo.',
-  'negros-acumulado': 'No se arregla cambiando un día: hay que repartir otra vez los seis días negros. Genera uno nuevo en «Crear un año».',
-  'negro-repetido': 'Hay que darle ese día a otro turno. Si no es posible por las vacaciones, genera uno nuevo en «Crear un año».',
+  'negros-acumulado': 'No se arregla cambiando un día: hay que repartir otra vez los seis días negros. Genera uno nuevo en «Generador de calendarios».',
+  'negro-repetido': 'Hay que darle ese día a otro turno. Si no es posible por las vacaciones, genera uno nuevo en «Generador de calendarios».',
   'navidad-doble': 'Hay que darle uno de esos dos días a otro turno. A veces no se puede por las vacaciones de Navidad.',
   'festivo-repetido': 'Cambia esa guardia con la de otro turno que no hiciera ese festivo en los dos años anteriores.',
-  'ref-cuatrimestre': 'Depende de cuántos refuerzos hay cada mes. Se reparte de nuevo en «Crear un año».',
+  'ref-cuatrimestre': 'Depende de cuántos refuerzos hay cada mes. Se reparte de nuevo en «Generador de calendarios».',
   'ref-descanso32': 'Es del conjunto del año, no de un día. Genera uno nuevo con más «Descanso de 48 h junto a refuerzos».'
 };
 const M = window.Motor, FX = M.fechas, T = M.TURNOS, $ = i => document.getElementById(i);
@@ -1278,10 +1278,10 @@ function arregla() {
   const c = act(), prev = previos(c.anyo), antes = audita(c).resumen, b = $('r-arregla'), di = t => { const e = $('r-estado'); if (e) e.textContent = t; }; if (obreros.length) return aviso('Hay otra búsqueda en marcha.'); b.disabled = true; di('Probando cambios… Puede tardar un minuto.');
   let w; try { w = nuevoObrero(); } catch (x) { return di('Este navegador no lo permite.'); } obreros = [w]; const fin = () => { w.terminate(); obreros = []; };
   w.onerror = () => { fin(); di('Se ha parado por un error del navegador.'); b.disabled = false; };
-  w.onmessage = e => { const d = e.data; if (d.queda !== undefined) return di(`Probando cambios… ${pl(d.queda, 'caso pendiente', 'casos pendientes')}.`); fin(); if (d.err || d.cal.sinCambios) { b.disabled = false; return di('No he encontrado ningún cambio que lo mejore sin estropear otra cosa. Con estas vacaciones y los años anteriores, esto es lo mejor que sale. Para ir más allá, genera uno nuevo en «Crear un año».'); }
-    const n = d.cal, q = M.diferencias(c, n), nuevo = !mios.includes(c); n.id = 'mio-' + Date.now(); n.nombre = c.nombre.replace(/ \(arreglado\)$/, '') + ' (arreglado)'; n.origen = 'copia'; n.estado = 'borrador'; n.fuente = `Copia de «${c.nombre}» arreglada por la aplicación.`; const r = M.auditar(n, prev, n.reglas).resumen; mios.push(n); guarda(); cache.clear();
-    const t = `Antes: ${pl(antes.fallan, 'norma incumplida', 'normas incumplidas')} y ${pl(antes.avisan, 'punto', 'puntos')} a revisar. Ahora: ${r.fallan} y ${r.avisan}. He cambiado ${pl(q.titulares, 'día', 'días')} de turno y ${q.refuerzos} de refuerzo${n.ajustes?.length ? `, y un día las vacaciones de ${lista([...new Set(n.ajustes.map(x => x.turno))])}` : ''}.${r.fallan + r.avisan > 4 ? ' Queda bastante: sale mejor generar uno nuevo partiendo de este, en «Crear un año».' : r.fallan + r.avisan ? ' Lo que queda no se puede mejorar sin estropear otra cosa.' : ''}`; E.avisoArreglo = { id: n.id, t }; abreCal(n.id, 'revision'); };
-  w.postMessage({ k: 0, tipo: 'arregla', cfg: c, prev, op: { ms: 75000 } });
+  w.onmessage = e => { const d = e.data; if (d.queda !== undefined) return di(`Probando cambios… ${pl(d.queda, 'caso pendiente', 'casos pendientes')}.`); fin(); if (d.err || d.cal.sinCambios) { b.disabled = false; return di('No he encontrado ningún cambio que lo mejore sin estropear otra cosa. Con estas vacaciones y los años anteriores, esto es lo mejor que sale. Para ir más allá, genera uno nuevo en «Generador de calendarios».'); }
+    const n = d.cal, q = M.diferencias(c, n), nuevo = !mios.includes(c); n.id = 'mio-' + Date.now(); n.nombre = c.nombre.replace(/ \(arreglado\)$/, '') + ' (arreglado)'; n.origen = 'copia'; n.estado = 'borrador'; n.fuente = `Copia de «${c.nombre}» arreglada por la aplicación.`; n.reglas = c.reglas; const r = M.auditar(n, prev, reglasDe(n)).resumen; mios.push(n); guarda(); cache.clear();
+    const t = `Antes: ${pl(antes.fallan, 'norma incumplida', 'normas incumplidas')} y ${pl(antes.avisan, 'punto', 'puntos')} a revisar. Ahora: ${r.fallan} y ${r.avisan}. He cambiado ${pl(q.titulares, 'día', 'días')} de turno y ${q.refuerzos} de refuerzo${n.ajustes?.length ? `, y un día las vacaciones de ${lista([...new Set(n.ajustes.map(x => x.turno))])}` : ''}.${r.fallan + r.avisan > 4 ? ' Queda bastante: sale mejor generar uno nuevo partiendo de este, en «Generador de calendarios».' : r.fallan + r.avisan ? ' Lo que queda no se puede mejorar sin estropear otra cosa.' : ''}`; E.avisoArreglo = { id: n.id, t }; abreCal(n.id, 'revision'); };
+  w.postMessage({ k: 0, tipo: 'arregla', cfg: { ...c, reglas: reglasDe(c) }, prev, op: { ms: 75000 } });
 }
 $('v-revision').onclick = e => { if (e.target.id === 'r-cerrar') { E.panel = false; return pintaPanel(); } if (e.target.id === 'r-arregla') return arregla(); if (e.target.dataset.ini) return ir('inicio'); const b = e.target.closest('[data-ir]'); if (b) { ir('calendario'); abrir(+b.dataset.ir); } };
 
@@ -1394,7 +1394,7 @@ function panelHistoria() {
 }
 function panelRefuerzos() {
   const t = totalRef(), s = G.ref.reduce((a, b) => a + b), D = diasDe(G.anyo); if (t <= 0) return '';
-  return `<div class="cab"><h3>Refuerzos de cada mes</h3></div><label class="campo" style="max-width:420px">Cómo repartirlos<select id="g-modo">${[['temporada', 'Temporada forestal completa y algo más en invierno'], ['aprobado', 'Como el último aprobado'], ['igual', 'Igual todo el año'], ...(G.partir ? [['base', 'Como el calendario del que partes']] : []), ...(G.modo === 'mano' ? [['mano', 'A mano']] : [])].map(([k, n]) => `<option value="${k}"${G.modo === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+  return `<div class="cab"><h3>Refuerzos de cada mes</h3></div><label class="campo" style="max-width:420px">Cómo repartirlos<select id="g-modo">${[['temporada', 'Temporada forestal completa y algo más en invierno'], ['aprobado', 'Como el último firmado'], ['igual', 'Igual todo el año'], ...(G.partir ? [['base', 'Como el calendario del que partes']] : []), ...(G.modo === 'mano' ? [['mano', 'A mano']] : [])].map(([k, n]) => `<option value="${k}"${G.modo === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
   <div class="refmes">${G.ref.map((v, m) => `<label><i style="height:${Math.round(64 * v / D[m])}px"></i><input inputmode="numeric" value="${v}" data-ref="${m}" aria-label="Refuerzos en ${MES[m].toLowerCase()}"><span>${MES[m].slice(0, 3)}</span></label>`).join('')}</div>
   <p class="peq ${s === t ? 'mut' : 'alerta'}">Suman ${s} de ${t}. ${s === t ? 'Puedes cambiar cualquier mes.' : `<button class="ir" id="g-cuadra">Cuadrar</button>`}</p>`;
 }
@@ -1405,7 +1405,7 @@ function vistaGenerar() {
   const fl = (L, k) => L.map((x, i) => `<div class="f n"><input type="date" value="${esc(x.f)}" data-l="${k}" data-k="f" data-n="${i}" aria-label="Fecha"><input value="${esc(x.n)}" data-l="${k}" data-k="n" data-n="${i}" aria-label="Nombre"><button class="b" style="padding:0" data-q="${k}" data-n="${i}" aria-label="Quitar">×</button></div>`).join('');
   $('v-generar').innerHTML = `<h2>Generador de calendarios</h2><p class="lead mut">El programa reparte los turnos y los refuerzos, comprueba las reglas y ordena los resultados del mejor al peor. Usa las cifras de la página «Reglas».</p>
   <div class="form"><label class="campo">Año<input type="number" id="g-anyo" min="2020" max="2100" value="${G.anyo}"></label><label class="campo">Nombre<input id="g-nombre" maxlength="60" value="${esc(G.nombre)}"></label>
-  <label class="campo">Cuántos años seguidos<select id="g-cuantos">${Array.from({ length: 10 }, (_, k) => `<option value="${k + 1}"${G.cuantos === k + 1 ? ' selected' : ''}>${k ? `${k + 1} (de ${G.anyo} a ${G.anyo + k})` : 'Solo ' + G.anyo}</option>`).join('')}</select></label>
+  <label class="campo">Cuántos años seguidos<select id="g-cuantos">${Array.from({ length: 10 }, (_, k) => `<option value="${k + 1}"${G.cuantos === k + 1 ? ' selected' : ''}>${k ? `${k + 1} (de ${G.anyo} a ${G.anyo + k})` : 'Solo ' + G.anyo}</option>`).join('')}</select>${G.cuantos > 6 ? '<small class="peq mut">Con más de seis años seguidos, alguno puede acabar con dos días negros de diferencia entre turnos (sumando ese año y los cinco anteriores). Sale como aviso en la revisión.</small>' : ''}</label>
   ${serie ? '' : `<label class="campo">Punto de partida<select id="g-partir"><option value="">Desde cero</option>${todos().filter(c => c.anyo === G.anyo).map(c => `<option value="${esc(c.id)}"${G.partir === c.id ? ' selected' : ''}>Cambiar lo mínimo de ${esc(c.nombre)}</option>`).join('')}</select></label>`}
   <label class="campo">Búsqueda<select id="g-intentos">${(serie ? [['rapido', 'Rápida (1 o 2 minutos por año)'], ['normal', 'Normal (unos minutos por año)']] : [['rapido', 'Rápida (1 o 2 minutos)'], ['normal', 'Normal (unos minutos)'], ['fondo', 'A fondo (hasta media hora)']]).map(([k, n]) => `<option value="${k}"${G.intentos === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>
   <p class="peq mut ayuda-g"><b>Búsqueda.</b> Cuanto más larga, más combinaciones prueba. La rápida suele bastar; si deja algún aviso, prueba la normal${serie ? '' : ' o, si sigue, la de a fondo'}. Si ninguna sale sin avisos, la aplicación sigue buscando un rato más por su cuenta.</p>
@@ -1635,7 +1635,7 @@ if (puesta || window.claude) $('mas-ins').hidden = true;
 if ('serviceWorker' in navigator && isSecureContext && !window.claude) navigator.serviceWorker.register('sw.js').catch(() => {});
 /* ---------- reglas: todas, explicadas, y las cifras que se pueden cambiar ---------- */
 const PARAM = [
-  ['jornada', 'Horas de trabajo al año', 500, 3000, .5, 'Acuerdo, art. 7: 1.632,5 h. Con 35 h semanales serían unas 1.523,7 h.'],
+  ['jornada', 'Horas de trabajo al año', 500, 3000, .1, 'Acuerdo, art. 7: 1.632,5 h. Con 35 h semanales serían unas 1.523,7 h.'],
   ['formacion', 'Guardias de formación al año', 0, 6, 1, 'Se descuentan de las del cuadrante. Ahora, 2.'],
   ['agp', 'Guardias que se descuentan por asuntos propios', 0, 6, 1, 'Los 6 días de asuntos propios equivalen a 2 guardias de 24 h.'],
   ['descansoMinH', 'Horas mínimas de descanso entre dos guardias', 0, 48, 1, 'Acuerdo, art. 10: 12 h.'],
@@ -1650,11 +1650,11 @@ function vistaReglas() {
   $('v-reglas').innerHTML = `<h2>Reglas del calendario</h2><p class="lead mut">Todo lo que comprueba la revisión y respeta el generador, explicado y con su fuente. Las cifras se cambian aquí: la revisión y el generador las usan al momento, en este navegador.</p>
   <div class="cab"><h3>Cifras que se pueden cambiar</h3>${cambiadas ? `<button class="b" id="rg-reset">Volver a las cifras del acuerdo</button>` : ''}</div>
   <div class="cifras">${PARAM.map(([k, n, lo, hi, st, nota]) => `<label class="${k in RU ? 'cambiada' : ''}"><span>${n}</span><input type="number" min="${lo}" max="${hi}" step="${st}" data-p="${k}" value="${R[k]}"><small>${esc(nota)}${k in RU ? ` Cambiada: la del acuerdo es ${String(M.REGLAS[k]).replace('.', ',')}.` : ''}</small></label>`).join('')}</div>
-  <p class="${ob < 60 ? 'nota error' : 'nota'}">Con estas cifras, cada persona hace <b>${ob} guardias</b> al año en el cuadrante: 60 o 61 con su turno y ${ob - 61} o ${ob - 60} de refuerzo.${ob < 60 ? ' No llega a las 60 o 61 del ritmo de seis turnos: no se puede generar un calendario así. Haría falta otro turno, compensar guardias o pagarlas.' : ''}</p>
+  <p class="${ob < 60 ? 'nota error' : 'nota'}">Con estas cifras, cada persona hace <b>${ob} guardias</b> al año en el cuadrante${ob >= 61 ? `: 60 o 61 con su turno y ${ob - 61} o ${ob - 60} de refuerzo` : ''}.${ob < 60 ? ' No llega a las 60 o 61 del ritmo de seis turnos: no se puede generar un calendario así. Haría falta otro turno, compensar guardias o pagarlas.' : ''}</p>
   <p class="peq mut">Un calendario creado con otras cifras guarda las suyas y se revisa con ellas. Una regla de un tipo nuevo, que no esté en esta lista, hay que añadirla al programa.</p>
   ${grupo('norma', 'Normas', 'Si un calendario incumple una, está mal.')}${grupo('equidad', 'Criterios de reparto', 'Equidad entre turnos y personas. Si no se cumplen, el calendario vale, pero es mejorable.')}${grupo('preferencia', 'Preferencias', 'Se procuran cuando no rompen nada más importante. No cuentan como fallo.')}`;
 }
-$('v-reglas').onchange = e => { const x = e.target, k = x.dataset.p; if (!k) return; const p = PARAM.find(q => q[0] === k), v = +x.value; if (!(v >= p[2] && v <= p[3])) { aviso(`Tiene que estar entre ${p[2]} y ${p[3]}.`); return vistaReglas(); }
+$('v-reglas').onchange = e => { const x = e.target, k = x.dataset.p; if (!k) return; const p = PARAM.find(q => q[0] === k), v = Math.abs(Math.round(+x.value / p[4]) * p[4] - +x.value) < 1e-6 ? +x.value : NaN; if (!(v >= p[2] && v <= p[3])) { aviso(`Tiene que estar entre ${p[2]} y ${p[3]}${p[4] === 1 ? ', sin decimales' : ''}.`); return vistaReglas(); }
   if (v === M.REGLAS[k]) delete RU[k]; else RU[k] = v; ponLS('cpbv-reglas', RU); cache.clear(); if (!obreros.length) G = null; vistaReglas(); aviso('Guardado. La revisión y el generador ya usan esta cifra.'); };
 $('v-reglas').onclick = e => { if (e.target.id !== 'rg-reset') return; RU = {}; ponLS('cpbv-reglas', RU); cache.clear(); if (!obreros.length) G = null; vistaReglas(); aviso('Vuelven a ser las cifras del acuerdo.'); };
 /* ---------- análisis de datos: los calendarios que elija la persona, en su orden ---------- */
@@ -1759,7 +1759,7 @@ function bajaVarios(L, que) {
 }
 const PINTA = { mio: vistaMio, inicio: vistaInicio, calendario: vistaCalendario, contadores: vistaContadores, reglas: vistaReglas, comparar: vistaComparar, generar: vistaGenerar };
 function pinta() { ponLS('cpbv-ultimo', E.id); cabecera(); Object.keys(PINTA).forEach(k => $('v-' + k).hidden = k !== E.vista); pintaAbajo(); if (E.vista !== 'generar' || !obreros.length) PINTA[E.vista](); if (E.vista !== 'calendario') vistaCalendario(); sugerencias(); }
-function ruta() { let h = location.hash.slice(1); if (h === 'revision') { h = 'calendario'; E.panel = true; } E.vista = PINTA[h] ? h : yo && esMovil() ? 'mio' : 'inicio'; $('mas').hidden = true; cierraGlobo(); if (E.vista !== 'calendario') cerrar(); pinta(); }
+function ruta() { let h = location.hash.slice(1); if (h === 'revision') { h = 'calendario'; E.panel = true; } E.vista = Object.hasOwn(PINTA, h) ? h : yo && esMovil() ? 'mio' : 'inicio'; $('mas').hidden = true; cierraGlobo(); if (E.vista !== 'calendario') cerrar(); pinta(); }
 addEventListener('hashchange', ruta); addEventListener('keydown', e => { if (e.key === 'Escape') { cierraGlobo(); cerrar(); cierraAsistente(); } });
 /* ayuda al pasar por encima */
 const tip = $('tip'); function muestra(e) { const x = e.target.closest && e.target.closest('[data-tip]'); if (!x) { if (!tAviso) tip.style.display = 'none'; return; } clearTimeout(tAviso); tAviso = 0; const r = x.getBoundingClientRect(); tip.textContent = x.dataset.tip; tip.style.cssText = 'display:block'; const w = tip.offsetWidth; tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; tip.style.top = (r.top > 80 ? r.top - tip.offsetHeight - 8 : r.bottom + 8) + 'px'; }
@@ -1788,14 +1788,14 @@ const puntos = a => a.reglas.reduce((s, r) => s + (r.estado === 'falla' ? 1000 *
 const aplica = (c, cam) => { const k = { ...c, titular: c.titular, refuerzo: c.refuerzo.slice() }, s = k.titular.split(''); for (const x of cam) { if (x.turno) s[x.i] = x.turno; if (x.refuerzo !== undefined) k.refuerzo[x.i] = x.refuerzo || null; } k.titular = s.join(''); return k; };
 const permuta = (i, j, q) => { const c = act(); return q === 'r' ? [{ i, refuerzo: c.refuerzo[j] || '' }, { i: j, refuerzo: c.refuerzo[i] || '' }] : [{ i, turno: c.titular[j] }, { i: j, turno: c.titular[i] }]; };
 const SUMAS = ['negros-acumulado', 'rojos-acumulado', 'finde', 'vac-iguales', 'ref-descanso32']; // su texto es un total: cambia aunque la regla siga igual
-function efecto(cam) { const c = act(), a = audita(c), k = aplica(c, cam), b = M.auditar(k, previos(c.anyo), c.reglas), casos = x => new Map(x.reglas.flatMap(r => r.estado === 'ok' ? [] : r.casos.map(q => [r.id + q.t, [r, q]]))), A = casos(a), B = casos(b), estan = x => new Set(x.reglas.filter(r => r.estado !== 'ok').map(r => r.id)), ea = estan(a), eb = estan(b), solo = (P, Q) => [...P].filter(([z, [r]]) => !Q.has(z) && !(SUMAS.includes(r.id) && ea.has(r.id) && eb.has(r.id))).map(x => x[1]); return { a, b, nuevos: solo(B, A), van: solo(A, B) }; }
+function efecto(cam) { const c = act(), a = audita(c), k = aplica(c, cam), b = M.auditar(k, previos(c.anyo), reglasDe(c)), casos = x => new Map(x.reglas.flatMap(r => r.estado === 'ok' ? [] : r.casos.map(q => [r.id + q.t, [r, q]]))), A = casos(a), B = casos(b), estan = x => new Set(x.reglas.filter(r => r.estado !== 'ok').map(r => r.id)), ea = estan(a), eb = estan(b), solo = (P, Q) => [...P].filter(([z, [r]]) => !Q.has(z) && !(SUMAS.includes(r.id) && ea.has(r.id) && eb.has(r.id))).map(x => x[1]); return { a, b, nuevos: solo(B, A), van: solo(A, B) }; }
 const enTexto = cam => { const c = act(); return cam.map(x => `${breve(x.i)}: ${x.turno ? `turno ${c.titular[x.i]} → ${x.turno}` : ''}${x.refuerzo !== undefined ? `${x.turno ? ', ' : ''}refuerzo ${c.refuerzo[x.i] || 'ninguno'} → ${x.refuerzo || 'ninguno'}` : ''}`); };
 const propone = (cam, texto) => ({ de: 'app', texto, cam, id: E.id, v: act().v || 0 });
 /* Prueba permutas cerca del día y se queda con la que más mejora. */
 async function buscaArreglo(i, avance) {
   const c = act(), base = puntos(audita(c)), n = c.titular.length, prev = previos(c.anyo); let mejor = null, t0 = performance.now(), hechas = 0; const cand = [];
   for (const o of [i, i - 1, i + 1]) if (o >= 0 && o < n) for (let d = 1; d <= 24; d++) for (const j of [o - d, o + d]) if (j >= 0 && j < n) { if ((c.refuerzo[o] || '') !== (c.refuerzo[j] || '')) cand.push([o, j, 'r', d]); if (c.titular[o] !== c.titular[j]) cand.push([o, j, 't', d + 6]); }
-  cand.sort((a, b) => a[3] - b[3]); for (const [o, j, q] of cand) { const cam = permuta(o, j, q), p = puntos(M.auditar(aplica(c, cam), prev, c.reglas)); hechas++; if (p < base && (!mejor || p < mejor.p)) mejor = { p, cam }; if (performance.now() - t0 > 60) { avance(hechas / cand.length); await respira(); t0 = performance.now(); if (E.id !== c.id) return null; } } return mejor;
+  cand.sort((a, b) => a[3] - b[3]); for (const [o, j, q] of cand) { const cam = permuta(o, j, q), p = puntos(M.auditar(aplica(c, cam), prev, reglasDe(c))); hechas++; if (p < base && (!mejor || p < mejor.p)) mejor = { p, cam }; if (performance.now() - t0 > 60) { avance(hechas / cand.length); await respira(); t0 = performance.now(); if (E.id !== c.id) return null; } } return mejor;
 }
 /* ---- respuestas sin conexión ----
    Primero lo que se pide en imperativo; luego lo que se pregunta. Ante la duda, dice que no lo sabe. */
@@ -1804,14 +1804,14 @@ const infoRegla = id => { const c = act(), r = audita(c).reglas.find(x => x.id =
 const infoFallas = () => { const c = act(), i = FX.idx(c.anyo + '-03-19'), f = c.fallas?.turnos; return `Noche de Fallas de ${c.anyo} (19 de marzo): de guardia, turno ${c.titular[i]}. ${f ? `Refuerzan los turnos ${lista(f)}${c.fallas.horas ? `, ${c.fallas.horas} horas` : ''}.` : 'En este calendario no está indicado qué turnos refuerzan.'} El 20 está de guardia el turno ${c.titular[i + 1]}.`; };
 const INFO35 = 'Con 35 horas semanales la jornada bajaría en proporción a unas 1.523,7 horas: 63 guardias de 24 h, y quitando 2 de formación y 2 de asuntos propios quedan 59. Con seis turnos cada uno hace ya 60 o 61, así que no se arregla moviendo días. Si se aplican o no es una cuestión jurídica que esta aplicación no resuelve.';
 const cualCal = t => { const o = todos().filter(x => x !== act() && x.anyo === act().anyo), junto = t.replace(/[^a-z0-9]/g, ''); return o.find(x => /b-?1\.?3/.test(sinT(x.nombre)) && /b ?-?13|b ?-?1\.3/.test(t)) || o.find(x => /\ba-?1\b/.test(sinT(x.nombre)) && /\ba ?-?1\b/.test(t)) || o.find(x => sinT(x.nombre).split(/[\s()]+/).some(w => w.length > 4 && !/^\d+$|^propuesta$|^generado$|^subido$|^copia$/.test(w) && junto.includes(w))); };
-/* «Hazme el calendario de 2028» o «genera de 2028 a 2030»: abre «Crear un año», pone los datos y pulsa el botón. */
+/* «Hazme el calendario de 2028» o «genera de 2028 a 2030»: abre «Generador de calendarios», pone los datos y pulsa el botón. */
 async function ordenCrear(t) {
   if (!/^(por favor |oye |hola |y |puedes |podrias |quiero |quiero que |necesito |me )*(haz|haces|hacer|hagas|crea|creas|crear|crees|genera|generas|generar|generes|prepara|preparas|preparar|saca|sacar)(me|nos)?\b/.test(t) || !/calendari|cuadrante|\banos?\b|(genera|crea)(me)? (de |el )?20\d\d/.test(t) || /\b[a-f][1-5][1-3]\b|quien|lista|resumen|duda|problema/.test(t)) return null;
   const A = [...t.matchAll(/\b(20\d\d)\b/g)].map(m => +m[1]), num = { dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10 }, k = /\b(\d{1,2}|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\s+(anos|calendarios)/.exec(t);
   const y = A[0] || Math.max(...todos().filter(c => c.estado === 'aprobado').map(c => c.anyo)) + 1, n = Math.max(1, Math.min(10, A.length > 1 ? A[1] - A[0] + 1 : k ? num[k[1]] || +k[1] : 1)); if (y < 2026 || y > 2060) return { texto: 'Dime un año entre 2026 y 2060.' };
-  if (obreros.length) return { texto: 'Ya hay una búsqueda en marcha en «Crear un año». Espera a que acabe o párala.' };
+  if (obreros.length) return { texto: 'Ya hay una búsqueda en marcha en «Generador de calendarios». Espera a que acabe o párala.' };
   ir('generar'); for (let k = 0; k < 40 && !$('g-ir'); k++) await new Promise(r => setTimeout(r, 25)); const pon = (id, v) => { const x = $(id); if (!x) return; x.value = String(v); x.dispatchEvent(new Event('change', { bubbles: true })); }; pon('g-anyo', y); pon('g-cuantos', n); $('g-ir').click();
-  const e = $('g-error').textContent.trim(); return { texto: e ? `No he podido empezar. ${e}` : `Generando ${n > 1 ? `de ${y} a ${y + n - 1}` : y} en «Crear un año». Puede tardar unos minutos. Cuando acabe, los resultados salen en esa pantalla${n > 1 ? ' y se guardan en «Calendarios»' : ''}. No se cambia ninguno de los que ya tienes.` };
+  const e = $('g-error').textContent.trim(); return { texto: e ? `No he podido empezar. ${e}` : `Generando ${n > 1 ? `de ${y} a ${y + n - 1}` : y} en «Generador de calendarios». Puede tardar unos minutos. Cuando acabe, los resultados salen en esa pantalla${n > 1 ? ' y se guardan en «Calendarios»' : ''}. No se cambia ninguno de los que ya tienes.` };
 }
 async function responde(q) {
   const t = sinT(q).replace(/[¿?¡!]/g, ' ').replace(/\s+/g, ' ').trim(), c = act(), F = fechasEn(t), S = [...t.matchAll(/\b([a-f][1-5][1-3])\b/g)].map(m => m[1]), Tm = /\bturno\s+([a-f])\b/.exec(t) || /\b(?:al|del|el|la|los)\s+([a-f])\b/.exec(t), tu = Tm && Tm[1].toUpperCase(), ref = /refuerz/.test(t), orden = /^(por favor |oye |y |puedes |podrias |quiero )*(arregla|corrige|soluciona|mejora|intercambia|permuta|cambia|pon|pasa|asigna|quita|mete)(r|me|lo|le)?\b/.exec(t), verbo = orden && orden[2], explica = /\bque (es|son|significa|pide)|explica|\bregla|\bnorma\b/.test(t);
@@ -1821,7 +1821,7 @@ async function responde(q) {
   if (verbo && /arregla|corrige|soluciona|mejora/.test(verbo)) {
     let i = F[0]; if (i === undefined) { const ca = audita(c).reglas.filter(r => r.estado !== 'ok').sort((a, b) => (a.estado === 'falla' ? 0 : 1) - (b.estado === 'falla' ? 0 : 1)).flatMap(r => r.casos).filter(k => k.f && +k.f.slice(0, 4) === c.anyo && (!S.length || k.t.startsWith(S[0]))); if (!ca.length) return { texto: S.length ? `${S[0]} no tiene ningún día concreto que arreglar.` : 'No hay ningún día concreto que arreglar.' }; i = FX.idx(ca[0].f); }
     const p = { de: 'app', texto: `Probando cambios alrededor del ${breve(i)}…` }; chat.push(p); pintaChat(); const m = await buscaArreglo(i, x => { p.texto = `Probando cambios alrededor del ${breve(i)}… ${Math.round(100 * x)} %`; pintaChat(); }); chat.splice(chat.indexOf(p), 1);
-    return m ? propone(m.cam, `He probado permutas cerca del ${breve(i)}. Esta es la que más mejora:`) : { texto: `He probado permutas de hasta 24 días alrededor del ${breve(i)} y ninguna lo mejora sin estropear otra cosa. Para arreglarlo hay que mover más días: en «Crear un año», elige como punto de partida este calendario.` };
+    return m ? propone(m.cam, `He probado permutas cerca del ${breve(i)}. Esta es la que más mejora:`) : { texto: `He probado permutas de hasta 24 días alrededor del ${breve(i)} y ninguna lo mejora sin estropear otra cosa. Para arreglarlo hay que mover más días: en «Generador de calendarios», elige como punto de partida este calendario.` };
   }
   if (verbo) {
     if (S.length && F.length > 1) return c.refuerzo[F[0]] === S[0] ? propone(permuta(F[0], F[1], 'r'), `Pasar el refuerzo de ${S[0]} del ${breve(F[0])} al ${breve(F[1])}${c.refuerzo[F[1]] ? `, y el de ${c.refuerzo[F[1]]} al revés` : ''}:`) : { texto: `${S[0]} no refuerza el ${breve(F[0])}. Ese día refuerza ${c.refuerzo[F[0]] || 'nadie'}.` };
@@ -1879,10 +1879,10 @@ function validaAccion(x) {
   if (!x || typeof x !== 'object') return null; const t = x.tipo, c = act();
   if (t === 'abrir_calendario' && busca(String(x.id))) return { tipo: t, id: String(x.id), txt: `Abrir ${busca(String(x.id)).nombre}` };
   if (t === 'ver_revision') return { tipo: t, txt: 'Abrir la revisión' };
-  if (t === 'ver_dia' && /^\d{4}-\d\d-\d\d$/.test(x.fecha) && !isNaN(Date.parse(x.fecha)) && +x.fecha.slice(0, 4) === c.anyo) return { tipo: t, fecha: x.fecha, txt: `Ver el ${larga(x.fecha)}` };
+  if (t === 'ver_dia' && /^\d{4}-\d\d-\d\d$/.test(x.fecha) && !isNaN(Date.parse(x.fecha)) && new Date(x.fecha + 'T12:00:00Z').toISOString().slice(0, 10) === x.fecha && +x.fecha.slice(0, 4) === c.anyo) return { tipo: t, fecha: x.fecha, txt: `Ver el ${larga(x.fecha)}` };
   if (t === 'ver_persona' && subs.includes(String(x.subindice).toLowerCase())) return { tipo: t, s: String(x.subindice).toLowerCase(), txt: `Ver el calendario de ${String(x.subindice).toLowerCase()}` };
-  if (t === 'ir' && PAGINAS[x.pagina]) return { tipo: t, v: PAGINAS[x.pagina], txt: 'Ir a ' + x.pagina };
-  if (t === 'generar' && Number.isInteger(+x.anyo) && +x.anyo >= 2020 && +x.anyo <= 2100) { const n = Math.max(1, Math.min(10, +x.cuantos || 1)); return { tipo: t, y: +x.anyo, n, confirmar: 1, txt: n > 1 ? `Generar de ${x.anyo} a ${+x.anyo + n - 1}` : `Generar ${x.anyo}` }; }
+  if (t === 'ir' && Object.hasOwn(PAGINAS, x.pagina)) return { tipo: t, v: PAGINAS[x.pagina], txt: 'Ir a ' + x.pagina };
+  if (t === 'generar' && Number.isInteger(+x.anyo) && +x.anyo >= 2026 && +x.anyo <= 2060) { const n = Math.max(1, Math.min(10, +x.cuantos || 1)); return { tipo: t, y: +x.anyo, n, confirmar: 1, txt: n > 1 ? `Generar de ${x.anyo} a ${+x.anyo + n - 1}` : `Generar ${x.anyo}` }; }
   if (t === 'arreglar' && busca(String(x.id))) return { tipo: t, id: String(x.id), confirmar: 1, txt: `Arreglar una copia de ${busca(String(x.id)).nombre}` };
   return null;
 }
@@ -1895,7 +1895,7 @@ async function hazAccion(a) {
 async function conNube(q) {
   const m = { de: 'app', texto: 'Pensando…' }; chat.push(m); pintaChat(); pensando = new AbortController();
   try { const hist = chat.filter(x => x !== m && x.texto && !x.cam).slice(-7, -1).map(x => ({ de: x.de, texto: x.texto }));
-    const r = await fetch(NUBE, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pregunta: q, contexto: contextoNube(), historial: hist }), signal: pensando.signal }), d = await r.json().catch(() => ({}));
+    const r = await fetch(NUBE, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pregunta: q, contexto: contextoNube(), historial: hist }), signal: AbortSignal.any ? AbortSignal.any([pensando.signal, AbortSignal.timeout(25000)]) : pensando.signal }), d = await r.json().catch(() => ({}));
     if (!r.ok || !d.respuesta) throw new Error(d.error || String(r.status)); const j = leeJSON(d.respuesta); m.texto = (j && typeof j.texto === 'string' ? j.texto : d.respuesta).trim().slice(0, 2000) || 'No ha habido respuesta.'; m.deIA = 1;
     const a = validaAccion(j && j.accion); if (a) { m.accion = a; if (!a.confirmar) m.hecho = await hazAccion(a) === 'Hecho.' ? a.txt + '.' : ''; }
   } catch (e) { const i = chat.indexOf(m); if (i >= 0) chat.splice(i, 1); chat.push({ de: 'app', texto: e.message === 'limite' ? 'Has hecho muchas preguntas seguidas. Espera unos minutos. Mientras, te contesto con lo que sé yo.' : 'La IA gratuita no contesta ahora; puede que se haya acabado el cupo de hoy. Te contesto con lo que sé yo.' }, { de: 'app', ia: q, ...await responde(q) }); }
@@ -1916,6 +1916,7 @@ $('as-f').onsubmit = e => { e.preventDefault(); pregunta($('as-q').value); };
 $('asistente').addEventListener('click', async e => { const d = e.target.dataset; if (d.sug) return pregunta(d.sug); if (d.accNo !== undefined) { chat[+d.accNo].hecho = 'Descartado.'; return pintaChat(); } if (d.accSi !== undefined) { const m = chat[+d.accSi]; m.hecho = 'En marcha.'; pintaChat(); m.hecho = await hazAccion(m.accion) || 'Hecho.'; return pintaChat(); } if (d.no !== undefined) { chat[+d.no].hecho = 'Descartado.'; return pintaChat(); }
   if (d.si !== undefined) { const m = chat[+d.si]; if (m.id !== E.id || m.v !== (act().v || 0)) return pintaChat(); m.hecho = 'Aplicado. Con «Deshacer», en el cuadrante, vuelve atrás.'; cambia(k => { const n = aplica(k, m.cam); k.titular = n.titular; k.refuerzo = n.refuerzo; }); return pintaChat(); }
   if (d.copiar !== undefined) { const t = `${contexto()}\n\nCuadrante (día, turno y refuerzo):\n${todoTexto()}\n\nPregunta: ${chat[+d.copiar].ia}`; try { await navigator.clipboard.writeText(t); e.target.textContent = 'Copiado'; } catch (x) { e.target.outerHTML = `<textarea readonly rows="5">${esc(t)}</textarea>`; } } });
+if (hayNube()) $('as-pie').textContent = 'Contesta la propia aplicación con los datos del calendario. Lo que no sabe se lo pregunta a una IA gratuita (Cloudflare), con el resumen del calendario abierto. No pongas datos personales.';
 if (window.claude?.use) window.claude.use('sample').then(s => { muestraClaude = s; if (s) { $('as-pie').textContent = 'Contesta Claude con tu cuenta y tu límite de uso. Las reglas las comprueba siempre la aplicación.'; sugerencias(); } }).catch(() => {});
 
 /* ---------- arranque ---------- */

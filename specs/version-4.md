@@ -15,7 +15,15 @@ Pedido el 21/12/2026. Tipo de tarea: 3.
 | X8 | Parejas Nochebuena-Navidad y Año Nuevo-Nochevieja: preferencia, sin contar como fallo | Pruebas del motor |
 | X9 | Explicaciones del asistente comprensibles | Lectura |
 | X10 | Chat con IA gratis (Cloudflare) que puede manejar la aplicación con acciones cerradas | Plan en `planes/chat-integrado.md` y prueba |
-| X11 | Otro tipo de calendario (1/4 todo el año, vacaciones en 4 periodos) | Pendiente de cuatro decisiones del usuario |
+| X11 | Otro tipo de calendario (1/4 todo el año, vacaciones en 4 periodos) | Decidido el 21/12/2026 (ver abajo). Pendiente de construir |
+
+## X11: calendario 1/4 (decisiones del usuario, 21/12/2026)
+Como el de 2026: bloques de 14 días de jueves a miércoles; en cada bloque un turno está fuera (6 días de descanso y 8 de vacaciones) y los otros cinco hacen la guardia por orden. Del 16/12 al 14/01 no hay vacaciones.
+1. En los 6 días de descanso del bloque no hay refuerzos de ese turno.
+2. El orden de los bloques es rígido, como el del servicio; si algo no cuadra, la aplicación avisa.
+3. El orden de los turnos en los bloques lo elige el programa.
+4. El turno que está en sus días de descanso no va a la noche de Fallas.
+Criterios de aceptación: el generador produce un 1/4 que reproduce la forma del 2026 (336 de 336 días del esqueleto), la revisión lo reconoce como tipo 1/4 y aplica estas cuatro reglas, y las pruebas lo comprueban.
 
 ## Fuera de alcance
 - Cambiar el motor de reparto más allá de X8 y X11.

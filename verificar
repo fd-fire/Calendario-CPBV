@@ -31,6 +31,7 @@ comprobar "El corregido de 2027 no incumple nada (auditor independiente)" --pist
 comprobar "El de cambios mínimos cumple las normas (auditor independiente)" python3 validador/auditar.py datos/cpbv-2027-minimos.json --previo datos/cpbv-2026.json
 comprobar "index.html está al día con src/ y datos/" --pista "node scripts/construir.js" node scripts/construir.js --comprobar
 comprobar "La aplicación funciona en un navegador real" --pista "python3 tests/app.prueba.py dice en qué paso falla" python3 tests/app.prueba.py
+comprobar "El asistente con IA gratuita es seguro y vuelve a lo local si falla" --pista "python3 tests/nube.prueba.py dice en qué paso falla" python3 tests/nube.prueba.py
 if [ "${1:-}" = "--largo" ]; then
   comprobar "Los calendarios de 2027 se regeneran idénticos (unos tres minutos)" bash -c 'd=$(mktemp -d) && node scripts/generar-2027.js "$d" && diff "$d/cpbv-2027-recomendado.json" datos/ && diff "$d/cpbv-2027-minimos.json" datos/'
 fi
