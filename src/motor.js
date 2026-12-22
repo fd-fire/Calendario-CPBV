@@ -361,10 +361,10 @@
     const n = diasAnyo(y), titular = new Array(n).fill(null), fuera = new Array(n).fill(null), descanso = new Array(n).fill(null), enVac = new Array(n).fill(null), ult = {}, f19 = idx(y + '-03-19');
     /* Vacaciones: los 8 últimos días del bloque. Si así cogen el 19 o el 20 de marzo, se adelantan lo justo para dejarlos libres, como hizo el servicio en 2026. */
     const vacaciones = [], descansos = [];
-    for (let k = 0; k < 24; k++) { const b = base + 14 * k; let s = 6; if (conFallas) { while (s > -3 && s + 7 >= f19 - b && s <= f19 + 1 - b) s--; if (s < -2) s = 6; }
+    for (let k = 0; k < 24; k++) { const b = base + 14 * k; let s = 6; if (op.vacaciones) s = idx(op.vacaciones[k].ini) - b; else if (conFallas) { while (s > -3 && s + 7 >= f19 - b && s <= f19 + 1 - b) s--; if (s < -2) s = 6; }
       for (let i = b + s; i <= b + s + 7; i++) enVac[i] = X[k % 6]; vacaciones.push({ turno: X[k % 6], ini: fecha(y, b + s), fin: fecha(y, b + s + 7) });
       const L = []; for (let i = b; i < b + 14; i++) { fuera[i] = X[k % 6]; if (i < b + s || i > b + s + 7) { descanso[i] = X[k % 6]; L.push(i); } }
-      descansos.push({ turno: X[k % 6], ini: fecha(y, L[0]), fin: fecha(y, L[L.length - 1]) }); }
+      for (let q = 0; q < L.length; q++) if (!q || L[q] !== L[q - 1] + 1) descansos.push({ turno: X[k % 6], ini: fecha(y, L[q]), fin: fecha(y, L[q]) }); else descansos[descansos.length - 1].fin = fecha(y, L[q]); } // en dos tramos si las vacaciones caen en medio
     [X[5], X[4], X[3], X[2], X[1]].forEach((t, k) => ult[t] = k - 5); ult[X[0]] = -9;
     for (let d = 0; d < 336; d++) { const i = base + d; let b = null; for (const t of TURNOS) if (t !== fuera[i] && t !== enVac[i] && (b === null || ult[t] < ult[b])) b = t; titular[i] = b; ult[b] = d; }
     return { base, fallas: conFallas, titular, fuera, descanso, vacaciones, descansos };
@@ -375,8 +375,9 @@
     if (v.length !== 24) return { tipo: 'mixto' };
     const X = v.slice(0, 6).map(q => q.turno); if (new Set(X).size !== 6) return { tipo: 'mixto' };
     const base = idx(v[0].ini) - 6 < 0 ? -1 : idx(v[0].ini) - 6; if (base < 0 || base + 336 > diasAnyo(y)) return { tipo: 'mixto' };
-    const igual = e => e.vacaciones.every((w, k) => v[k].turno === w.turno && v[k].ini === w.ini && v[k].fin === w.fin);
-    let e = esqueleto14(y, X, { base }); if (!igual(e)) { e = esqueleto14(y, X, { base, fallas: false }); if (!igual(e)) return { tipo: 'mixto' }; } // las vacaciones del bloque de Fallas, adelantadas o no
+    /* Cada periodo, de 8 días, dentro de su bloque o como mucho dos días antes (el servicio puede adelantar las de Fallas). */
+    for (let k = 0; k < 24; k++) { const a = idx(v[k].ini), b = base + 14 * k; if (v[k].turno !== X[k % 6] || idx(v[k].fin) - a !== 7 || a < b - 2 || a + 7 > b + 13) return { tipo: 'mixto' }; }
+    const e = esqueleto14(y, X, { base, vacaciones: v }); e.fallas = !v.every((w, k) => idx(w.ini) === base + 14 * k + 6);
     return { tipo: '1-4', orden: X, base, fallas: e.fallas, fuera: e.fuera, descanso: e.descanso, esqueleto: e.titular };
   }
   /* Orden de los bloques que mejor encaja con los años anteriores: sin repetir cremà ni festivos, con el 19 de marzo para quien menos días negros lleva y sábados y domingos parejos. */

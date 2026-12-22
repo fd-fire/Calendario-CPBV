@@ -7,7 +7,7 @@ IGUAL = ['cobertura', 'jornada', 'descanso12', 'maximo-mes', 'descanso-semanal',
 SI_NO = ['negros-acumulado', 'vac-iguales', 'rojos-acumulado']  # cada auditor cuenta los casos a su manera: se compara si hay o no
 mal = 0
 MU = os.path.join(R, 'tests', 'muestras'); FIR = os.path.join(D, 'cpbv-2027-aprobado.json')
-CASOS = [(f, os.path.join(D, f'cpbv-2027-{f}.json'), [PREV]) for f in ('aprobado', 'propuesta-b13', 'propuesta-a1', 'recomendado', 'minimos')] + [('tipo2026-2027', os.path.join(R, 'tests', 'muestras', 'tipo2026-2027.json'), [PREV])] + [(f, os.path.join(MU, f + '.json'), [FIR, PREV]) for f in ('generado-2028', 'estropeado-2028')]
+CASOS = [(f, os.path.join(D, f'cpbv-2027-{f}.json'), [PREV]) for f in ('aprobado', 'propuesta-b13', 'propuesta-a1', 'recomendado', 'minimos')] + [('tipo2026-2027', os.path.join(R, 'tests', 'muestras', 'tipo2026-2027.json'), [PREV]), ('a1-fallas-otro', os.path.join(R, 'tests', 'muestras', 'a1-fallas-otro.json'), [PREV])] + [(f, os.path.join(MU, f + '.json'), [FIR, PREV]) for f in ('generado-2028', 'estropeado-2028')]
 for f, p, ANT in CASOS:
     # El estropeado solo sirve para la regla de dos años: al pisar días a mano deja a turnos con dos guardias seguidas, y ahí cada auditor cuenta a su manera (por turno o por persona).
     roto = f.startswith('estropeado'); igual = ['negro-repetido', 'navidad-doble', 'crema'] if roto else IGUAL
