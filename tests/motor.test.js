@@ -45,7 +45,7 @@ test('Cada regla detecta el fallo que dice detectar', () => {
   for (const [id, rompe] of casos) { const c = copia(rec); rompe(c); A.notEqual(regla(c, id).estado, 'ok', id); }
   /* hallazgos de la revisión independiente */
   const dia = f => M.fechas.idx('2027-' + f), mueve = (c, sub, f) => { const i = dia(f), j = c.refuerzo.indexOf(sub); [c.refuerzo[i], c.refuerzo[j]] = [c.refuerzo[j], c.refuerzo[i]]; };
-  let q = copia(rec); mueve(q, rec.fallas.turnos[0].toLowerCase() + '11', '03-20'); A.equal(regla(q, 'fallas').estado, 'falla', 'refuerzo al salir de Fallas');
+  let q = copia(rec); mueve(q, rec.fallas.turnos[0].toLowerCase() + '11', '03-20'); A.equal(regla(q, 'fallas-refuerzo').estado, 'falla', 'refuerzo el 20 de marzo'); A.equal(regla(rec, 'fallas-refuerzo').estado, 'ok');
   q = copia(rec); const ult = c26.refuerzo.filter(Boolean).pop(); mueve(q, ult, '01-11'); A.notEqual(regla(q, 'ref-separacion').estado, 'ok', 'el refuerzo de diciembre anterior cuenta');
   q = copia(rec); q.refuerzo[dia('07-20')] = null; A.equal(regla(q, 'ref-temporada').casos.length, 1);
   q = copia(rec); mueve(q, 'e21', '07-05'); A.notEqual(regla(q, 'ref-vacaciones').estado, 'ok');
@@ -120,9 +120,9 @@ test('W4 y W5 · Diez años seguidos: ningún día negro ni la cremà se repiten
   // Lo que mira la revisión: este año y hasta cinco anteriores. Se garantiza en los seis primeros años de la serie. Más allá, algún año puede quedar con 2 de diferencia, y la aplicación lo explica al generar más de seis años.
   for (let i = 2; i < 8; i++) { const tot = M.TURNOS.map(t => H.slice(Math.max(0, i - 5), i + 1).reduce((a, c) => a + c.negros.filter(x => c.titular[M.fechas.idx(x.f)] === t).length, 0)); A.ok(Math.max(...tot) - Math.min(...tot) <= 1, H[i].anyo + ': ' + tot.join()); }
 });
-test('W6 · Fallas: el generador deja fuera a quien está de guardia, a quien entra al día siguiente y a quien sale de guardia esa mañana', () => {
-  const i = M.fechas.idx('2027-03-19'), g = M.generar(cfg, [c26], { ...rapido, semilla: 4 }), fuera = [g.titular[i - 1], g.titular[i], g.titular[i + 1]]; A.equal(g.fallas.turnos.length, 3); A.deepEqual(g.fallas.turnos.filter(t => fuera.includes(t)), []); A.deepEqual(rec.fallas.turnos, ['A', 'C', 'D']);
-  A.equal(regla(g, 'fallas-salida', [c26]).estado, 'ok'); const mal = { ...rec, fallas: { ...rec.fallas, turnos: ['A', 'B', 'D'] } }; A.equal(regla(mal, 'fallas-salida', [c26]).estado, 'aviso'); A.equal(regla(mal, 'descanso-semanal', [c26]).estado, 'falla'); // b11: guardia el 18, Fallas el 19, refuerzo el 21 y guardia el 23
+test('W6 · Fallas: el generador deja fuera a quien está de guardia y a quien entra al día siguiente; quien sale de guardia esa mañana sí puede ir', () => {
+  const i = M.fechas.idx('2027-03-19'), g = M.generar(cfg, [c26], { ...rapido, semilla: 4 }), fuera = [g.titular[i], g.titular[i + 1]]; A.equal(g.fallas.turnos.length, 3); A.deepEqual(g.fallas.turnos.filter(t => fuera.includes(t)), []); A.deepEqual(rec.fallas.turnos, ['A', 'C', 'D']);
+  A.equal(regla(g, 'fallas', [c26]).estado, 'ok'); A.equal(regla(g, 'fallas-salida', [c26]), undefined); const mal = { ...rec, fallas: { ...rec.fallas, turnos: ['A', 'B', 'D'] } }; A.equal(regla(mal, 'fallas', [c26]).estado, 'ok'); A.equal(regla(mal, 'descanso-semanal', [c26]).estado, 'falla'); // b11: guardia el 18, Fallas el 19, refuerzo el 21 y guardia el 23
 });
 test('Revisión: dos días negros de diciembre pasado no son un aviso de este año', () => {
   const p = copia(c26), pon3 = (f, t) => { const i = M.fechas.idx('2026-' + f); p.titular = p.titular.slice(0, i) + t + p.titular.slice(i + 1); }; pon3('12-24', 'F'); pon3('12-31', 'F'); A.equal(regla(rec, 'navidad-doble', [p]).casos.length, 0);
@@ -157,7 +157,7 @@ test('X11 · la revisión del tipo 2026: refuerzos en descanso, Fallas y orden d
   x.refuerzo[i] = v.turno.toLowerCase() + '11'; A.equal(regla(x, 'bloque-descanso', []).estado, 'aviso');
   const y = copia(c26), j = M.fechas.idx(v.ini) - 2; y.titular = y.titular.slice(0, j) + v.turno + y.titular.slice(j + 1); A.equal(regla(y, 'bloque-orden', []).estado, 'aviso');
   const fi = M.fechas.idx('2026-03-19'), fuera = t.fuera[fi]; const z = copia(c26); z.fallas = { f: '2026-03-19', turnos: [fuera, ...M.TURNOS.filter(q => q !== fuera && q !== z.titular[fi] && q !== z.titular[fi + 1] && q !== z.titular[fi - 1]).slice(0, 2)], horas: 9 };
-  A.ok(regla(z, 'fallas-salida', []).casos.some(k => k.t.includes('descanso')));
+  A.ok(regla(z, 'fallas-fuera', []).casos.some(k => k.t.includes('descanso'))); A.equal(regla(apr, 'fallas-fuera'), undefined);
 });
 
 test('X11 · un 2027 del tipo 2026 generado: esqueleto intacto, sin refuerzos en descanso y sin normas incumplidas', () => {
@@ -167,4 +167,15 @@ test('X11 · un 2027 del tipo 2026 generado: esqueleto intacto, sin refuerzos en
   const a = M.auditar(g, [c26]); A.equal(a.resumen.fallan, 0, a.reglas.filter(r => r.estado === 'falla').map(r => r.id).join());
   A.equal(a.reglas.find(r => r.id === 'bloque-descanso').estado, 'ok'); A.equal(a.reglas.find(r => r.id === 'bloque-orden').estado, 'ok');
   const fi = M.fechas.idx('2027-03-19'), t = M.tipoCalendario(g); A.ok(!g.fallas.turnos.includes(t.fuera[fi]));
+});
+
+test('Fallas · ir a Fallas se reparte entre años: avisa si un turno va dos veces más que otro', () => {
+  const m = (y, f) => ({ ...rec, anyo: y, fallas: { f: y + '-03-19', turnos: f, horas: 9 } });
+  A.equal(regla(rec, 'fallas-reparto', [c26]).estado, 'ok');
+  const prev = [m(2026, ['A', 'C', 'D']), m(2025, ['A', 'C', 'D'])]; A.equal(regla(rec, 'fallas-reparto', prev).estado, 'aviso'); // A, C y D: 3 veces; B, E y F: 0
+});
+
+test('Días negros sin refuerzo, salvo que se permita en Reglas', () => {
+  A.equal(regla(rec, 'ref-negros').estado, 'ok'); const q = copia(rec), i = M.fechas.idx('2027-01-06'); q.refuerzo[i] = 'a11';
+  A.equal(regla(q, 'ref-negros').estado, 'falla'); A.equal(M.auditar(q, [], { refNegros: 1 }).reglas.find(r => r.id === 'ref-negros'), undefined);
 });

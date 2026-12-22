@@ -236,7 +236,7 @@ details.mas>summary{cursor:pointer;font-weight:600;padding:8px 0}
 (function (raiz) {
   'use strict';
   const TURNOS = ['A', 'B', 'C', 'D', 'E', 'F'];
-  const REGLAS = { jornada: 1632.5, horasGuardia: 24, formacion: 2, agp: 2, maxMes: 9, descansoMinH: 12, descansoSemanalH: 32, vacMinDias: 7, separacionRefuerzos: 60 };
+  const REGLAS = { jornada: 1632.5, horasGuardia: 24, formacion: 2, agp: 2, maxMes: 9, descansoMinH: 12, descansoSemanalH: 32, vacMinDias: 7, separacionRefuerzos: 60, refNegros: 0 };
 
   /* ---------- fechas ---------- */
   const DIA = 864e5;
@@ -402,14 +402,25 @@ details.mas>summary{cursor:pointer;font-weight:600;padding:8px 0}
 
     casos = [];
     if (cal.fallas && cal.fallas.turnos) { const i = idx(cal.fallas.f); for (const t of cal.fallas.turnos) { if (tit(i) === t) casos.push({ f: F(i), t: `Turno ${t} está de guardia esa noche` }); if (tit(i + 1) === t) casos.push({ f: F(i), t: `Turno ${t} entra de guardia al día siguiente` }); if (P.vac[t][i]) casos.push({ f: F(i), t: `Turno ${t} está de vacaciones` });
-        for (const j of [i, i + 1]) if (refuerzoDe(ref(j)) === t) casos.push({ f: F(j), t: `${ref(j)}: refuerzo el ${corta(F(j))} y su turno va a la noche de Fallas` }); }
+      }
       if (cal.fallas.horas && cal.fallas.horas !== 9) casos.push({ f: F(i), t: `Refuerzo de ${cal.fallas.horas} h: el acuerdo fija 9 h` }); }
     add('fallas', 'norma', 'Refuerzo de la noche de Fallas', 'Acuerdo, art. 18', casos, cal.fallas && cal.fallas.turnos ? 'Turnos ' + cal.fallas.turnos.join(', ') + ' (9 h)' : '');
     if (!cal.fallas || !cal.fallas.turnos) Object.assign(res[res.length - 1], { estado: 'aviso', resumen: 'Sin comprobar', casos: [{ f: `${y}-03-19`, t: 'No se sabe qué turnos refuerzan esa noche. Indícalo tocando el 19 de marzo en el cuadrante' }] });
 
+    /* Tipo de 2026: el turno que está fuera del bloque no va a Fallas. */
+    { const t14 = tipoCalendario(cal); if (t14.tipo === '1-4') { casos = []; if (cal.fallas && cal.fallas.turnos) { const i = idx(cal.fallas.f); if (t14.fuera[i] && cal.fallas.turnos.includes(t14.fuera[i])) casos.push({ f: F(i), t: `Turno ${t14.fuera[i]}: está fuera, en sus días de descanso o de vacaciones, y va a Fallas` }); }
+      add('fallas-fuera', 'equidad', 'A Fallas no va el turno que está fuera del bloque', 'Decisión del 21/12/2026 para este tipo de calendario', casos, 'El turno que está fuera no va'); } }
+    /* El 19 y el 20 de marzo no hay refuerzos por subíndice: así vienen todos los cuadrantes del servicio. Así nadie de un turno que va a Fallas se queda sin ir por reforzar. */
     casos = [];
-    if (cal.fallas && cal.fallas.turnos) { const i = idx(cal.fallas.f); for (const t of cal.fallas.turnos) if (tit(i - 1) === t) casos.push({ f: F(i), t: `Turno ${t}: sale de guardia el ${corta(F(i))} a las 8:00 y va esa noche a Fallas` }); { const t14 = tipoCalendario(cal); if (t14.tipo === '1-4' && t14.fuera[i] && cal.fallas.turnos.includes(t14.fuera[i])) casos.push({ f: F(i), t: `Turno ${t14.fuera[i]}: está fuera, en sus días de descanso o de vacaciones, y va a Fallas` }); } const r = ref(i - 1); if (r && cal.fallas.turnos.includes(refuerzoDe(r))) casos.push({ f: F(i - 1), t: `${r}: refuerzo el ${corta(F(i - 1))}, sale a las 8:00 del ${corta(F(i))} y su turno va esa noche a Fallas` }); }
-    add('fallas-salida', 'equidad', 'A Fallas no va quien sale de guardia esa mañana', 'Criterio de esta revisión, para no apurar el descanso de 12 h', casos, 'Nadie sale de guardia o de refuerzo y va a Fallas el mismo día');
+    { const i = idx(y + '-03-19'); for (const j of [i, i + 1]) if (ref(j)) casos.push({ f: F(j), t: `${ref(j)}: refuerzo el ${corta(F(j))}` }); }
+    add('fallas-refuerzo', 'norma', 'Sin refuerzos el 19 ni el 20 de marzo', 'Así vienen los cuadrantes del servicio (2026 y firmado de 2027); indicación del 22/12/2026', casos, 'Ninguno');
+    if (!R.refNegros) { casos = []; for (const x of cal.negros || []) { const j = idx(x.f); if (x.f.slice(5) !== '03-19' && ref(j)) casos.push({ f: x.f, t: `${ref(j)}: refuerzo el ${corta(x.f)}` }); }
+      add('ref-negros', 'norma', 'Sin refuerzos en los días negros', 'Así vienen los cuadrantes del servicio; se puede cambiar en Reglas', casos, 'Ninguno'); }
+    /* Quién va a Fallas, repartido entre años: cuenta este año y hasta cinco anteriores con los turnos de Fallas conocidos. */
+    casos = [];
+    if (cal.fallas && cal.fallas.turnos) { const L = [cal, ...prev.filter(c => c.anyo < y && c.anyo >= y - 5 && c.fallas && c.fallas.turnos)], k = {}; TURNOS.forEach(t => k[t] = L.filter(c => c.fallas.turnos.includes(t)).length); const v = Object.values(k);
+      if (L.length > 1 && Math.max(...v) - Math.min(...v) > 2) casos.push({ f: cal.fallas.f, t: `Veces en Fallas en ${L.length} años: ` + TURNOS.map(t => `${t} ${k[t]}`).join(' · ') }); }
+    add('fallas-reparto', 'equidad', 'Ir a Fallas se reparte entre los turnos', 'Criterio de esta revisión: son horas extra que todos quieren', casos, 'Como mucho, dos veces de diferencia');
     const t14 = tipoCalendario(cal);
     if (t14.tipo === '1-4') {
       casos = []; for (let i = 0; i < n; i++) { const o = t14.descanso[i]; if (!o) continue; if (cal.titular[i] === o) casos.push({ f: F(i), t: `Turno ${o}: guardia el ${corta(F(i))}, en sus días de descanso` }); const r = cal.refuerzo[i]; if (r && refuerzoDe(r) === o) casos.push({ f: F(i), t: `${r}: refuerzo el ${corta(F(i))}, en los días de descanso de su turno` }); }
@@ -731,14 +742,14 @@ details.mas>summary{cursor:pointer;font-weight:600;padding:8px 0}
 
     /* Fase 2: refuerzos */
     const tit = mejor.tit;
-    /* Noche de Fallas: turnos que ni están de guardia, ni entran al día siguiente, ni están de vacaciones. Tampoco el que sale de guardia esa mañana, salvo que no quede otro. Si sobra alguno, primero los que no hicieron la cremà el año anterior. */
-    const fi = idx(y + '-03-19'), penaF = k => atras.reduce((c, b, q) => { const g = d => b.titular[idx(`${b.anyo}-03-${d}`)] === TURNOS[k]; return c + (g('19') ? (q ? 1.5 : 6) : 0) + (g('20') ? (q ? .5 : 2) : 0) + (b.fallas && b.fallas.turnos && b.fallas.turnos.includes(TURNOS[k]) ? (q ? .3 : .6) : 0); }, tit[fi - 1] === k ? 100 : 0);
+    /* Noche de Fallas: turnos que ni están de guardia, ni entran al día siguiente, ni están de vacaciones (ni fuera, en el tipo de 2026). Si sobra alguno, primero los que menos han ido en los años anteriores y los que no hicieron la cremà; a igualdad, mejor no el que sale de guardia esa mañana, que tiene el descanso más justo (puede ir, pero solo si toca por reparto). */
+    const fi = idx(y + '-03-19'), penaF = k => atras.reduce((c, b, q) => { const g = d => b.titular[idx(`${b.anyo}-03-${d}`)] === TURNOS[k]; return c + (g('19') ? (q ? 1.5 : 6) : 0) + (g('20') ? (q ? .5 : 2) : 0) + (b.fallas && b.fallas.turnos && b.fallas.turnos.includes(TURNOS[k]) ? (q ? .3 : .6) : 0); }, 0) + 3 * prev.filter(b => b.anyo < y && b.anyo >= y - 5 && b.fallas && b.fallas.turnos && b.fallas.turnos.includes(TURNOS[k])).length + (tit[fi - 1] === k ? 1 : 0);
     const fturnos = TURNOS.map((t, k) => k).filter(k => k !== tit[fi] && k !== tit[fi + 1] && !P.vac[TURNOS[k]][fi] && !descDe[k][fi]).sort((a, b) => penaF(a) - penaF(b) || a - b).slice(0, 3).sort().map(k => TURNOS[k]);
     const subs = [], turnoSub = []; TURNOS.forEach((t, k) => subindices(t).forEach(s => { subs.push(s); turnoSub.push(k); }));
     const NS = subs.length, apto = []; // coste de poner un refuerzo del turno t el día i
     for (let t = 0; t < T; t++) { const w = new Float64Array(n); for (let i = 0; i < n; i++) {
       const g = j => j >= 0 ? (j < n ? tit[j] === t : false) : ant ? ant.titular[nA + j] === TURNOS[t] : false;
-      if (vacDe[t][i] || descDe[t][i] || g(i) || g(i - 1) || g(i + 1)) w[i] = 5000; else if ((i === fi || i === fi + 1) && fturnos.includes(TURNOS[t])) w[i] = 5000; else if (P.negro[i] || (i === crema || i === crema + 1) && cremaAntes.includes(t) || parAntes[i] && parAntes[i].includes(t)) w[i] = 300; else if (vispera[t][i]) w[i] = W.vispera; else if (i === fi - 1 && fturnos.includes(TURNOS[t])) w[i] = 5000; else if ([-2, -1, 1, 2].some(q => vacDe[t][i + q])) w[i] = 200; else if (g(i - 2) || g(i + 2)) w[i] = 1;
+      if (vacDe[t][i] || descDe[t][i] || g(i) || g(i - 1) || g(i + 1)) w[i] = 5000; else if (i === fi || i === fi + 1) w[i] = 5000; else if (P.negro[i] && !R.refNegros) w[i] = 5000; else if (P.negro[i] || (i === crema || i === crema + 1) && cremaAntes.includes(t) || parAntes[i] && parAntes[i].includes(t)) w[i] = 300; else if (vispera[t][i]) w[i] = W.vispera; else if ([-2, -1, 1, 2].some(q => vacDe[t][i + q])) w[i] = 200; else if (g(i - 2) || g(i + 2)) w[i] = 1;
       if (w[i] < 5000) for (let a = i - 6; a <= i; a++) { let k = 0, ok = false; for (let j = a; j < a + 7; j++) { k = j === i || g(j) || j === fi && fturnos.includes(TURNOS[t]) ? 0 : k + 1; if (k > 1) ok = true; } if (!ok) { w[i] = 5000; break; } } } apto.push(w); }
     const baseRef = base ? base.refuerzo.map(r => r ? subs.indexOf(r) : -1) : null;
     const cuatr = i => Math.floor(mes[i] / 4), dias = subs.map(() => []);
@@ -1137,11 +1148,13 @@ const AYUDA = {
   'descanso-semanal': 'Cada semana tiene que haber al menos 32 horas seguidas sin trabajar. La noche de Fallas cuenta como trabajo (de 20:00 a 5:00, como dice el cuadrante firmado). Falla cuando a una persona se le juntan guardias y refuerzos y no le queda ese hueco.',
   'vac-sin-guardias': 'Durante sus vacaciones, un turno no tiene guardias ni refuerzos.',
   'vac-periodos': 'Todos los turnos tienen el mismo número de periodos de vacaciones, y ninguno dura menos de siete días.',
-  fallas: 'La noche del 19 de marzo refuerzan los turnos que decide la Jefatura, y se pagan 9 horas. No pueden ser el que ya está de guardia, el que entra al día siguiente ni uno que esté de vacaciones, y sus personas no hacen otro refuerzo el 19 ni el 20. Si no se indican los turnos, no se puede comprobar.',
+  fallas: 'La noche del 19 de marzo refuerzan los turnos que decide la Jefatura, y se pagan 9 horas. No pueden ser el que ya está de guardia, el que entra al día siguiente ni uno que esté de vacaciones. Si no se indican los turnos, no se puede comprobar.',
   'bloque-descanso': 'En los calendarios como el de 2026, cada turno está fuera un bloque de 14 días de cada seis: 6 de descanso y 8 de vacaciones. En los días de descanso no tiene ni guardias ni refuerzos.',
   'bloque-orden': 'En los calendarios como el de 2026, los turnos se turnan siempre igual: cada día trabaja, de los cinco que no están fuera, el que más tiempo lleva sin guardia. Si un día no sigue ese orden, se avisa.',
-  'fallas-salida': 'A la noche de Fallas no va quien sale de guardia o de refuerzo esa misma mañana a las 8:00: le quedarían muy pocas horas de descanso. Por eso van los tres turnos que no trabajan ni el 18, ni el 19, ni el 20.',
-  'negro-repetido': 'Los días negros son Año Nuevo, Reyes, San José, Nochebuena, Navidad y Nochevieja. El turno que está de guardia uno de ellos no lo está el mismo día en los dos años siguientes. Se miran los turnos, no los refuerzos.',
+  'fallas-refuerzo': 'El 19 y el 20 de marzo no se pone ningún refuerzo por subíndice: así vienen todos los cuadrantes del servicio. Así nadie de un turno que va a Fallas se queda sin ir por estar reforzando.',
+  'ref-negros': 'En los días negros (1 y 6 de enero, 24, 25 y 31 de diciembre) no se pone ningún refuerzo por subíndice, como en los cuadrantes del servicio. Se puede permitir en Reglas.',
+  'fallas-fuera': 'En el calendario de bloques de 14 días, el turno que está fuera (en sus días de descanso o de vacaciones) no va a la noche de Fallas.',
+  'fallas-reparto': 'Ir a la noche de Fallas son horas extra que todos quieren. Se cuenta cuántas veces ha ido cada turno este año y los cinco anteriores; avisa si uno lleva dos veces más que otro. A Fallas solo no van los turnos que trabajan el 19 y el 20; el que sale de guardia el 19 por la mañana sí puede ir.',  'negro-repetido': 'Los días negros son Año Nuevo, Reyes, San José, Nochebuena, Navidad y Nochevieja. El turno que está de guardia uno de ellos no lo está el mismo día en los dos años siguientes. Se miran los turnos, no los refuerzos.',
   'navidad-doble': 'Un mismo turno no está de guardia dos días negros en las mismas Navidades, contando desde Nochebuena hasta Reyes. Se miran los turnos, no los refuerzos.',
   'negros-acumulado': 'Se suman los días negros de los años cargados. Entre el turno que más lleva y el que menos no debe haber más de uno de diferencia.',
   'vispera-vacaciones': 'Una guardia acaba a las 8 de la mañana del día siguiente. Si un turno trabaja la víspera, empieza las vacaciones saliendo de guardia y pierde parte del primer día.',
@@ -1490,14 +1503,14 @@ function vistaGenerar() {
   <div class="lista">${G.vac.map((v, i) => filaVac(v, i, 'data-l="vac"', 'data-q="vac"', v.ini && v.fin ? nd(v) + ' días' : '')).join('')}</div></div>`}</div>`;
   resultados();
 }
-/* En el tipo de 2026 solo quedan dos turnos libres alrededor del 19 de marzo: que vaya a Fallas el que sale de guardia esa mañana no se puede evitar, y no se sigue buscando por eso. */
+/* En el tipo de 2026, lo que depende solo del orden fijo de los bloques no se puede quitar y no se sigue buscando por eso. */
 const puntosG = a => M.puntos(G.tipo !== '1-4' ? a : { ...a, reglas: a.reglas.filter(r => !ESQ14.includes(r.id)) });
 function panel14(serie) {
   const v = G.vac.slice().sort((a, b) => a.ini < b.ini ? -1 : 1);
   return `<div><div class="cab"><h3>Bloques y vacaciones</h3></div><p class="peq">Bloques de 14 días, de jueves a miércoles. En cada uno, un turno está fuera: normalmente 6 días de descanso y 8 de vacaciones. Los otros cinco se turnan: cada día trabaja el que más tiempo lleva sin guardia. En Navidad trabajan los seis.</p>
   ${serie ? '<p class="peq mut">El orden de los bloques lo elige el programa cada año, para no repetir la cremà ni los festivos y para igualar sábados y domingos.</p>' : `<p class="peq">Orden de los bloques, elegido por el programa: <b>${G.orden.join(' · ')}</b>. Procura no repetir la cremà ni los festivos de los años anteriores e igualar sábados, domingos y días rojos. Si no se puede, sale como aviso.</p>
-  <p class="peq mut">Si las vacaciones de un bloque cogen el 19 o el 20 de marzo, se adelantan para que acaben el 18, como hizo el servicio en 2026 (si no caben, se quedan donde están y sale aviso). El turno que está fuera no hace refuerzos en sus días de descanso ni va a Fallas.</p>
-  <p class="peq mut"><b>Límites de este tipo.</b> El orden de los bloques es fijo, así que algunos criterios pueden no poder cumplirse: festivos que se repiten, días rojos acumulados o fines de semana. Y alrededor del 19 de marzo solo quedan dos turnos libres: si van tres a Fallas, va el que sale de guardia esa mañana. Esos avisos se marcan como inevitables.</p>
+  <p class="peq mut">Si las vacaciones de un bloque cogen el 19 o el 20 de marzo, se adelantan para que acaben el 18, como hizo el servicio en 2026 (si no caben, se quedan donde están y sale aviso). El turno que está fuera no hace refuerzos en sus días de descanso ni va a Fallas. A Fallas van los dos turnos libres y el que sale de guardia el 19 por la mañana.</p>
+  <p class="peq mut"><b>Límites de este tipo.</b> El orden de los bloques es fijo, así que algunos criterios pueden no poder cumplirse: festivos que se repiten, días rojos acumulados o fines de semana. Esos avisos se marcan como inevitables.</p>
   <details class="mas"><summary>Vacaciones de cada turno (4 periodos de 8 días)</summary><div class="scroll"><table class="cifras-t"><thead><tr><th>Turno</th><th>Periodos</th></tr></thead><tbody>${T.map(t => `<tr><td><b>${t}</b></td><td>${v.filter(q => q.turno === t).map(q => `${FX.corta(q.ini)} a ${FX.corta(q.fin)}`).join(' · ')}</td></tr>`).join('')}</tbody></table></div></details>`}</div>`;
 }
 const filaVac = (v, i, a, q, n) => `<div class="f"><select ${a} data-k="turno" data-n="${i}" aria-label="Turno">${T.map(t => `<option${t === v.turno ? ' selected' : ''}>${t}</option>`).join('')}</select><input type="date" value="${esc(v.ini)}" ${a} data-k="ini" data-n="${i}" aria-label="Desde"><input type="date" value="${esc(v.fin)}" ${a} data-k="fin" data-n="${i}" aria-label="Hasta"><span class="peq mut">${n}</span><button class="b" style="padding:0" ${q} data-n="${i}" aria-label="Quitar">×</button></div>`;
@@ -1567,9 +1580,9 @@ const movidas = c => c.ajustes?.length ? 'Vacaciones ajustadas para que todos te
 /* Qué le queda a un calendario y por qué. */
 const forzado = c => { const k = 'f|' + c.anyo + '|' + previos(c.anyo).map(x => x.id + (x.v || 0)); if (!cache.has(k)) cache.set(k, M.negrosForzados(c.anyo, previos(c.anyo), c.vacaciones)); return cache.get(k); };
 /* En el tipo de 2026 el orden de los bloques es fijo: lo que depende solo de él no se puede quitar retocando días. */
-const ESQ14 = ['fallas-salida', 'festivo-repetido', 'rojos-acumulado', 'finde', 'findes-seguidos'], es14 = c => M.tipoCalendario(c).tipo === '1-4';
+const ESQ14 = ['festivo-repetido', 'rojos-acumulado', 'finde', 'findes-seguidos'], es14 = c => M.tipoCalendario(c).tipo === '1-4';
 const quedan = c => audita(c).reglas.filter(r => r.estado !== 'ok').map(r => ({ r, sin: M.NEGRAS.includes(r.id) && forzado(c), fijo14: es14(c) && ESQ14.includes(r.id) }));
-const NOTA14 = { 'fallas-salida': 'No se puede evitar con este tipo de calendario: el 18, el 19 y el 20 de marzo trabajan tres turnos y otro está fuera, así que solo quedan dos libres; para que vayan tres, va el que sale de guardia.', general: 'Viene del orden fijo de los bloques: no se puede quitar cambiando días sin romper ese orden.' };
+const NOTA14 = { general: 'Viene del orden fijo de los bloques: no se puede quitar cambiando días sin romper ese orden.' };
 const NOTAFIJA = (y, k) => k === 'vacaciones' ? `No se puede evitar con estas vacaciones: por cómo quedó ${y - 1}, repartir los días negros de ${y} deja siempre algún aviso de días negros.` : `No se puede evitar: por cómo quedó ${y - 1}, repartir los días negros de ${y} deja siempre un aviso, estén las vacaciones en el puesto que estén.`;
 const pega = c => { const L = quedan(c); return L.length ? `<ul class="peq queda">${L.map(({ r, sin, fijo14 }) => `<li><b>${esc(r.nombre)}.</b> ${esc(r.casos[0]?.t || r.resumen)}${r.casos.length > 1 ? ` (y ${r.casos.length - 1} ${r.casos.length > 2 ? 'casos' : 'caso'} más)` : ''}. ${sin ? NOTAFIJA(c.anyo, forzado(c)) : fijo14 ? esc(NOTA14[r.id] || NOTA14.general) : esc(REMEDIO[r.id] || REMEDIO.general)}</li>`).join('')}</ul>` : ''; };
 const cierre = L => { const Q = L.map(quedan), m = Q.filter(q => q.length).length, f = Q.filter(q => q.length && q.every(x => x.sin || x.fijo14)).length; return !m ? '' : m === f ? 'Lo que queda pendiente no se puede evitar: viene de años anteriores o del orden fijo de los bloques. Debajo tienes el motivo.' : 'Debajo tienes lo que queda y cómo quitarlo. Una búsqueda más larga suele resolverlo.'; };
@@ -1726,13 +1739,14 @@ const PARAM = [
   ['maxMes', 'Máximo de guardias de una persona al mes', 4, 15, 1, 'Acuerdo, art. 10: 9.'],
   ['vacMinDias', 'Días mínimos de cada periodo de vacaciones', 1, 30, 1, 'Acuerdo, art. 16: 7.'],
   ['separacionRefuerzos', 'Días mínimos entre dos refuerzos de una persona', 0, 120, 1, 'Criterio de reparto: 60.'],
+  ['refNegros', 'Refuerzos en días negros', 0, 1, 1, 'En los cuadrantes del servicio no hay ninguno. El 19 y el 20 de marzo nunca los hay.', ['No', 'Sí']],
 ];
 function vistaReglas() {
   const R = { ...M.REGLAS, ...RU }, ob = M.guardiasObjetivo(R), c = act(), a = audita(c), cambiadas = Object.keys(RU).length;
   const grupo = (g, tit, sub) => `<h3 style="margin-top:26px">${tit}</h3><p class="mut">${sub}</p><div class="lista-reglas">${a.reglas.filter(r => r.grupo === g).map(r => `<article><h4>${esc(r.nombre)}</h4><p>${esc(AYUDA[r.id] || '')}</p><p class="src">De dónde sale: ${esc(r.base)}.</p></article>`).join('')}</div>`;
   $('v-reglas').innerHTML = `<h2>Reglas del calendario</h2><p class="lead mut">Todo lo que comprueba la revisión y respeta el generador, explicado y con su fuente. Las cifras se cambian aquí: la revisión y el generador las usan al momento, en este navegador.</p>
   <div class="cab"><h3>Cifras que se pueden cambiar</h3>${cambiadas ? `<button class="b" id="rg-reset">Volver a las cifras del acuerdo</button>` : ''}</div>
-  <div class="cifras">${PARAM.map(([k, n, lo, hi, st, nota]) => `<label class="${k in RU ? 'cambiada' : ''}"><span>${n}</span><input type="number" min="${lo}" max="${hi}" step="${st}" data-p="${k}" value="${R[k]}"><small>${esc(nota)}${k in RU ? ` Cambiada: la del acuerdo es ${String(M.REGLAS[k]).replace('.', ',')}.` : ''}</small></label>`).join('')}</div>
+  <div class="cifras">${PARAM.map(([k, n, lo, hi, st, nota, sel]) => `<label class="${k in RU ? 'cambiada' : ''}"><span>${n}</span>${sel ? `<select data-p="${k}">${sel.map((o, i) => `<option value="${i}"${+R[k] === i ? ' selected' : ''}>${o}</option>`).join('')}</select>` : `<input type="number" min="${lo}" max="${hi}" step="${st}" data-p="${k}" value="${R[k]}">`}<small>${esc(nota)}${k in RU ? ` ${sel ? `Cambiada: lo habitual es «${sel[M.REGLAS[k]]}».` : `Cambiada: la del acuerdo es ${String(M.REGLAS[k]).replace('.', ',')}.`}` : ''}</small></label>`).join('')}</div>
   <p class="${ob < 60 ? 'nota error' : 'nota'}">Con estas cifras, cada persona hace <b>${ob} guardias</b> al año en el cuadrante${ob >= 61 ? `: 60 o 61 con su turno y ${ob - 61} o ${ob - 60} de refuerzo` : ''}.${ob < 60 ? ' No llega a las 60 o 61 del ritmo de seis turnos: no se puede generar un calendario así. Haría falta otro turno, compensar guardias o pagarlas.' : ''}</p>
   <p class="peq mut">Un calendario creado con otras cifras guarda las suyas y se revisa con ellas. Una regla de un tipo nuevo, que no esté en esta lista, hay que añadirla al programa.</p>
   ${grupo('norma', 'Normas', 'Si un calendario incumple una, está mal.')}${grupo('equidad', 'Criterios de reparto', 'Equidad entre turnos y personas. Si no se cumplen, el calendario vale, pero es mejorable.')}${grupo('preferencia', 'Preferencias', 'Se procuran cuando no rompen nada más importante. No cuentan como fallo.')}`;

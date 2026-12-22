@@ -58,10 +58,10 @@ from datetime import date, datetime, timedelta
 TURNOS = "ABCDEF"
 SUBS = [f"{i}{j}" for i in range(1, 6) for j in range(1, 4)]
 NORMAS = ["cobertura", "jornada", "descanso12", "maximo-mes", "descanso-semanal",
-          "vac-sin-guardias", "vac-periodos", "fallas"]
+          "vac-sin-guardias", "vac-periodos", "fallas", "fallas-refuerzo", "ref-negros"]
 EQUIDAD = ["negro-repetido", "navidad-doble", "negros-acumulado", "vispera-vacaciones",
            "vac-iguales", "ref-cuatrimestre", "ref-separacion", "ref-rojos",
-           "rojos-acumulado", "ritmo", "crema", "fallas-salida", "bloque-descanso", "bloque-orden"]
+           "rojos-acumulado", "ritmo", "crema", "fallas-fuera", "fallas-reparto", "bloque-descanso", "bloque-orden"]
 PREFERENCIAS = ["pareja"]  # se informan, no cuentan como aviso
 IDS = NORMAS + EQUIDAD + PREFERENCIAS
 H = timedelta(hours=1)
@@ -95,6 +95,7 @@ class Cal:
         self.negros = {s2d(x["f"]): x.get("n", "") for x in raw.get("negros", [])}
         self.senalados = {s2d(x["f"]) for x in raw.get("senalados", [])}
         self.fallas = raw.get("fallas") or {}
+        self.reglas = raw.get("reglas") or {}
 
     def dia(self, i):
         return self.d0 + timedelta(days=i)
@@ -354,6 +355,15 @@ def auditar(cal, prev=None, prev2=None, antiguos=()):
     R["vispera-vacaciones"] = _colapsa(R["vispera-vacaciones"])
 
     # ---------- fallas ----------
+    # Días negros sin refuerzo, salvo que el calendario se haga con la opción de permitirlos (reglas.refNegros).
+    if not cal.reglas.get("refNegros"):
+        for d in sorted(cal.negros):
+            if (d.month, d.day) != (3, 19) and cal.ref(d):
+                R["ref-negros"].append(f"{d2s(d)}: refuerzo de {cal.ref(d)} en día negro")
+    # El 19 y el 20 de marzo no hay refuerzos (así vienen los cuadrantes del servicio).
+    for d in (date(cal.anyo, 3, 19), date(cal.anyo, 3, 20)):
+        if cal.ref(d):
+            R["fallas-refuerzo"].append(f"{d2s(d)}: refuerzo de {cal.ref(d)}")
     f = cal.fallas
     if not f or not f.get("f"):
         R["fallas"].append("no hay noche de Fallas definida")
@@ -373,22 +383,17 @@ def auditar(cal, prev=None, prev2=None, antiguos=()):
                     R["fallas"].append(f"{d2s(fd)}: el turno {t} va a Fallas y entra de guardia al día siguiente ({d2s(sig)})")
                 if cal.en_vacaciones(t, fd):
                     R["fallas"].append(f"{d2s(fd)}: el turno {t} va a Fallas y está de vacaciones")
-            ayer = fd - timedelta(days=1)
-            for t in ts:
-                if cal.tit(ayer) == t:
-                    R["fallas-salida"].append(f"{d2s(fd)}: el turno {t} sale de guardia a las 8:00 y va esa noche a Fallas")
-            r18 = cal.ref(ayer)
-            if r18 and r18[0].upper() in ts:
-                R["fallas-salida"].append(f"{d2s(ayer)}: {r18} sale de refuerzo a las 8:00 del {d2s(fd)} y su turno va esa noche a Fallas")
             bq = bloques(cal)
             if bq:
                 k = (fd - bq[0]).days // 14
                 if 0 <= k < 24 and bq[1][k % 6] in ts:
-                    R["fallas-salida"].append(f"{d2s(fd)}: el turno {bq[1][k % 6]} está fuera de los turnos de ese bloque (descanso o vacaciones) y va a Fallas")
-            for d in (fd, sig):
-                r = cal.ref(d)
-                if r and r[0].upper() in ts:
-                    R["fallas"].append(f"{d2s(fd)}: {r} va a Fallas con su turno y tiene refuerzo el {d2s(d)}")
+                    R["fallas-fuera"].append(f"{d2s(fd)}: el turno {bq[1][k % 6]} está fuera de los turnos de ese bloque (descanso o vacaciones) y va a Fallas")
+            # Reparto entre años: este y hasta cinco anteriores de los que se sabe quién fue.
+            anos = [cal] + [c for c in [prev, prev2, *antiguos] if c and c.anyo < cal.anyo and c.anyo >= cal.anyo - 5 and (c.fallas or {}).get("turnos")]
+            if len(anos) > 1:
+                veces = {t: sum(t in c.fallas["turnos"] for c in anos) for t in TURNOS}
+                if max(veces.values()) - min(veces.values()) > 2:
+                    R["fallas-reparto"].append(f"veces en Fallas en {len(anos)} años: " + ", ".join(f"{t} {veces[t]}" for t in TURNOS))
 
     # ---------- negros ----------
     def negros_persona(c, p):

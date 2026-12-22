@@ -12,7 +12,7 @@ Fuente principal: Acuerdo sobre condiciones de trabajo del personal empleado pú
 | Descanso semanal | 32 h seguidas en cualquier periodo de 7 días, empiece a la hora que empiece. Con guardias de 24 h, equivale a dos días libres seguidos; cerca de la noche de Fallas (20:00 a 5:00) se comprueba cada media hora | Regla del servicio (documento «Reglas»); no está en número en el acuerdo |
 | Vacaciones | Turno completo; en ellas no se hacen guardias; mínimo 7 días naturales por periodo; 165 h ya descontadas | Art. 16 |
 | Periodos de vacaciones | El mismo número para cada turno | README del servicio |
-| Noche de Fallas | Se pagan 9 h, sean cuales sean las trabajadas. El acuerdo no fija la hora de inicio ni cuántos turnos refuerzan: lo decide la Jefatura. No van quienes trabajan esa noche ni quienes entran al día siguiente, tampoco de refuerzo | Art. 18 |
+| Noche de Fallas | Se pagan 9 h, sean cuales sean las trabajadas. El acuerdo no fija la hora de inicio ni cuántos turnos refuerzan: lo decide la Jefatura. No van quienes trabajan esa noche ni quienes entran al día siguiente | Art. 18 |
 
 ## Equidad (criterios de reparto)
 | Criterio | Fuente |
@@ -28,12 +28,15 @@ Fuente principal: Acuerdo sobre condiciones de trabajo del personal empleado pú
 | Ningún refuerzo a dos días o menos de las vacaciones | Así es en el firmado de 2027 |
 | La cremà (19 de marzo) y el día siguiente (20): quien trabajó uno de los dos no trabaja ninguno en los dos años siguientes | Regla del servicio, 21/12/2026 |
 | Ningún turno trabaja tres fines de semana seguidos | Revisión independiente |
-| A la noche de Fallas no va quien sale de guardia o de refuerzo esa mañana a las 8:00. En la práctica van los tres turnos que no trabajan el 18, el 19 ni el 20 de marzo | Criterio de esta revisión, 21/12/2026, para no apurar el descanso de 12 h |
+| A la noche de Fallas solo no van los turnos que trabajan el 19 y el 20 de marzo. Quien sale de guardia el 19 por la mañana sí puede ir. Se mira por turnos enteros | Indicación del usuario, 22/12/2026 (así se hace en el servicio) |
+| En los días negros no hay refuerzos por subíndice (`ref-negros`, norma). Se puede permitir en Reglas (opción «Refuerzos en días negros») | Así vienen los cuadrantes del servicio; indicación del usuario, 22/12/2026 |
+| El 19 y el 20 de marzo no hay refuerzos por subíndice (`fallas-refuerzo`, norma). Así nadie de un turno que va a Fallas se queda sin ir por reforzar | Así vienen los cuadrantes del servicio (2026 y firmado de 2027); indicación del usuario, 22/12/2026 |
+| Ir a Fallas se reparte entre los turnos: contando este año y los cinco anteriores, ningún turno va más de dos veces que otro | Criterio de esta revisión, 22/12/2026: son horas extra que todos quieren |
 | La noche de Fallas cuenta como trabajo para el descanso semanal de 32 h: de 20:00 del 19 a 5:00 del 20 (9 h) | Nota del cuadrante firmado de 2027 (Decreto 2026-1770) |
 | Calendario del tipo de 2026: bloques de 14 días de jueves a miércoles desde la semana del 12 al 18 de enero (24 bloques, 336 días). En cada bloque un turno está fuera: normalmente 6 días de descanso y 8 de vacaciones (al final del bloque; si así cogen el 19 o el 20 de marzo, se adelantan para que acaben el 18, como en 2026: es un supuesto sacado de un solo año). El primer bloque empieza con los cinco turnos que no están fuera en el orden contrario al de los bloques; desde ahí, cada día trabaja el que más tiempo lleva sin guardia. En Navidad trabajan los seis | Así es en el de 2026 y en la propuesta A-1 de 2027 (comprobado día a día, 21/12/2026) |
 | Tipo de 2026: en sus días de descanso del bloque, el turno no hace guardias ni refuerzos | Decisión del usuario, 21/12/2026; así es en el de 2026 |
 | Tipo de 2026: el orden de los bloques es rígido, como el del servicio, y la revisión avisa si un día no lo sigue. El orden de los turnos lo elige el programa | Decisión del usuario, 21/12/2026 |
-| Tipo de 2026: el turno que está fuera del bloque (descanso o vacaciones) no va a Fallas | Decisión del usuario, 21/12/2026 |
+| Tipo de 2026: el turno que está fuera del bloque (descanso o vacaciones) no va a Fallas (`fallas-fuera`) | Decisión del usuario, 21/12/2026 |
 | Preferencia, no cuenta como fallo: quien hace Nochebuena o Navidad no hace ninguno de los dos en los dos años siguientes; lo mismo con Nochevieja y Año Nuevo. Se procura sin descuadrar los días negros, que importan más | Petición del usuario, 21/12/2026 |
 
 ## Supuestos (cambiables en la aplicación)

@@ -5,7 +5,7 @@
 (function (raiz) {
   'use strict';
   const TURNOS = ['A', 'B', 'C', 'D', 'E', 'F'];
-  const REGLAS = { jornada: 1632.5, horasGuardia: 24, formacion: 2, agp: 2, maxMes: 9, descansoMinH: 12, descansoSemanalH: 32, vacMinDias: 7, separacionRefuerzos: 60 };
+  const REGLAS = { jornada: 1632.5, horasGuardia: 24, formacion: 2, agp: 2, maxMes: 9, descansoMinH: 12, descansoSemanalH: 32, vacMinDias: 7, separacionRefuerzos: 60, refNegros: 0 };
 
   /* ---------- fechas ---------- */
   const DIA = 864e5;
@@ -171,14 +171,25 @@
 
     casos = [];
     if (cal.fallas && cal.fallas.turnos) { const i = idx(cal.fallas.f); for (const t of cal.fallas.turnos) { if (tit(i) === t) casos.push({ f: F(i), t: `Turno ${t} está de guardia esa noche` }); if (tit(i + 1) === t) casos.push({ f: F(i), t: `Turno ${t} entra de guardia al día siguiente` }); if (P.vac[t][i]) casos.push({ f: F(i), t: `Turno ${t} está de vacaciones` });
-        for (const j of [i, i + 1]) if (refuerzoDe(ref(j)) === t) casos.push({ f: F(j), t: `${ref(j)}: refuerzo el ${corta(F(j))} y su turno va a la noche de Fallas` }); }
+      }
       if (cal.fallas.horas && cal.fallas.horas !== 9) casos.push({ f: F(i), t: `Refuerzo de ${cal.fallas.horas} h: el acuerdo fija 9 h` }); }
     add('fallas', 'norma', 'Refuerzo de la noche de Fallas', 'Acuerdo, art. 18', casos, cal.fallas && cal.fallas.turnos ? 'Turnos ' + cal.fallas.turnos.join(', ') + ' (9 h)' : '');
     if (!cal.fallas || !cal.fallas.turnos) Object.assign(res[res.length - 1], { estado: 'aviso', resumen: 'Sin comprobar', casos: [{ f: `${y}-03-19`, t: 'No se sabe qué turnos refuerzan esa noche. Indícalo tocando el 19 de marzo en el cuadrante' }] });
 
+    /* Tipo de 2026: el turno que está fuera del bloque no va a Fallas. */
+    { const t14 = tipoCalendario(cal); if (t14.tipo === '1-4') { casos = []; if (cal.fallas && cal.fallas.turnos) { const i = idx(cal.fallas.f); if (t14.fuera[i] && cal.fallas.turnos.includes(t14.fuera[i])) casos.push({ f: F(i), t: `Turno ${t14.fuera[i]}: está fuera, en sus días de descanso o de vacaciones, y va a Fallas` }); }
+      add('fallas-fuera', 'equidad', 'A Fallas no va el turno que está fuera del bloque', 'Decisión del 21/12/2026 para este tipo de calendario', casos, 'El turno que está fuera no va'); } }
+    /* El 19 y el 20 de marzo no hay refuerzos por subíndice: así vienen todos los cuadrantes del servicio. Así nadie de un turno que va a Fallas se queda sin ir por reforzar. */
     casos = [];
-    if (cal.fallas && cal.fallas.turnos) { const i = idx(cal.fallas.f); for (const t of cal.fallas.turnos) if (tit(i - 1) === t) casos.push({ f: F(i), t: `Turno ${t}: sale de guardia el ${corta(F(i))} a las 8:00 y va esa noche a Fallas` }); { const t14 = tipoCalendario(cal); if (t14.tipo === '1-4' && t14.fuera[i] && cal.fallas.turnos.includes(t14.fuera[i])) casos.push({ f: F(i), t: `Turno ${t14.fuera[i]}: está fuera, en sus días de descanso o de vacaciones, y va a Fallas` }); } const r = ref(i - 1); if (r && cal.fallas.turnos.includes(refuerzoDe(r))) casos.push({ f: F(i - 1), t: `${r}: refuerzo el ${corta(F(i - 1))}, sale a las 8:00 del ${corta(F(i))} y su turno va esa noche a Fallas` }); }
-    add('fallas-salida', 'equidad', 'A Fallas no va quien sale de guardia esa mañana', 'Criterio de esta revisión, para no apurar el descanso de 12 h', casos, 'Nadie sale de guardia o de refuerzo y va a Fallas el mismo día');
+    { const i = idx(y + '-03-19'); for (const j of [i, i + 1]) if (ref(j)) casos.push({ f: F(j), t: `${ref(j)}: refuerzo el ${corta(F(j))}` }); }
+    add('fallas-refuerzo', 'norma', 'Sin refuerzos el 19 ni el 20 de marzo', 'Así vienen los cuadrantes del servicio (2026 y firmado de 2027); indicación del 22/12/2026', casos, 'Ninguno');
+    if (!R.refNegros) { casos = []; for (const x of cal.negros || []) { const j = idx(x.f); if (x.f.slice(5) !== '03-19' && ref(j)) casos.push({ f: x.f, t: `${ref(j)}: refuerzo el ${corta(x.f)}` }); }
+      add('ref-negros', 'norma', 'Sin refuerzos en los días negros', 'Así vienen los cuadrantes del servicio; se puede cambiar en Reglas', casos, 'Ninguno'); }
+    /* Quién va a Fallas, repartido entre años: cuenta este año y hasta cinco anteriores con los turnos de Fallas conocidos. */
+    casos = [];
+    if (cal.fallas && cal.fallas.turnos) { const L = [cal, ...prev.filter(c => c.anyo < y && c.anyo >= y - 5 && c.fallas && c.fallas.turnos)], k = {}; TURNOS.forEach(t => k[t] = L.filter(c => c.fallas.turnos.includes(t)).length); const v = Object.values(k);
+      if (L.length > 1 && Math.max(...v) - Math.min(...v) > 2) casos.push({ f: cal.fallas.f, t: `Veces en Fallas en ${L.length} años: ` + TURNOS.map(t => `${t} ${k[t]}`).join(' · ') }); }
+    add('fallas-reparto', 'equidad', 'Ir a Fallas se reparte entre los turnos', 'Criterio de esta revisión: son horas extra que todos quieren', casos, 'Como mucho, dos veces de diferencia');
     const t14 = tipoCalendario(cal);
     if (t14.tipo === '1-4') {
       casos = []; for (let i = 0; i < n; i++) { const o = t14.descanso[i]; if (!o) continue; if (cal.titular[i] === o) casos.push({ f: F(i), t: `Turno ${o}: guardia el ${corta(F(i))}, en sus días de descanso` }); const r = cal.refuerzo[i]; if (r && refuerzoDe(r) === o) casos.push({ f: F(i), t: `${r}: refuerzo el ${corta(F(i))}, en los días de descanso de su turno` }); }
@@ -500,14 +511,14 @@
 
     /* Fase 2: refuerzos */
     const tit = mejor.tit;
-    /* Noche de Fallas: turnos que ni están de guardia, ni entran al día siguiente, ni están de vacaciones. Tampoco el que sale de guardia esa mañana, salvo que no quede otro. Si sobra alguno, primero los que no hicieron la cremà el año anterior. */
-    const fi = idx(y + '-03-19'), penaF = k => atras.reduce((c, b, q) => { const g = d => b.titular[idx(`${b.anyo}-03-${d}`)] === TURNOS[k]; return c + (g('19') ? (q ? 1.5 : 6) : 0) + (g('20') ? (q ? .5 : 2) : 0) + (b.fallas && b.fallas.turnos && b.fallas.turnos.includes(TURNOS[k]) ? (q ? .3 : .6) : 0); }, tit[fi - 1] === k ? 100 : 0);
+    /* Noche de Fallas: turnos que ni están de guardia, ni entran al día siguiente, ni están de vacaciones (ni fuera, en el tipo de 2026). Si sobra alguno, primero los que menos han ido en los años anteriores y los que no hicieron la cremà; a igualdad, mejor no el que sale de guardia esa mañana, que tiene el descanso más justo (puede ir, pero solo si toca por reparto). */
+    const fi = idx(y + '-03-19'), penaF = k => atras.reduce((c, b, q) => { const g = d => b.titular[idx(`${b.anyo}-03-${d}`)] === TURNOS[k]; return c + (g('19') ? (q ? 1.5 : 6) : 0) + (g('20') ? (q ? .5 : 2) : 0) + (b.fallas && b.fallas.turnos && b.fallas.turnos.includes(TURNOS[k]) ? (q ? .3 : .6) : 0); }, 0) + 3 * prev.filter(b => b.anyo < y && b.anyo >= y - 5 && b.fallas && b.fallas.turnos && b.fallas.turnos.includes(TURNOS[k])).length + (tit[fi - 1] === k ? 1 : 0);
     const fturnos = TURNOS.map((t, k) => k).filter(k => k !== tit[fi] && k !== tit[fi + 1] && !P.vac[TURNOS[k]][fi] && !descDe[k][fi]).sort((a, b) => penaF(a) - penaF(b) || a - b).slice(0, 3).sort().map(k => TURNOS[k]);
     const subs = [], turnoSub = []; TURNOS.forEach((t, k) => subindices(t).forEach(s => { subs.push(s); turnoSub.push(k); }));
     const NS = subs.length, apto = []; // coste de poner un refuerzo del turno t el día i
     for (let t = 0; t < T; t++) { const w = new Float64Array(n); for (let i = 0; i < n; i++) {
       const g = j => j >= 0 ? (j < n ? tit[j] === t : false) : ant ? ant.titular[nA + j] === TURNOS[t] : false;
-      if (vacDe[t][i] || descDe[t][i] || g(i) || g(i - 1) || g(i + 1)) w[i] = 5000; else if ((i === fi || i === fi + 1) && fturnos.includes(TURNOS[t])) w[i] = 5000; else if (P.negro[i] || (i === crema || i === crema + 1) && cremaAntes.includes(t) || parAntes[i] && parAntes[i].includes(t)) w[i] = 300; else if (vispera[t][i]) w[i] = W.vispera; else if (i === fi - 1 && fturnos.includes(TURNOS[t])) w[i] = 5000; else if ([-2, -1, 1, 2].some(q => vacDe[t][i + q])) w[i] = 200; else if (g(i - 2) || g(i + 2)) w[i] = 1;
+      if (vacDe[t][i] || descDe[t][i] || g(i) || g(i - 1) || g(i + 1)) w[i] = 5000; else if (i === fi || i === fi + 1) w[i] = 5000; else if (P.negro[i] && !R.refNegros) w[i] = 5000; else if (P.negro[i] || (i === crema || i === crema + 1) && cremaAntes.includes(t) || parAntes[i] && parAntes[i].includes(t)) w[i] = 300; else if (vispera[t][i]) w[i] = W.vispera; else if ([-2, -1, 1, 2].some(q => vacDe[t][i + q])) w[i] = 200; else if (g(i - 2) || g(i + 2)) w[i] = 1;
       if (w[i] < 5000) for (let a = i - 6; a <= i; a++) { let k = 0, ok = false; for (let j = a; j < a + 7; j++) { k = j === i || g(j) || j === fi && fturnos.includes(TURNOS[t]) ? 0 : k + 1; if (k > 1) ok = true; } if (!ok) { w[i] = 5000; break; } } } apto.push(w); }
     const baseRef = base ? base.refuerzo.map(r => r ? subs.indexOf(r) : -1) : null;
     const cuatr = i => Math.floor(mes[i] / 4), dias = subs.map(() => []);
