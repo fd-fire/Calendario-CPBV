@@ -1,0 +1,59 @@
+1
+00:00:03,200 --> 00:00:07,588
+En el móvil, la aplicación se maneja con la barra de abajo.
+
+2
+00:00:07,600 --> 00:00:14,738
+En «Calendarios» están de base los firmados de 2026 y 2027, con su sello: el de 2027 incumple 2 normas.
+
+3
+00:00:14,733 --> 00:00:21,371
+Tocando uno se abre su cuadrante, mes a mes: cada casilla es un día con su turno y su refuerzo.
+
+4
+00:00:21,367 --> 00:00:26,442
+Con «Ver» destacas un turno o un subíndice y ves cómo le queda el año.
+
+5
+00:00:26,433 --> 00:00:32,383
+Al tocar un día se abre su ficha: quién trabaja, qué falla ese día y cómo cambiarlo.
+
+6
+00:00:32,367 --> 00:00:39,692
+«Revisión» enseña lo que incumple y lo que hay que repartir mejor. Cada punto se despliega y lleva al día.
+
+7
+00:00:39,700 --> 00:00:46,713
+«Arreglar lo que se pueda» ajusta el calendario a las normas sobre una copia. El original no se toca.
+
+8
+00:00:46,700 --> 00:00:51,900
+En «Lo mío» eliges tu subíndice una vez y se queda guardado en el móvil.
+
+9
+00:00:51,900 --> 00:00:57,600
+Ves tu próxima guardia y tu mes: guardias, refuerzos y vacaciones de un vistazo.
+
+10
+00:00:57,600 --> 00:01:03,738
+Debajo, tu año. Y «Pasar a mi calendario» mete tus guardias en el calendario del móvil.
+
+11
+00:01:03,733 --> 00:01:11,746
+En «Análisis» eliges los calendarios y ves si los turnos están equilibrados: lo justo es que las barras acaben igual.
+
+12
+00:01:11,733 --> 00:01:17,496
+En «Más» están las Reglas, el Generador, Comparar, el tema oscuro y el asistente.
+
+13
+00:01:17,500 --> 00:01:22,575
+«Instalar en el móvil» la deja en la pantalla de inicio, como una app.
+
+14
+00:01:22,567 --> 00:01:29,329
+El asistente también va en el móvil: preguntas, explicaciones o que proponga cambios. Decides tú.
+
+15
+00:01:29,333 --> 00:01:34,283
+Escribe tu pregunta y contesta con los datos del calendario abierto.

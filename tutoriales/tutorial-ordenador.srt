@@ -1,0 +1,155 @@
+1
+00:00:03,200 --> 00:00:07,982
+En la página «Calendarios» están de base los firmados de 2026 y 2027.
+
+2
+00:00:07,967 --> 00:00:14,082
+Cada uno lleva su sello. El firmado de 2027 incumple 2 normas clave: se ve nada más entrar.
+
+3
+00:00:14,067 --> 00:00:20,788
+También puedes subir el tuyo: el PDF del decreto, una captura, un Excel o una copia de la aplicación.
+
+4
+00:00:20,800 --> 00:00:26,733
+Al abrir uno ves su cuadrante y, a la derecha, la revisión: lo nuevo de esta aplicación.
+
+5
+00:00:26,733 --> 00:00:32,424
+Con «Ver» destacas un turno o un subíndice y ves de un vistazo cómo le queda el año.
+
+6
+00:00:32,433 --> 00:00:38,124
+Al tocar un día se abre su ficha: quién trabaja, qué falla ese día y cómo cambiarlo.
+
+7
+00:00:38,133 --> 00:00:46,733
+Las normas deciden si el calendario está mal configurado, teniendo en cuenta además los puntos de reparto entre turnos y subíndices,
+
+8
+00:00:46,733 --> 00:00:52,121
+programados con criterios de justicia entre turnos dentro del año y entre años.
+
+9
+00:00:52,133 --> 00:00:57,461
+Cada punto se despliega: qué pide la regla, de dónde sale y en qué días falla.
+
+10
+00:00:57,461 --> 00:01:00,545
+Debajo, qué lo provoca y cómo se arregla.
+
+11
+00:01:00,533 --> 00:01:05,012
+Tocando la fecha de un caso vas directo a ese día del cuadrante.
+
+12
+00:01:05,000 --> 00:01:10,994
+¿Tengo que hacer algo? La función «Arreglar lo que se pueda» quita los dolores de cabeza:
+
+13
+00:01:10,994 --> 00:01:17,291
+ajusta el calendario automáticamente a las normas y a la justicia dentro del año y entre años.
+
+14
+00:01:17,300 --> 00:01:23,900
+A tener en cuenta: al usar «Arreglar», el programa trabaja sobre una copia. El original no se toca.
+
+15
+00:01:23,900 --> 00:01:30,500
+Al terminar dice cómo ha quedado y, si queda mucho, recomienda generar uno nuevo partiendo de este.
+
+16
+00:01:30,500 --> 00:01:34,918
+Para cambiar a mano, toca un día y elige otro turno o refuerzo.
+
+17
+00:01:34,933 --> 00:01:40,745
+Se crea una copia tuya y la revisión se recalcula al momento. «Deshacer» vuelve atrás.
+
+18
+00:01:40,733 --> 00:01:46,182
+En la página «Análisis de datos» eliges qué calendarios se suman y en qué orden.
+
+19
+00:01:46,167 --> 00:01:53,191
+Permite ver de un golpe de vista si los turnos están equilibrados, en un año o sumando varios calendarios,
+
+20
+00:01:53,191 --> 00:01:57,003
+y detectar incongruencias y desbalances entre turnos.
+
+21
+00:01:57,003 --> 00:02:02,694
+Cada barra es lo que lleva un turno: lo justo es que todas acaben a la misma altura.
+
+22
+00:02:02,700 --> 00:02:07,058
+En la página «Reglas» están todas, explicadas y con su fuente.
+
+23
+00:02:07,058 --> 00:02:12,324
+Las cifras se cambian aquí, y la revisión y el generador las usan al momento.
+
+24
+00:02:12,324 --> 00:02:19,348
+Una norma de otro tipo que llegue en años venideros hay que añadirla en el código del programa, en GitHub.
+
+25
+00:02:19,333 --> 00:02:23,812
+En la página «Generador de calendarios» eliges el año y el tipo:
+
+26
+00:02:23,812 --> 00:02:29,261
+como 2027, con tres periodos de vacaciones, o como 2026, con bloques de 14 días.
+
+27
+00:02:29,267 --> 00:02:35,745
+Aquí eliges qué calendario cuenta de cada año anterior: el del año pasado y el de dos años antes.
+
+28
+00:02:35,745 --> 00:02:42,648
+Con ellos reparte días negros, cremà, Fallas, festivos y fines de semana en función de criterios justos.
+
+29
+00:02:42,633 --> 00:02:46,809
+Si falta un año anterior, avisa y te lleva a crearlo antes.
+
+30
+00:02:46,800 --> 00:02:54,309
+Y sin años anteriores también genera: reparte con justicia dentro del año, aunque no puede compensar años pasados.
+
+31
+00:02:54,300 --> 00:03:00,355
+Al generar prueba varios intentos y enseña el mejor, con lo que queda pendiente y por qué.
+
+32
+00:03:00,355 --> 00:03:07,197
+Lo generado se guarda en «Calendarios»: se abre, se revisa y se descarga en Excel, PDF o para el móvil.
+
+33
+00:03:07,200 --> 00:03:15,315
+El programa tiene un asistente con IA gratuita (modelo GLM-4.7-Flash, de Cloudflare): unas 300 consultas al día entre todos.
+
+34
+00:03:15,315 --> 00:03:21,976
+Está conectado a la aplicación: conoce sus pantallas, sus reglas y los datos del calendario abierto.
+
+35
+00:03:21,976 --> 00:03:28,758
+Puedes escribirle lo que quieras sobre el calendario: preguntas, explicaciones o que proponga cambios.
+
+36
+00:03:28,767 --> 00:03:36,276
+Por ejemplo: «¿Qué problema tiene este calendario y cómo lo arreglo?». Repasa todo lo que incumple, con sus casos.
+
+37
+00:03:36,267 --> 00:03:44,442
+«Explícame paso a paso cómo corrijo a mano un día del cuadrante»: lo abierto lo contesta la IA, con la guía de la aplicación.
+
+38
+00:03:44,433 --> 00:03:52,306
+«Arregla lo más grave»: prueba cambios y te enseña qué arreglan y qué estropean. Decides tú con «Aplicar» o «Descartar».
+
+39
+00:03:52,306 --> 00:03:58,967
+Si le pides «genera el calendario de 2028», lo pone en marcha. Nunca cambia nada sin que lo aceptes.

@@ -1,14 +1,18 @@
 # Calendario de guardias CPBV
 
-Aplicación para revisar, comparar y crear el calendario anual de guardias de bomberos con seis turnos, y una propuesta corregida para 2027.
+Aplicación para revisar, comparar y crear el calendario anual de guardias de bomberos con seis turnos. En el repositorio está también una propuesta corregida para 2027.
 
 **Usarla:** https://fd-fire.github.io/Calendario-CPBV/ (móvil, tableta u ordenador). También puedes descargar `index.html` y abrirlo sin conexión.
+
+**Tutoriales en vídeo, con subtítulos:** [en el ordenador](tutoriales/tutorial-ordenador.mp4) (4 min) y [en el móvil](tutoriales/tutorial-movil.mp4) (1 min 40 s). Código QR para compartirla: [cartel](tutoriales/qr-cartel.png) o [solo el QR](tutoriales/qr.png).
+
+Lleva de base los calendarios firmados de 2026 y 2027.
 
 | Pantalla | Para qué |
 |---|---|
 | Calendarios | Elegir cuál se mira, subir uno (PDF del decreto, imagen, Excel o copia) y decidir cuál cuenta de cada año. En «Descargar», bajar varios a la vez |
 | Calendario | El año entero, con la revisión al lado: qué pide cada regla, de dónde sale y la fecha de cada fallo. El botón «Revisión» se marca si hay algo, y ofrece arreglarlo |
-| Análisis de datos | Eliges qué calendarios y en qué orden. Gráficos de quesitos y líneas de días negros, rojos y vacaciones, quién hace cada día especial y los contadores de cada uno |
+| Análisis de datos | Eliges qué calendarios y en qué orden. Gráficos de quesitos y barras de días negros, rojos y vacaciones, quién hace cada día especial y los contadores de cada uno |
 | Reglas | Todas las normas, criterios y preferencias con su fuente. Las cifras (jornada, descansos, asuntos propios…) se pueden cambiar |
 | Generador de calendarios | Uno o hasta diez años seguidos que encajan entre ellos. Sigue buscando si queda algún aviso y dice cuáles no se pueden evitar |
 | Lo mío | En el móvil: tu próxima guardia, tu mes, tus refuerzos y vacaciones. Se puede instalar y funciona sin conexión |
