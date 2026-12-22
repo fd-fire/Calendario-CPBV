@@ -140,3 +140,31 @@ test('Tres fines de semana seguidos: enlaza con diciembre del año anterior', ()
   const x = { ...apr, titular: apr.titular.slice(0, 8) + 'B' + apr.titular.slice(9) }; // el B también el sábado 9 de enero, tras el 27/12/2026 y el 2/1
   A.ok(regla(x, 'findes-seguidos', [c26]).casos.some(k => k.t.startsWith('Turno B')));
 });
+
+/* X11: calendario del tipo de 2026 (un turno fuera cada 14 días: 6 de descanso y 8 de vacaciones) */
+test('X11 · el esqueleto de bloques reproduce 2026 y la propuesta A-1 día a día', () => {
+  for (const c of [c26, a1]) {
+    const t = M.tipoCalendario(c); A.equal(t.tipo, '1-4', c.nombre);
+    const e = M.esqueleto14(c.anyo, t.orden, { base: t.base, fallas: t.fallas }); let iguales = 0; for (let i = e.base; i < e.base + 336; i++) if (e.titular[i] === c.titular[i]) iguales++;
+    A.equal(iguales, 336, c.nombre); A.equal(e.vacaciones.filter(v => c.vacaciones.some(w => w.turno === v.turno && w.ini === v.ini && w.fin === v.fin)).length, 24, c.nombre);
+  }
+  A.equal(M.tipoCalendario(apr).tipo, 'mixto'); A.equal(M.tipoCalendario(rec).tipo, 'mixto');
+});
+
+test('X11 · la revisión del tipo 2026: refuerzos en descanso, Fallas y orden de los bloques', () => {
+  A.equal(regla(c26, 'bloque-descanso', []).estado, 'ok'); A.equal(regla(c26, 'bloque-orden', []).estado, 'ok'); A.equal(regla(apr, 'bloque-descanso'), undefined); // solo en este tipo
+  const t = M.tipoCalendario(c26), v = c26.vacaciones.slice().sort((a, b) => a.ini < b.ini ? -1 : 1)[3], i = M.fechas.idx(v.ini) - 3, x = copia(c26); // tres días antes de sus vacaciones: está de descanso
+  x.refuerzo[i] = v.turno.toLowerCase() + '11'; A.equal(regla(x, 'bloque-descanso', []).estado, 'aviso');
+  const y = copia(c26), j = M.fechas.idx(v.ini) - 2; y.titular = y.titular.slice(0, j) + v.turno + y.titular.slice(j + 1); A.equal(regla(y, 'bloque-orden', []).estado, 'aviso');
+  const fi = M.fechas.idx('2026-03-19'), fuera = t.fuera[fi]; const z = copia(c26); z.fallas = { f: '2026-03-19', turnos: [fuera, ...M.TURNOS.filter(q => q !== fuera && q !== z.titular[fi] && q !== z.titular[fi + 1] && q !== z.titular[fi - 1]).slice(0, 2)], horas: 9 };
+  A.ok(regla(z, 'fallas-salida', []).casos.some(k => k.t.includes('descanso')));
+});
+
+test('X11 · un 2027 del tipo 2026 generado: esqueleto intacto, sin refuerzos en descanso y sin normas incumplidas', () => {
+  const cfg = M.prepararAnyo14(2027, [c26]); A.equal(cfg.tipo, '1-4'); A.equal(cfg.vacaciones.length, 24); A.equal(cfg.orden.length, 6);
+  const g = M.generarLimpio(cfg, [c26], { ...rapido, semilla: 3, vueltas: 1, msReparar: 3000 });
+  const e = M.esqueleto14(2027, cfg.orden); for (let i = e.base; i < e.base + 336; i++) A.equal(g.titular[i], e.titular[i], 'día ' + i);
+  const a = M.auditar(g, [c26]); A.equal(a.resumen.fallan, 0, a.reglas.filter(r => r.estado === 'falla').map(r => r.id).join());
+  A.equal(a.reglas.find(r => r.id === 'bloque-descanso').estado, 'ok'); A.equal(a.reglas.find(r => r.id === 'bloque-orden').estado, 'ok');
+  const fi = M.fechas.idx('2027-03-19'), t = M.tipoCalendario(g); A.ok(!g.fallas.turnos.includes(t.fuera[fi]));
+});

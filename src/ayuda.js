@@ -9,6 +9,8 @@ const AYUDA = {
   'vac-sin-guardias': 'Durante sus vacaciones, un turno no tiene guardias ni refuerzos.',
   'vac-periodos': 'Todos los turnos tienen el mismo número de periodos de vacaciones, y ninguno dura menos de siete días.',
   fallas: 'La noche del 19 de marzo refuerzan los turnos que decide la Jefatura, y se pagan 9 horas. No pueden ser el que ya está de guardia, el que entra al día siguiente ni uno que esté de vacaciones, y sus personas no hacen otro refuerzo el 19 ni el 20. Si no se indican los turnos, no se puede comprobar.',
+  'bloque-descanso': 'En los calendarios como el de 2026, cada turno está fuera un bloque de 14 días de cada seis: 6 de descanso y 8 de vacaciones. En los días de descanso no tiene ni guardias ni refuerzos.',
+  'bloque-orden': 'En los calendarios como el de 2026, los turnos se turnan siempre igual: cada día trabaja, de los cinco que no están fuera, el que más tiempo lleva sin guardia. Si un día no sigue ese orden, se avisa.',
   'fallas-salida': 'A la noche de Fallas no va quien sale de guardia o de refuerzo esa misma mañana a las 8:00: le quedarían muy pocas horas de descanso. Por eso van los tres turnos que no trabajan ni el 18, ni el 19, ni el 20.',
   'negro-repetido': 'Los días negros son Año Nuevo, Reyes, San José, Nochebuena, Navidad y Nochevieja. El turno que está de guardia uno de ellos no lo está el mismo día en los dos años siguientes. Se miran los turnos, no los refuerzos.',
   'navidad-doble': 'Un mismo turno no está de guardia dos días negros en las mismas Navidades, contando desde Nochebuena hasta Reyes. Se miran los turnos, no los refuerzos.',

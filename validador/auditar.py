@@ -61,7 +61,7 @@ NORMAS = ["cobertura", "jornada", "descanso12", "maximo-mes", "descanso-semanal"
           "vac-sin-guardias", "vac-periodos", "fallas"]
 EQUIDAD = ["negro-repetido", "navidad-doble", "negros-acumulado", "vispera-vacaciones",
            "vac-iguales", "ref-cuatrimestre", "ref-separacion", "ref-rojos",
-           "rojos-acumulado", "ritmo", "crema", "fallas-salida"]
+           "rojos-acumulado", "ritmo", "crema", "fallas-salida", "bloque-descanso", "bloque-orden"]
 PREFERENCIAS = ["pareja"]  # se informan, no cuentan como aviso
 IDS = NORMAS + EQUIDAD + PREFERENCIAS
 H = timedelta(hours=1)
@@ -162,6 +162,52 @@ def agrupa_por_turno(casos_persona):
                 for p in sorted(lista):
                     out.append(f"{p}: {pers[p]}")
     return out
+
+
+def reglas_bloques(cal, R):
+    bq = bloques(cal)
+    if not bq:
+        return
+    ini, orden = bq
+    # Quién trabaja cada día de los bloques, según el servicio: el primer bloque empieza con los cinco turnos que no
+    # están fuera en el orden contrario al de los bloques (el sexto del orden, luego el quinto...); desde ahí, cada día
+    # el que más tiempo lleva sin guardia, sin contar el turno que está fuera ni el que está de vacaciones.
+    ultimo = {orden[5]: -5, orden[4]: -4, orden[3]: -3, orden[2]: -2, orden[1]: -1, orden[0]: -9}
+    for k in range(24):
+        fuera = orden[k % 6]
+        for x in range(14):
+            d = ini + timedelta(days=14 * k + x)
+            libres = [t for t in TURNOS if t != fuera and not cal.en_vacaciones(t, d)]
+            toca = min(libres, key=lambda t: (ultimo[t], TURNOS.index(t)))
+            ultimo[toca] = 14 * k + x
+            if cal.tit(d) != toca:
+                R["bloque-orden"].append(f"{d2s(d)}: trabaja el {cal.tit(d)} y por el orden de los bloques tocaría el {toca}")
+            if not cal.en_vacaciones(fuera, d):
+                if cal.tit(d) == fuera:
+                    R["bloque-descanso"].append(f"{d2s(d)}: el turno {fuera} tiene guardia en sus días de descanso")
+                r = cal.ref(d)
+                if r and r[0].upper() == fuera:
+                    R["bloque-descanso"].append(f"{d2s(d)}: {r} refuerza en los días de descanso de su turno")
+
+
+def bloques(cal):
+    """Calendario del tipo de 2026: 24 periodos de vacaciones de 8 días, uno por bloque de 14 días que empieza en jueves,
+    con los turnos en un orden que se repite cada 6 bloques. Las vacaciones son el final del bloque, o algo antes si así
+    dejan libres el 19 y el 20 de marzo. Devuelve (inicio del primer bloque, orden) o None."""
+    v = sorted((a, b, t) for t in cal.vac for a, b in cal.vac[t])
+    if len(v) != 24 or any((b - a).days != 7 for a, b, _ in v):
+        return None
+    orden = [t for _, _, t in v[:6]]
+    if len(set(orden)) != 6:
+        return None
+    ini = v[0][0] - timedelta(days=6)
+    if ini.weekday() != 3:
+        return None
+    for k, (a, b, t) in enumerate(v):
+        b0 = ini + timedelta(days=14 * k)
+        if t != orden[k % 6] or not (b0 - timedelta(days=2) <= a and b <= b0 + timedelta(days=13)):
+            return None
+    return ini, orden
 
 
 def auditar(cal, prev=None, prev2=None, antiguos=()):
@@ -334,6 +380,11 @@ def auditar(cal, prev=None, prev2=None, antiguos=()):
             r18 = cal.ref(ayer)
             if r18 and r18[0].upper() in ts:
                 R["fallas-salida"].append(f"{d2s(ayer)}: {r18} sale de refuerzo a las 8:00 del {d2s(fd)} y su turno va esa noche a Fallas")
+            bq = bloques(cal)
+            if bq:
+                k = (fd - bq[0]).days // 14
+                if 0 <= k < 24 and bq[1][k % 6] in ts:
+                    R["fallas-salida"].append(f"{d2s(fd)}: el turno {bq[1][k % 6]} está fuera de los turnos de ese bloque (descanso o vacaciones) y va a Fallas")
             for d in (fd, sig):
                 r = cal.ref(d)
                 if r and r[0].upper() in ts:
@@ -484,6 +535,7 @@ def auditar(cal, prev=None, prev2=None, antiguos=()):
                 if r and r[0].upper() in (ant.tit(date(ant.anyo, m, d)), ant.tit(otro)):
                     R["pareja"].append(f"{r}: refuerza {nd} de {cal.anyo} y su turno hizo uno de los dos días en {ant.anyo}")
 
+    reglas_bloques(cal, R)
     reglas = {i: {"casos": len(R[i]), "detalle": R[i]} for i in IDS}
     incumplidas = sum(1 for i in NORMAS if R[i])
     info = {
