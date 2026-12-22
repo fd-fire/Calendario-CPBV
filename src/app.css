@@ -182,3 +182,8 @@ details.mas>summary{cursor:pointer;font-weight:600;padding:8px 0}
 .nota{background:var(--avf);color:var(--ink);padding:10px 14px;border-radius:2px;margin:12px 0}.nota.error{background:var(--kof)}
 .imp{display:none}
 @media print{.abajo,.mas-hoja{display:none!important}@page{size:A4 landscape;margin:7mm}:root{color-scheme:light}body{font-size:11px;background:#fff;color:#15181c}.top,.actual,.asis,.globo,.barra,.nav,.ficha,.meses,#tip,main>section:not(#v-calendario),.lead,.leyenda{display:none!important}main{padding:0;max-width:none}#v-calendario{display:block!important}#cuadro{display:block!important;overflow:visible}.cuad{min-width:0;font-size:10.5px;--line:#8a8a8a}.cuad th,.cuad td{height:16.5px}.cuad tr.t td{font-size:12px}.cuad tr.v td{height:14px;font-size:10px}.cuad .m{width:70px}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}.imp{display:block;margin-bottom:6px}#imp-nota{margin-top:10px;font-size:11px}.imp h2{font-size:20px}.corte{break-before:page}}
+
+.ley-sum span{display:inline-flex;align-items:center;gap:5px;margin-right:10px}.ley-sum i{display:inline-block;width:12px;height:10px;border-radius:2px}
+.hist2{display:flex;flex-wrap:wrap;gap:6px 14px}.hist2 .campo{flex:1 1 220px;max-width:300px}
+.cuentan2{display:block}.cuentan2 p{margin-top:6px}
+.graf>.pila{display:flex;flex-direction:column;gap:34px}

@@ -4,7 +4,7 @@ try:
     from playwright.sync_api import sync_playwright
 except ImportError:
     print('omitida: falta playwright'); sys.exit(0)
-AQUI = os.path.dirname(os.path.abspath(__file__)); URL = 'file://' + os.path.join(AQUI, '..', 'index.html'); DAT = os.path.join(AQUI, '..', 'datos'); TMP = tempfile.mkdtemp()
+AQUI = os.path.dirname(os.path.abspath(__file__)); APP = os.path.join(tempfile.mkdtemp(), 'index.html'); import subprocess; subprocess.run(['node', os.path.join(AQUI, '..', 'scripts', 'construir.js'), '--pruebas', APP], check=True, capture_output=True); URL = 'file://' + APP; DAT = os.path.join(AQUI, '..', 'datos'); TMP = tempfile.mkdtemp()
 def ok(c, t):
     if not c: print('FALLA:', t); sys.exit(1)
     print('  ✔', t)

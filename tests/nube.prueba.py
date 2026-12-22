@@ -45,7 +45,7 @@ with sync_playwright() as p:
     Q = 'cuéntame algo de los bomberos de Valencia'
     n, t = dice('¿Quién trabaja en Navidad?', J({'texto': 'x'})); ok(n == 0 and 'turno' in t, 'lo que sabe la aplicación no sale a la red')
     n, t = dice(Q, J({'texto': '<img src=x onerror="window.mal=1"><script>window.mal=2</script> hola', 'accion': None})); ok(n == 1 and 'hola' in t and not g.evaluate('window.mal'), 'el texto de la IA no puede meter código')
-    n, t = dice(Q, J({'texto': 'Abro el corregido', 'accion': {'tipo': 'abrir_calendario', 'id': 'cpbv-2027-recomendado'}})); g.wait_for_timeout(300); ok(g.inner_text('#a-nombre') == 'Corregido 2027', 'abre un calendario si la IA lo pide')
+    n, t = dice(Q, J({'texto': 'Abro el de 2026', 'accion': {'tipo': 'abrir_calendario', 'id': 'cpbv-2026'}})); g.wait_for_timeout(300); ok(g.inner_text('#a-nombre') == 'Firmado 2026', 'abre un calendario si la IA lo pide')
     n, t = dice(Q, J({'texto': 'Lo borro', 'accion': {'tipo': 'borrar', 'id': 'cpbv-2027-recomendado'}})); ok(g.locator('.msg').last.locator('[data-acc-si]').count() == 0, 'una acción fuera de la lista no se ofrece ni se hace')
     n, t = dice(Q, J({'texto': 'Voy', 'accion': {'tipo': 'ir', 'pagina': 'constructor'}})); ok(g.locator('.msg').last.locator('[data-acc-si]').count() == 0 and not err, 'no acepta páginas que no existen')
     n, t = dice(Q, J({'texto': 'Día', 'accion': {'tipo': 'ver_dia', 'fecha': '2027-02-31'}})); ok('31 de febrero' not in t, 'no acepta fechas imposibles')

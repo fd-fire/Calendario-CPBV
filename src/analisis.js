@@ -18,12 +18,14 @@ function quesito(datos, titulo, unidad) {
 }
 
 /* Evolución sumada año a año: una línea por turno, con su letra al final. */
-function lineas(series, xs, titulo) {
-  const W = 520, H = 200, m = { l: 34, r: 30, t: 12, b: 28 }, mx = Math.max(1, ...T.flatMap(t => series[t])), X = i => m.l + (xs.length === 1 ? 0 : i * (W - m.l - m.r) / (xs.length - 1)), Y = v => H - m.b - v * (H - m.t - m.b) / mx;
-  const ticks = [0, Math.round(mx / 2), mx];
-  return `<figure class="lin"><figcaption>${titulo}</figcaption><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(titulo)}">${ticks.map(v => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" class="rej"/><text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end" class="eje">${v}</text>`).join('')}${xs.map((x, i) => `<text x="${X(i)}" y="${H - 8}" text-anchor="middle" class="eje">${esc(x)}</text>`).join('')}
-  ${T.map(t => `<polyline points="${series[t].map((v, i) => X(i) + ',' + Y(v)).join(' ')}" fill="none" stroke="${tv(t)}" stroke-width="2"/>${series[t].map((v, i) => `<circle cx="${X(i)}" cy="${Y(v)}" r="4" fill="${tv(t)}" stroke="var(--bg)" stroke-width="2"><title>Turno ${t}, hasta ${esc(xs[i])}: ${v}</title></circle>`).join('')}`).join('')}
-  ${(() => { const fin = T.map(t => [t, series[t].at(-1)]).sort((a, b) => b[1] - a[1]); let ult = -99; return fin.map(([t, v]) => { let y = Y(v) + 4; if (y - ult < 11) y = ult + 11; ult = y; return `<text x="${W - m.r + 8}" y="${y}" class="et-l">${t}</text>`; }).join(''); })()}</svg></figure>`;
+/* Lo que lleva cada turno sumando los calendarios elegidos: una barra por turno, un tramo por calendario. Lo justo: barras iguales. */
+const RAMPA = ['#b9c8dc', '#8ea8c8', '#6687b2', '#46699a', '#2e4f7d', '#1f3a5f'];
+function sumaBarras(f, sel, titulo, nombres) {
+  const W = 520, fila = 24, m = { l: 62, r: 40, t: 8 }, H = m.t + T.length * fila + 4, val = Object.fromEntries(T.map(t => [t, sel.map(c => f(c, t))])), tot = t => val[t].reduce((a, b) => a + b, 0), mx = Math.max(1, ...T.map(tot)), X = v => v * (W - m.l - m.r) / mx, media = T.reduce((a, t) => a + tot(t), 0) / T.length;
+  const barras = T.map((t, k) => { let x = m.l; const y = m.t + k * fila; return `<text x="${m.l - 8}" y="${y + 15}" text-anchor="end" class="eje">Turno ${t}</text>` + val[t].map((v, i) => { const w = X(v), r = `<rect x="${x.toFixed(1)}" y="${y + 3}" width="${Math.max(0, w - 2).toFixed(1)}" height="${fila - 8}" fill="${RAMPA[i % RAMPA.length]}"><title>Turno ${t}, ${esc(nombres[i])}: ${v}</title></rect>`; x += w; return r; }).join('') + `<text x="${(x + 6).toFixed(1)}" y="${y + 15}" class="et-l">${tot(t)}</text>`; }).join('');
+  const lm = `<line x1="${(m.l + X(media)).toFixed(1)}" x2="${(m.l + X(media)).toFixed(1)}" y1="${m.t - 2}" y2="${H - 2}" stroke="currentColor" stroke-dasharray="3 3" opacity=".55"/>`;
+  const ley = `<p class="peq mut ley-sum">${nombres.map((n, i) => `<span><i style="background:${RAMPA[i % RAMPA.length]}"></i>${esc(n)}</span>`).join(' ')} · línea de puntos: la media</p>`;
+  return `<figure class="lin"><figcaption>${titulo}</figcaption><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(titulo)}: ${T.map(t => t + ' ' + tot(t)).join(', ')}">${barras}${lm}</svg>${ley}</figure>`;
 }
 
 /* Barras apiladas por mes (vacaciones): una porción por turno. */
@@ -59,8 +61,7 @@ function vistaContadores() {
   if (!sel.length) { $('v-contadores').innerHTML = cab + `<p class="nota">Todavía no hay ninguno. Por ejemplo, añade el firmado de 2026 y el corregido de 2027 para ver si se compensan.</p>`; return; }
   const det = sel.find(c => c.id === E.anDet) || sel[0]; E.anDet = det.id;
   const neg = porTurno(t => sel.reduce((s, c) => s + NEG.filter(m => quien(c, m) === t).length, 0)), rj = porTurno(t => sel.reduce((s, c) => s + audita(c).contadores.turnos[t].rojos, 0));
-  const ac = (f) => { const o = porTurno(() => []), s = porTurno(() => 0); for (const c of sel) for (const t of T) { s[t] += f(c, t); o[t].push(s[t]); } return o; };
-  const evo = sel.length > 1 ? `<div class="dosg">${lineas(ac((c, t) => NEG.filter(m => quien(c, m) === t).length), sel.map(c => c.anyo + (sel.filter(x => x.anyo === c.anyo).length > 1 ? ' ' + c.nombre.slice(0, 10) : '')), 'Días negros sumados, calendario a calendario')}${lineas(ac((c, t) => audita(c).contadores.turnos[t].rojos), sel.map(c => String(c.anyo)), 'Días rojos sumados, calendario a calendario')}</div><p class="peq mut">Lo justo es que las seis líneas acaben juntas. Pasa por encima de un punto para ver su número.</p>` : '';
+  const noms = sel.map(c => c.nombre), evo = sel.length > 1 ? `<div class="dosg">${sumaBarras((c, t) => NEG.filter(m => quien(c, m) === t).length, sel, 'Días negros de cada turno, sumando los calendarios', noms)}${sumaBarras((c, t) => audita(c).contadores.turnos[t].rojos, sel, 'Días rojos de cada turno, sumando los calendarios', noms)}</div><p class="peq mut">Cada barra es lo que lleva un turno sumando los calendarios elegidos; cada tramo es un calendario, en el orden de la lista. Lo justo es que las seis barras acaben a la misma altura, cerca de la línea de puntos. Pasa por encima de un tramo para ver su número.</p>` : '';
   const tabNeg = `<div class="scroll"><table class="tb"><thead><tr><th>Día</th>${sel.map(c => `<th>${esc(c.nombre)}</th>`).join('')}</tr></thead><tbody>${NEG.concat('03-20').map(m => `<tr><td>${NOMNEG[m]}</td>${sel.map((c, i) => { const t = quien(c, m), ant = sel[i - 1] && sel[i - 1].anyo === c.anyo - 1 ? quien(sel[i - 1], m) : ''; return `<td${t === ant ? ' class="mal" title="Repite el año anterior"' : ''}>${punto(t)}${t}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
   const PV = M.preparar(det).vac, vm = MES.map((_, k) => porTurno(t => { let n = 0; for (let i = 0; i < det.titular.length; i++) if (FX.mesDe(det.anyo, i) === k && PV[t][i]) n++; return n; }));
   $('v-contadores').innerHTML = cab + `<div class="cab"><h3>Lo que hay que mirar</h3></div>${hallazgos(sel)}
