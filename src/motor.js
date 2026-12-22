@@ -187,8 +187,9 @@
       add('ref-negros', 'norma', 'Sin refuerzos en los días negros', 'Nota de las propuestas recibidas y firmados de 2026 y 2027; se puede dejar de exigir en Reglas', casos, 'Ninguno'); }
     /* Como hace el servicio (decreto de 2027 y propuestas): a Fallas van los tres turnos libres que no salen de guardia esa mañana. */
     casos = [];
-    if (cal.fallas && cal.fallas.turnos) { const i = idx(cal.fallas.f); for (const t of cal.fallas.turnos) if (tit(i - 1) === t) casos.push({ f: F(i), t: `Turno ${t}: sale de guardia el ${corta(F(i))} a las 8:00 y va esa noche a Fallas` }); }
-    add('fallas-salida', 'equidad', 'A Fallas no va el turno que sale de guardia esa mañana', 'Así lo hace el servicio: el decreto de 2027 y las propuestas mandan los tres turnos libres que no salen de guardia', casos, 'Van los tres turnos que no trabajan el 18, el 19 ni el 20');
+    if (cal.fallas && cal.fallas.turnos) { const i = idx(cal.fallas.f); for (const t of cal.fallas.turnos) if (tit(i - 1) === t) casos.push({ f: F(i), t: `Turno ${t}: sale de guardia el ${corta(F(i))} a las 8:00 y va esa noche a Fallas` });
+      if (tipoCalendario(cal).tipo !== '1-4') for (const t of TURNOS) if (![tit(i - 1), tit(i), tit(i + 1)].includes(t) && !P.vac[t][i] && !cal.fallas.turnos.includes(t)) casos.push({ f: F(i), t: `Turno ${t}: no trabaja el 18, el 19 ni el 20 y no va a Fallas` }); }
+    add('fallas-salida', 'equidad', 'A Fallas van los turnos libres que no salen de guardia esa mañana', 'Así lo hace el servicio: el decreto de 2027 y las propuestas mandan los tres turnos que no trabajan el 18, el 19 ni el 20', casos, cal.fallas && cal.fallas.turnos ? 'Van los turnos que no trabajan el 18, el 19 ni el 20' : 'Sin comprobar: no se sabe qué turnos van');
     const t14 = tipoCalendario(cal);
     if (t14.tipo === '1-4') {
       casos = []; for (let i = 0; i < n; i++) { const o = t14.descanso[i]; if (!o) continue; if (cal.titular[i] === o) casos.push({ f: F(i), t: `Turno ${o}: guardia el ${corta(F(i))}, en sus días de descanso` }); const r = cal.refuerzo[i]; if (r && refuerzoDe(r) === o) casos.push({ f: F(i), t: `${r}: refuerzo el ${corta(F(i))}, en los días de descanso de su turno` }); }

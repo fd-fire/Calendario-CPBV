@@ -14,7 +14,7 @@ const AYUDA = {
   'fallas-refuerzo': 'El 19 y el 20 de marzo no se pone ningún refuerzo por subíndice: así vienen los firmados de 2026 y 2027. Así nadie de un turno que va a Fallas se queda sin ir por estar reforzando.',
   'ref-negros': 'En los días negros (1 y 6 de enero, 24, 25 y 31 de diciembre) no se pone ningún refuerzo por subíndice, como en los cuadrantes del servicio. En Reglas se puede dejar de exigir: entonces no cuenta como fallo, aunque el generador sigue sin ponerlos.',
   'fallas-fuera': 'En el calendario de bloques de 14 días, el turno que está fuera (en sus días de descanso o de vacaciones) no va a la noche de Fallas.',
-  'fallas-salida': 'Como hace el servicio en el decreto de 2027: a la noche de Fallas van los tres turnos libres que no salen de guardia esa mañana. No van los que trabajan el 19 y el 20, ni el que sale de guardia el 19 a las 8:00.',
+  'fallas-salida': 'Como hace el servicio en el decreto de 2027: a la noche de Fallas van los tres turnos libres que no salen de guardia esa mañana. No van los que trabajan el 19 y el 20, ni el que sale de guardia el 19 a las 8:00. En el calendario de bloques de 14 días solo quedan dos libres, y va también el que sale de guardia.',
   'navidad-doble': 'Un mismo turno no está de guardia dos días negros en las mismas Navidades, contando desde Nochebuena hasta Reyes. Se miran los turnos, no los refuerzos.',
   'negros-acumulado': 'Se suman los días negros de los años cargados. Entre el turno que más lleva y el que menos no debe haber más de uno de diferencia.',
   'vispera-vacaciones': 'Una guardia acaba a las 8 de la mañana del día siguiente. Si un turno trabaja la víspera, empieza las vacaciones saliendo de guardia y pierde parte del primer día.',

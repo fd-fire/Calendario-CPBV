@@ -96,15 +96,17 @@ const PAGINAS = { calendarios: 'inicio', calendario: 'calendario', analisis: 'co
 const GUIA = `CÓMO SE USA LA APLICACIÓN:
 - Calendarios: lista de calendarios por año (firmado, corregido, los tuyos). Se abre uno tocándolo. Se sube uno con «Subir un calendario» (PDF del decreto, captura, Excel o copia de la aplicación). Pestaña «Descargar» para bajar varios.
 - Calendario: cuadrante del año. Cada mes tiene filas de día, turno de guardia, refuerzo (subíndice, como e31) y vacaciones. Rojo: sábados, domingos y festivos; negro: días negros. «Ver» deja solo un turno o un subíndice. Al tocar un día sale su ficha.
-- Revisión (a la derecha del cuadrante): normas incumplidas y puntos de reparto. Cada punto se despliega con qué pide, su fuente, los días y cómo arreglarlo; la flecha lleva al día. «¿Tengo que hacer algo?» lo resume. El botón «Arreglar lo que se pueda» crea una copia arreglada sin tocar el original.
+- Revisión (a la derecha del cuadrante): normas incumplidas y puntos de reparto. Cada punto se despliega con qué pide, su fuente, los días y cómo arreglarlo; tocar la fecha de un caso lleva a ese día. «¿Tengo que hacer algo?» lo resume. El botón «Arreglar lo que se pueda» crea una copia arreglada sin tocar el original.
 - Cambiar a mano: tocar un día del cuadrante, elegir otro turno o refuerzo en la ficha. Se crea una copia («Copia de…») y la revisión se recalcula. «Deshacer» vuelve atrás. Descargar: Excel, PDF para imprimir, copia para la aplicación y calendario personal de un subíndice para el móvil (.ics).
 - Análisis de datos: se eligen calendarios y su orden; gráficos de días negros, rojos, guardias por mes, vacaciones y refuerzos, y la compensación entre años.
 - Reglas: todas las reglas con su fuente; las cifras (horas al año, descansos, máximo al mes, separación de refuerzos, refuerzos en días negros) se cambian ahí y las usan la revisión y el generador.
 - Generador de calendarios: año, tipo (como 2027, tres periodos de vacaciones; o como 2026, bloques de 14 días) y vacaciones. Usa los años anteriores guardados para repartir con justicia; si falta uno, avisa. Prueba varios intentos y enseña el mejor con lo pendiente.
+- Noche de Fallas: se marcan los turnos que van tocando el 19 de marzo en el cuadrante. Van los tres que no trabajan el 18, el 19 ni el 20.
+- Comparar dos calendarios del mismo año: en Análisis de datos, con los dos elegidos, el botón «Comparar los de este año» enseña en qué días cambian y qué reglas cumple cada uno.
 - Asistente de la aplicación: además de contestar, prueba cambios concretos entre dos días y enseña qué arreglan y qué estropean; la persona decide.
-Para corregir un caso concreto, explica los pasos: abrir la revisión, desplegar el punto, ir al día con la flecha, tocarlo y cambiar el turno o el refuerzo, y mirar que la revisión quede bien; o usar «Arreglar».`;
+Para corregir un caso concreto, explica los pasos: abrir la revisión, desplegar el punto, tocar la fecha del caso, tocarlo y cambiar el turno o el refuerzo, y mirar que la revisión quede bien; o usar «Arreglar».`;
 const reglasCortas = () => 'Reglas que comprueba la revisión (N = norma, R = reparto, P = preferencia): ' + audita(act()).reglas.map(r => `${r.grupo === 'norma' ? 'N' : r.grupo === 'equidad' ? 'R' : 'P'} ${r.nombre} [${r.base}]`).join('; ') + '.';
-function contextoNube() { return [contexto(), 'Calendarios guardados (id: nombre, año): ' + todos().filter(x => !viejo(x)).map(x => `${x.id}: ${x.nombre}, ${x.anyo}`).join('; ') + '.', `Página abierta: ${E.vista}.`, 'Si la persona pide crear o hacer calendarios de uno o varios años, usa la acción generar (anyo = el primero, cuantos = cuántos años seguidos). Si pide arreglar uno, usa arreglar con su id.', reglasCortas(), GUIA].join('\n').slice(0, 11500); }
+function contextoNube() { return [GUIA, reglasCortas(), contexto(), 'Calendarios guardados (id: nombre, año): ' + todos().filter(x => !viejo(x)).map(x => `${x.id}: ${x.nombre}, ${x.anyo}`).join('; ') + '.', `Página abierta: ${E.vista}.`, 'Si la persona pide crear o hacer calendarios de uno o varios años, usa la acción generar (anyo = el primero, cuantos = cuántos años seguidos). Si pide arreglar uno, usa arreglar con su id.'].join('\n').slice(0, 11500); }
 const leeJSON = s => { const a = s.indexOf('{'), b = s.lastIndexOf('}'); if (a < 0 || b < a) return null; try { return JSON.parse(s.slice(a, b + 1)); } catch (e) { return null; } };
 /* Solo pasa lo que está en la lista y con datos válidos. Generar y arreglar crean calendarios nuevos: se confirman antes. */
 function validaAccion(x) {
@@ -126,7 +128,7 @@ async function hazAccion(a) {
 }
 async function conNube(q) {
   const m = { de: 'app', texto: 'Pensando…' }; chat.push(m); pintaChat(); pensando = new AbortController();
-  try { const hist = chat.filter(x => x !== m && x.texto && !x.cam).slice(-7, -1).map(x => ({ de: x.de, texto: x.texto }));
+  try { const hist = chat.filter(x => x !== m && x.texto && !x.cam).slice(-7, -1).map(x => ({ de: x.de, texto: String(x.texto).slice(0, 800) }));
     const r = await fetch(NUBE, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pregunta: q, contexto: contextoNube(), historial: hist }), signal: AbortSignal.any ? AbortSignal.any([pensando.signal, AbortSignal.timeout(25000)]) : pensando.signal }), d = await r.json().catch(() => ({}));
     if (!r.ok || !d.respuesta) throw new Error(d.error || String(r.status)); const j = leeJSON(d.respuesta); m.texto = (j && typeof j.texto === 'string' ? j.texto : d.respuesta).trim().slice(0, 2000) || 'No ha habido respuesta.'; m.deIA = 1;
     const a = validaAccion(j && j.accion); if (a) { m.accion = a; if (!a.confirmar) m.hecho = await hazAccion(a) === 'Hecho.' ? a.txt + '.' : ''; }

@@ -181,3 +181,8 @@ test('Fallas · el generador prefiere a quien menos ha ido y a quien trabajó el
   for (const j of [i, i + 1]) A.ok(!g.refuerzo[j], 'sin refuerzo el ' + (j - i + 19)); for (const x of g.negros) A.ok(!g.refuerzo[M.fechas.idx(x.f)], 'sin refuerzo en ' + x.f);
 });
 
+test('Fallas · van los turnos libres: avisa si uno que no trabaja el 18, el 19 ni el 20 se queda sin ir', () => {
+  const q = { ...rec, fallas: { ...rec.fallas, turnos: ['A'] } }, r = regla(q, 'fallas-salida', [c26]); A.equal(r.estado, 'aviso'); A.ok(r.casos.some(k => /Turno C: no trabaja/.test(k.t)));
+  A.equal(regla({ ...rec, fallas: { f: '2027-03-19', turnos: null } }, 'fallas-salida', [c26]).resumen, 'Sin comprobar: no se sabe qué turnos van');
+});
+

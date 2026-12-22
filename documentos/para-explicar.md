@@ -15,7 +15,7 @@ Notas para un vídeo o una charla corta con los compañeros. Qué tiene en cuent
 - Vacaciones sin guardias y en periodos de al menos 7 días.
 - Noche de Fallas: no van los turnos que trabajan el 19 y el 20 de marzo.
 - El 19 y el 20 de marzo no hay refuerzos por subíndice. Así nadie de un turno que va a Fallas se queda sin ir por estar reforzando.
-- En los días negros no hay refuerzos, como en los cuadrantes del servicio. Se puede permitir con una opción en Reglas.
+- En los días negros no hay refuerzos, como en los cuadrantes del servicio. En Reglas se puede dejar de exigir (deja de contar como fallo), aunque el generador sigue sin ponerlos.
 - Nadie refuerza el día que trabaja su propio turno.
 
 ## Criterios de reparto (el calendario vale, pero es más justo si se cumplen)
@@ -28,11 +28,11 @@ Notas para un vídeo o una charla corta con los compañeros. Qué tiene en cuent
 - Sin tres fines de semana seguidos de guardia, también enlazando con diciembre del año anterior.
 
 ## Preferencias (se informan, no cuentan como fallo)
-- Quien hace Nochebuena o Navidad no hace ninguno de los dos en los dos años siguientes; lo mismo con Nochevieja y Año Nuevo.
+- Quien hace Nochebuena o Navidad no hace ninguno de los dos en los dos años siguientes; lo mismo con Nochevieja y Año Nuevo. Se ve en la página de Reglas y en los PDF.
 
 ## Los dos tipos de calendario
 - Como 2027: tres periodos de vacaciones por turno.
-- Como 2026: bloques de 14 días. En cada bloque un turno está fuera (6 días de descanso y 8 de vacaciones) y no hace refuerzos en su descanso ni va a Fallas. Si sus vacaciones cogen el 19 o el 20, se adelantan para que acaben el 18.
+- Como 2026: bloques de 14 días. En cada bloque un turno está fuera (6 días de descanso y 8 de vacaciones) y no hace refuerzos en su descanso ni va a Fallas; como solo quedan dos turnos libres, a Fallas va también el que sale de guardia. Si sus vacaciones cogen el 19 o el 20, se adelantan para que acaben el 18.
 
 ## Cosas que conviene contar
 - Las reglas se han comprobado con dos programas escritos por separado; si no coinciden, salta. En la aplicación corre uno de ellos.

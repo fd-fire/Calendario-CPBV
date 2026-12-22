@@ -393,9 +393,15 @@ def auditar(cal, prev=None, prev2=None, antiguos=()):
                 if 0 <= k < 24 and bq[1][k % 6] in ts:
                     R["fallas-fuera"].append(f"{d2s(fd)}: el turno {bq[1][k % 6]} está fuera de los turnos de ese bloque (descanso o vacaciones) y va a Fallas")
             # Como el servicio: no va el turno que sale de guardia el 19 a las 8:00.
+            trabajan = {cal.tit(fd - timedelta(days=1)), cal.tit(fd), cal.tit(fd + timedelta(days=1))}
             for t in ts:
                 if cal.tit(fd - timedelta(days=1)) == t:
                     R["fallas-salida"].append(f"{d2s(fd)}: el turno {t} sale de guardia a las 8:00 y va esa noche a Fallas")
+            # Y van todos los que no trabajan el 18, el 19 ni el 20 (en el tipo de 2026 los bloques lo impiden: no se mira).
+            if not bloques(cal):
+                for t in TURNOS:
+                    if t not in trabajan and t not in ts and not any(a <= fd <= b for a, b in cal.vac.get(t, [])):
+                        R["fallas-salida"].append(f"{d2s(fd)}: el turno {t} no trabaja el 18, el 19 ni el 20 y no va a Fallas")
 
     # ---------- negros ----------
     def negros_persona(c, p):

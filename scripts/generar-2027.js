@@ -2,8 +2,8 @@
 /* Regenera los dos calendarios corregidos de 2027. Mismo resultado siempre (semilla fija).
    Uso: node scripts/generar-2027.js [carpeta de salida]   (tarda unos tres minutos) */
 /* Se generaron con el motor de la versión 3 (commit 3aef639), que se usa aquí tal cual para que salgan idénticos.
-   Después solo se cambia quién va a la noche de Fallas: A, C y D. Pueden ir todos menos los turnos del 19 y del 20, pero en 2027
-   cualquier terna con B (que sale de guardia el 19) deja a b11 sin las 32 h de descanso semanal. La fórmula de abajo da justo esa terna. */
+   Después solo se cambia quién va a la noche de Fallas: los tres turnos que no trabajan ni el 18, ni el 19, ni el 20 de marzo,
+   como hace el servicio (el que sale de guardia el 19 por la mañana no va). Con eso el motor actual no encuentra ningún fallo. */
 const fs = require('fs'), path = require('path'), os = require('os'), { execSync } = require('child_process');
 const v3 = path.join(os.tmpdir(), 'motor-v3-' + process.pid + '.js'); fs.writeFileSync(v3, execSync('git show 3aef639:src/motor.js', { cwd: path.join(__dirname, '..') }));
 const M = require(v3), actual = require('../src/motor.js');

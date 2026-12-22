@@ -59,7 +59,7 @@ Respeta las vacaciones publicadas, salvo cuatro periodos que se ajustan un día:
 - Cambia la mitad del año a pocos días de empezar.
 - Mirado solo 2027 parece desigual, porque compensa 2026: F hace 17 días rojos y ningún día negro; E, 21 y dos (San José y Nochebuena). La aplicación y el impreso lo explican.
 - Con refuerzo todos los días de mayo a septiembre no caben los tres cuatrimestres para todos: 18 personas se quedan sin refuerzo en uno, que es lo mínimo. A ninguna le pasó en 2026.
-- La noche de Fallas refuerzan A, C y D. No pueden ir E, que está de guardia, ni F, que entra al día siguiente. B, que sale de guardia esa mañana, podría ir, pero cualquier terna con B deja a b11 sin sus 32 h de descanso semanal contando la noche de Fallas (en la versión 3 iba B en lugar de C; se cambió el 21/12/2026).
+- La noche de Fallas refuerzan A, C y D, como hace el servicio: los tres turnos que no trabajan el 18, el 19 ni el 20. E está de guardia, F entra al día siguiente y B sale de guardia esa mañana. En la versión 3 iba B en lugar de C; se cambió el 21/12/2026 porque, contando la noche de Fallas, b11 se quedaba sin sus 32 h de descanso semanal.
 
 **¿Y tocar menos días?** Se puede arreglar solo lo que incumple normas cambiando el turno de 52 días, pero quedan siete criterios de reparto sin cumplir. Se calcula en la aplicación, en «Crear un año», partiendo del firmado.
 

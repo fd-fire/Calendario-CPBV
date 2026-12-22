@@ -25,7 +25,7 @@ Como el de 2026: bloques de 14 días de jueves a miércoles; en cada bloque un t
 4. El turno que está en sus días de descanso no va a la noche de Fallas.
 Criterios de aceptación: el generador produce un 1/4 que reproduce la forma del 2026 (336 de 336 días del esqueleto), la revisión lo reconoce como tipo 1/4 y aplica estas cuatro reglas, y las pruebas lo comprueban.
 
-## Noche de Fallas (indicación del usuario, 22/12/2026)
+## Noche de Fallas (indicación del usuario, 22/12/2026) — sustituido en parte por el cambio de las 11:14, más abajo
 A Fallas solo no van los turnos que trabajan el 19 y el 20 de marzo. Esos dos días no hay refuerzos por subíndice (así vienen los cuadrantes del servicio), así que nadie de un turno que va se queda sin ir por reforzar. El resto sí va, también el turno que sale de guardia el 19 por la mañana: son horas extra que todos quieren, así que hay que repartir entre años a quién le toca trabajar el 19 y el 20 y quién va. Se mira por turnos enteros; los subíndices son secundarios.
 1. Se quita el criterio anterior «A Fallas no va quien sale de guardia esa mañana» (`fallas-salida`), en todos los tipos de calendario.
 2. Nuevo criterio `fallas-reparto`: contando este año y los cinco anteriores con turnos de Fallas conocidos, ningún turno va más de dos veces que otro. El generador prefiere a los turnos que menos han ido.
