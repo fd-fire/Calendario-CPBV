@@ -35,5 +35,8 @@ A Fallas solo no van los turnos que trabajan el 19 y el 20 de marzo. Esos dos d�
 6. Sigue valiendo el descanso semanal de 32 h, con la noche de 20:00 a 5:00: si el que sale de guardia el 19 no lo respeta, no puede ir.
 Criterio de aceptación: pruebas del motor, los dos auditores coinciden, y los calendarios 2027 a 2031 corregidos salen sin normas incumplidas y sin avisos de reparto.
 
+### Cambio el mismo día (decisión del usuario, 22/12/2026, 11:14)
+Al comprobar el decreto de 2027 (van E, B y D; F, libre, sale de guardia el 19 y no va) y las propuestas recibidas, se vuelve a lo que hace el servicio: van los tres turnos libres que no salen de guardia esa mañana (`fallas-salida`, reparto). Se retira `fallas-reparto`: con esa regla quién va queda fijado por quién trabaja el 18, el 19 y el 20. Se mantienen `fallas-refuerzo`, `ref-negros` y `fallas-fuera`. La duda de si deberían ir todos los libres queda en `documentos/pendientes.md`.
+
 ## Fuera de alcance
 - Cambiar el motor de reparto más allá de X8 y X11.

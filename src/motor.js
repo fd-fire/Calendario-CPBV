@@ -179,17 +179,16 @@
     /* Tipo de 2026: el turno que está fuera del bloque no va a Fallas. */
     { const t14 = tipoCalendario(cal); if (t14.tipo === '1-4') { casos = []; if (cal.fallas && cal.fallas.turnos) { const i = idx(cal.fallas.f); if (t14.fuera[i] && cal.fallas.turnos.includes(t14.fuera[i])) casos.push({ f: F(i), t: `Turno ${t14.fuera[i]}: está fuera, en sus días de descanso o de vacaciones, y va a Fallas` }); }
       add('fallas-fuera', 'equidad', 'A Fallas no va el turno que está fuera del bloque', 'Decisión del 21/12/2026 para este tipo de calendario', casos, 'El turno que está fuera no va'); } }
-    /* El 19 y el 20 de marzo no hay refuerzos por subíndice: así vienen todos los cuadrantes del servicio. Así nadie de un turno que va a Fallas se queda sin ir por reforzar. */
+    /* El 19 y el 20 de marzo no hay refuerzos por subíndice: así vienen los firmados de 2026 y 2027. Así nadie de un turno que va a Fallas se queda sin ir por reforzar. */
     casos = [];
     { const i = idx(y + '-03-19'); for (const j of [i, i + 1]) if (ref(j)) casos.push({ f: F(j), t: `${ref(j)}: refuerzo el ${corta(F(j))}` }); }
     add('fallas-refuerzo', 'norma', 'Sin refuerzos el 19 ni el 20 de marzo', 'Así vienen los cuadrantes del servicio (2026 y firmado de 2027); indicación del 22/12/2026', casos, 'Ninguno');
     if (!R.refNegros) { casos = []; for (const x of cal.negros || []) { const j = idx(x.f); if (x.f.slice(5) !== '03-19' && ref(j)) casos.push({ f: x.f, t: `${ref(j)}: refuerzo el ${corta(x.f)}` }); }
-      add('ref-negros', 'norma', 'Sin refuerzos en los días negros', 'Así vienen los cuadrantes del servicio; se puede cambiar en Reglas', casos, 'Ninguno'); }
-    /* Quién va a Fallas, repartido entre años: cuenta este año y hasta cinco anteriores con los turnos de Fallas conocidos. */
+      add('ref-negros', 'norma', 'Sin refuerzos en los días negros', 'Nota de las propuestas recibidas y firmados de 2026 y 2027; se puede dejar de exigir en Reglas', casos, 'Ninguno'); }
+    /* Como hace el servicio (decreto de 2027 y propuestas): a Fallas van los tres turnos libres que no salen de guardia esa mañana. */
     casos = [];
-    if (cal.fallas && cal.fallas.turnos) { const L = [cal, ...prev.filter(c => c.anyo < y && c.anyo >= y - 5 && c.fallas && c.fallas.turnos)], k = {}; TURNOS.forEach(t => k[t] = L.filter(c => c.fallas.turnos.includes(t)).length); const v = Object.values(k);
-      if (L.length > 1 && Math.max(...v) - Math.min(...v) > 2) casos.push({ f: cal.fallas.f, t: `Veces en Fallas en ${L.length} años: ` + TURNOS.map(t => `${t} ${k[t]}`).join(' · ') }); }
-    add('fallas-reparto', 'equidad', 'Ir a Fallas se reparte entre los turnos', 'Criterio de esta revisión: son horas extra que todos quieren', casos, 'Como mucho, dos veces de diferencia');
+    if (cal.fallas && cal.fallas.turnos) { const i = idx(cal.fallas.f); for (const t of cal.fallas.turnos) if (tit(i - 1) === t) casos.push({ f: F(i), t: `Turno ${t}: sale de guardia el ${corta(F(i))} a las 8:00 y va esa noche a Fallas` }); }
+    add('fallas-salida', 'equidad', 'A Fallas no va el turno que sale de guardia esa mañana', 'Así lo hace el servicio: el decreto de 2027 y las propuestas mandan los tres turnos libres que no salen de guardia', casos, 'Van los tres turnos que no trabajan el 18, el 19 ni el 20');
     const t14 = tipoCalendario(cal);
     if (t14.tipo === '1-4') {
       casos = []; for (let i = 0; i < n; i++) { const o = t14.descanso[i]; if (!o) continue; if (cal.titular[i] === o) casos.push({ f: F(i), t: `Turno ${o}: guardia el ${corta(F(i))}, en sus días de descanso` }); const r = cal.refuerzo[i]; if (r && refuerzoDe(r) === o) casos.push({ f: F(i), t: `${r}: refuerzo el ${corta(F(i))}, en los días de descanso de su turno` }); }
@@ -511,8 +510,9 @@
 
     /* Fase 2: refuerzos */
     const tit = mejor.tit;
-    /* Noche de Fallas: turnos que ni están de guardia, ni entran al día siguiente, ni están de vacaciones (ni fuera, en el tipo de 2026). Si sobra alguno, primero los que menos han ido en los años anteriores y los que no hicieron la cremà; a igualdad, mejor no el que sale de guardia esa mañana, que tiene el descanso más justo (puede ir, pero solo si toca por reparto). */
-    const fi = idx(y + '-03-19'), penaF = k => atras.reduce((c, b, q) => { const g = d => b.titular[idx(`${b.anyo}-03-${d}`)] === TURNOS[k]; return c + (g('19') ? (q ? 1.5 : 6) : 0) + (g('20') ? (q ? .5 : 2) : 0) + (b.fallas && b.fallas.turnos && b.fallas.turnos.includes(TURNOS[k]) ? (q ? .3 : .6) : 0); }, 0) + 3 * prev.filter(b => b.anyo < y && b.anyo >= y - 5 && b.fallas && b.fallas.turnos && b.fallas.turnos.includes(TURNOS[k])).length + (tit[fi - 1] === k ? 1 : 0);
+    /* Noche de Fallas: turnos que ni están de guardia, ni entran al día siguiente, ni están de vacaciones (ni fuera, en el tipo de 2026). Si sobra alguno, primero los que menos han ido en los cinco años anteriores y los que trabajaron el 19 o el 20 el año pasado (o el anterior), que se quedaron sin ir. El que sale de guardia esa mañana no va, como hace el servicio, salvo que no quede otro (tipo de 2026). */
+    const fi = idx(y + '-03-19'), fuF = prev.filter(b => b.anyo < y && b.anyo >= y - 5 && b.fallas && b.fallas.turnos), penaF = k => { const t = TURNOS[k], trab = b => ['19', '20'].some(d => b.titular[idx(`${b.anyo}-03-${d}`)] === t);
+      return 3 * fuF.filter(b => b.fallas.turnos.includes(t)).length - (atras[0] && trab(atras[0]) ? 2 : 0) - (atras[1] && trab(atras[1]) ? 1 : 0) + (tit[fi - 1] === k ? 100 : 0); };
     const fturnos = TURNOS.map((t, k) => k).filter(k => k !== tit[fi] && k !== tit[fi + 1] && !P.vac[TURNOS[k]][fi] && !descDe[k][fi]).sort((a, b) => penaF(a) - penaF(b) || a - b).slice(0, 3).sort().map(k => TURNOS[k]);
     const subs = [], turnoSub = []; TURNOS.forEach((t, k) => subindices(t).forEach(s => { subs.push(s); turnoSub.push(k); }));
     const NS = subs.length, apto = []; // coste de poner un refuerzo del turno t el día i

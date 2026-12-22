@@ -8,7 +8,7 @@ const PARAM = [
   ['maxMes', 'Máximo de guardias de una persona al mes', 4, 15, 1, 'Acuerdo, art. 10: 9.'],
   ['vacMinDias', 'Días mínimos de cada periodo de vacaciones', 1, 30, 1, 'Acuerdo, art. 16: 7.'],
   ['separacionRefuerzos', 'Días mínimos entre dos refuerzos de una persona', 0, 120, 1, 'Criterio de reparto: 60.'],
-  ['refNegros', 'Refuerzos en días negros', 0, 1, 1, 'En los cuadrantes del servicio no hay ninguno. El 19 y el 20 de marzo nunca los hay.', ['No', 'Sí']],
+  ['refNegros', 'Refuerzos en días negros', 0, 1, 1, 'En los cuadrantes del servicio no hay ninguno. Con «Sí» deja de contar como fallo, aunque el generador sigue sin ponerlos. El 19 y el 20 de marzo nunca los hay.', ['No', 'Sí']],
 ];
 function vistaReglas() {
   const R = { ...M.REGLAS, ...RU }, ob = M.guardiasObjetivo(R), c = act(), a = audita(c), cambiadas = Object.keys(RU).length;

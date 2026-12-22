@@ -13,6 +13,8 @@ Fuente principal: Acuerdo sobre condiciones de trabajo del personal empleado pú
 | Vacaciones | Turno completo; en ellas no se hacen guardias; mínimo 7 días naturales por periodo; 165 h ya descontadas | Art. 16 |
 | Periodos de vacaciones | El mismo número para cada turno | README del servicio |
 | Noche de Fallas | Se pagan 9 h, sean cuales sean las trabajadas. El acuerdo no fija la hora de inicio ni cuántos turnos refuerzan: lo decide la Jefatura. No van quienes trabajan esa noche ni quienes entran al día siguiente | Art. 18 |
+| Sin refuerzos el 19 ni el 20 de marzo | Ningún refuerzo por subíndice esos dos días. Así nadie de un turno que va a Fallas se queda sin ir por reforzar | Así vienen los firmados de 2026 y 2027; indicación del usuario, 22/12/2026 |
+| Sin refuerzos en los días negros | Ningún refuerzo por subíndice el 1 y 6 de enero ni el 24, 25 y 31 de diciembre. Se puede dejar de exigir en Reglas («Refuerzos en días negros»): entonces no cuenta como fallo, aunque el generador sigue sin ponerlos | Nota de las propuestas recibidas («los hay todos los días en que algún turno está de vacaciones, salvo los días negros») y firmados de 2026 y 2027; indicación del usuario, 22/12/2026 |
 
 ## Equidad (criterios de reparto)
 | Criterio | Fuente |
@@ -28,10 +30,7 @@ Fuente principal: Acuerdo sobre condiciones de trabajo del personal empleado pú
 | Ningún refuerzo a dos días o menos de las vacaciones | Así es en el firmado de 2027 |
 | La cremà (19 de marzo) y el día siguiente (20): quien trabajó uno de los dos no trabaja ninguno en los dos años siguientes | Regla del servicio, 21/12/2026 |
 | Ningún turno trabaja tres fines de semana seguidos | Revisión independiente |
-| A la noche de Fallas solo no van los turnos que trabajan el 19 y el 20 de marzo. Quien sale de guardia el 19 por la mañana sí puede ir. Se mira por turnos enteros | Indicación del usuario, 22/12/2026 (así se hace en el servicio) |
-| En los días negros no hay refuerzos por subíndice (`ref-negros`, norma). Se puede permitir en Reglas (opción «Refuerzos en días negros») | Así vienen los cuadrantes del servicio; indicación del usuario, 22/12/2026 |
-| El 19 y el 20 de marzo no hay refuerzos por subíndice (`fallas-refuerzo`, norma). Así nadie de un turno que va a Fallas se queda sin ir por reforzar | Así vienen los cuadrantes del servicio (2026 y firmado de 2027); indicación del usuario, 22/12/2026 |
-| Ir a Fallas se reparte entre los turnos: contando este año y los cinco anteriores, ningún turno va más de dos veces que otro | Criterio de esta revisión, 22/12/2026: son horas extra que todos quieren |
+| A la noche de Fallas van los tres turnos libres que no salen de guardia esa mañana: no van los que trabajan el 18, el 19 ni el 20 de marzo (`fallas-salida`) | Así lo hace el servicio: el decreto de 2027 manda E, B y D y deja fuera a F, que sale de guardia; las propuestas recibidas hacen lo mismo. Decisión del usuario, 22/12/2026 |
 | La noche de Fallas cuenta como trabajo para el descanso semanal de 32 h: de 20:00 del 19 a 5:00 del 20 (9 h) | Nota del cuadrante firmado de 2027 (Decreto 2026-1770) |
 | Calendario del tipo de 2026: bloques de 14 días de jueves a miércoles desde la semana del 12 al 18 de enero (24 bloques, 336 días). En cada bloque un turno está fuera: normalmente 6 días de descanso y 8 de vacaciones (al final del bloque; si así cogen el 19 o el 20 de marzo, se adelantan para que acaben el 18, como en 2026: es un supuesto sacado de un solo año). El primer bloque empieza con los cinco turnos que no están fuera en el orden contrario al de los bloques; desde ahí, cada día trabaja el que más tiempo lleva sin guardia. En Navidad trabajan los seis | Así es en el de 2026 y en la propuesta A-1 de 2027 (comprobado día a día, 21/12/2026) |
 | Tipo de 2026: en sus días de descanso del bloque, el turno no hace guardias ni refuerzos | Decisión del usuario, 21/12/2026; así es en el de 2026 |

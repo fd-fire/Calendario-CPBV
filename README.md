@@ -21,7 +21,7 @@ Todo funciona en el navegador y sin coste. Solo las preguntas que el asistente n
 ## Calendarios de 2027
 | Calendario | Normas incumplidas | Reparto a revisar |
 |---|---|---|
-| Firmado (Decreto 2026-1770) | 2 | 15 |
+| Firmado (Decreto 2026-1770) | 2 | 14 |
 | **Corregido** (nuestra propuesta) | **0** | **0** |
 
 De los 365 días, en 173 trabaja el mismo turno en los dos y en 192 trabaja otro.

@@ -23,8 +23,12 @@ Convenios (los que no fija reglas.md se han decidido aquí y se pueden discutir)
   - maximo-mes: más de 9 guardias de una persona en un mes natural.
   - jornada: cada persona 64 guardias en cuadrante; cada turno 60 o 61 titulares.
   - vac-periodos: mismo número de periodos por turno y mínimo 7 días naturales.
-  - fallas: 9 h; turnos asignados; no puede ir quien hace guardia ese día ni
-    quien entra al día siguiente (titular o refuerzo), ni quien está de vacaciones.
+  - fallas: 9 h; turnos asignados; no puede ir el turno que hace guardia ese día
+    ni el que entra al día siguiente, ni uno que esté de vacaciones.
+  - fallas-refuerzo: sin refuerzos el 19 ni el 20 de marzo.
+  - ref-negros: sin refuerzos en días negros, salvo reglas.refNegros.
+  - fallas-salida: no va el turno que sale de guardia esa mañana (como el decreto de 2027).
+  - fallas-fuera (tipo 2026): el turno que está fuera del bloque no va.
   - negro-repetido / navidad-doble: persona a persona (titular o refuerzo), mirando los dos años previos. Si
     afecta a las 15 personas del turno se cuenta un solo caso del turno.
     Navidad = 24, 25 y 31 de diciembre de un año y 1 y 6 de enero del siguiente.
@@ -61,7 +65,7 @@ NORMAS = ["cobertura", "jornada", "descanso12", "maximo-mes", "descanso-semanal"
           "vac-sin-guardias", "vac-periodos", "fallas", "fallas-refuerzo", "ref-negros"]
 EQUIDAD = ["negro-repetido", "navidad-doble", "negros-acumulado", "vispera-vacaciones",
            "vac-iguales", "ref-cuatrimestre", "ref-separacion", "ref-rojos",
-           "rojos-acumulado", "ritmo", "crema", "fallas-fuera", "fallas-reparto", "bloque-descanso", "bloque-orden"]
+           "rojos-acumulado", "ritmo", "crema", "fallas-fuera", "fallas-salida", "bloque-descanso", "bloque-orden"]
 PREFERENCIAS = ["pareja"]  # se informan, no cuentan como aviso
 IDS = NORMAS + EQUIDAD + PREFERENCIAS
 H = timedelta(hours=1)
@@ -388,12 +392,10 @@ def auditar(cal, prev=None, prev2=None, antiguos=()):
                 k = (fd - bq[0]).days // 14
                 if 0 <= k < 24 and bq[1][k % 6] in ts:
                     R["fallas-fuera"].append(f"{d2s(fd)}: el turno {bq[1][k % 6]} está fuera de los turnos de ese bloque (descanso o vacaciones) y va a Fallas")
-            # Reparto entre años: este y hasta cinco anteriores de los que se sabe quién fue.
-            anos = [cal] + [c for c in [prev, prev2, *antiguos] if c and c.anyo < cal.anyo and c.anyo >= cal.anyo - 5 and (c.fallas or {}).get("turnos")]
-            if len(anos) > 1:
-                veces = {t: sum(t in c.fallas["turnos"] for c in anos) for t in TURNOS}
-                if max(veces.values()) - min(veces.values()) > 2:
-                    R["fallas-reparto"].append(f"veces en Fallas en {len(anos)} años: " + ", ".join(f"{t} {veces[t]}" for t in TURNOS))
+            # Como el servicio: no va el turno que sale de guardia el 19 a las 8:00.
+            for t in ts:
+                if cal.tit(fd - timedelta(days=1)) == t:
+                    R["fallas-salida"].append(f"{d2s(fd)}: el turno {t} sale de guardia a las 8:00 y va esa noche a Fallas")
 
     # ---------- negros ----------
     def negros_persona(c, p):

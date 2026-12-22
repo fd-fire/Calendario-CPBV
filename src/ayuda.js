@@ -11,10 +11,10 @@ const AYUDA = {
   fallas: 'La noche del 19 de marzo refuerzan los turnos que decide la Jefatura, y se pagan 9 horas. No pueden ser el que ya está de guardia, el que entra al día siguiente ni uno que esté de vacaciones. Si no se indican los turnos, no se puede comprobar.',
   'bloque-descanso': 'En los calendarios como el de 2026, cada turno está fuera un bloque de 14 días de cada seis: 6 de descanso y 8 de vacaciones. En los días de descanso no tiene ni guardias ni refuerzos.',
   'bloque-orden': 'En los calendarios como el de 2026, los turnos se turnan siempre igual: cada día trabaja, de los cinco que no están fuera, el que más tiempo lleva sin guardia. Si un día no sigue ese orden, se avisa.',
-  'fallas-refuerzo': 'El 19 y el 20 de marzo no se pone ningún refuerzo por subíndice: así vienen todos los cuadrantes del servicio. Así nadie de un turno que va a Fallas se queda sin ir por estar reforzando.',
-  'ref-negros': 'En los días negros (1 y 6 de enero, 24, 25 y 31 de diciembre) no se pone ningún refuerzo por subíndice, como en los cuadrantes del servicio. Se puede permitir en Reglas.',
+  'fallas-refuerzo': 'El 19 y el 20 de marzo no se pone ningún refuerzo por subíndice: así vienen los firmados de 2026 y 2027. Así nadie de un turno que va a Fallas se queda sin ir por estar reforzando.',
+  'ref-negros': 'En los días negros (1 y 6 de enero, 24, 25 y 31 de diciembre) no se pone ningún refuerzo por subíndice, como en los cuadrantes del servicio. En Reglas se puede dejar de exigir: entonces no cuenta como fallo, aunque el generador sigue sin ponerlos.',
   'fallas-fuera': 'En el calendario de bloques de 14 días, el turno que está fuera (en sus días de descanso o de vacaciones) no va a la noche de Fallas.',
-  'fallas-reparto': 'Ir a la noche de Fallas son horas extra que todos quieren. Se cuenta cuántas veces ha ido cada turno este año y los cinco anteriores; avisa si uno lleva dos veces más que otro. A Fallas solo no van los turnos que trabajan el 19 y el 20; el que sale de guardia el 19 por la mañana sí puede ir.',  'negro-repetido': 'Los días negros son Año Nuevo, Reyes, San José, Nochebuena, Navidad y Nochevieja. El turno que está de guardia uno de ellos no lo está el mismo día en los dos años siguientes. Se miran los turnos, no los refuerzos.',
+  'fallas-salida': 'Como hace el servicio en el decreto de 2027: a la noche de Fallas van los tres turnos libres que no salen de guardia esa mañana. No van los que trabajan el 19 y el 20, ni el que sale de guardia el 19 a las 8:00.',
   'navidad-doble': 'Un mismo turno no está de guardia dos días negros en las mismas Navidades, contando desde Nochebuena hasta Reyes. Se miran los turnos, no los refuerzos.',
   'negros-acumulado': 'Se suman los días negros de los años cargados. Entre el turno que más lleva y el que menos no debe haber más de uno de diferencia.',
   'vispera-vacaciones': 'Una guardia acaba a las 8 de la mañana del día siguiente. Si un turno trabaja la víspera, empieza las vacaciones saliendo de guardia y pierde parte del primer día.',
@@ -36,6 +36,9 @@ const AYUDA = {
 };
 /* Qué puede hacer la persona cuando una regla no se cumple. */
 const REMEDIO = {
+  'fallas-refuerzo': 'Toca el 19 o el 20 de marzo en el cuadrante y quita el refuerzo, o pásalo a otro día.',
+  'ref-negros': 'Toca el día negro en el cuadrante y quita el refuerzo, o pásalo a otro día.',
+  'fallas-salida': 'Toca el 19 de marzo en el cuadrante y cambia qué turnos van a Fallas: los tres que no trabajan el 18, el 19 ni el 20.',
   general: 'Pulsa «Arreglar lo que se pueda», o toca un día del cuadrante y cámbialo tú.',
   jornada: 'A esa persona le sobra o le falta algún refuerzo. Toca un día sin refuerzo para ponérselo, o uno suyo para quitárselo.',
   descanso12: 'Hay que separar las dos guardias. Toca el día del refuerzo y cámbialo con el de otro día.',

@@ -4,7 +4,7 @@ Notas para un vídeo o una charla corta con los compañeros. Qué tiene en cuent
 
 ## Qué es
 - Revisa un calendario de guardias del CPBV y dice si cumple el acuerdo y si es justo entre turnos y personas.
-- Genera calendarios nuevos que cumplen todo y los corrige si se le pide («Arreglar»).
+- Genera calendarios nuevos y los corrige si se le pide («Arreglar»). Lo generado sale limpio o explica por qué no se puede.
 - Tiene un chat con IA gratuita para preguntar dudas y moverse por la aplicación.
 
 ## Normas (si se incumple una, el calendario está mal)
@@ -21,21 +21,21 @@ Notas para un vídeo o una charla corta con los compañeros. Qué tiene en cuent
 ## Criterios de reparto (el calendario vale, pero es más justo si se cumplen)
 - Días negros (1 y 6 de enero, 19 de marzo, 24, 25 y 31 de diciembre): que no se repitan y que se igualen sumando los años.
 - Navidad: un turno no hace dos días negros en las mismas fiestas; las vacaciones de Navidad rotan cada año.
-- La cremà y el día siguiente no se repiten de un año a otro.
-- Noche de Fallas: el turno que sale de guardia el 19 por la mañana también puede ir, si respeta el descanso semanal. Ir a Fallas son horas extra que todos quieren, así que se cuenta cuántas veces ha ido cada turno: contando este año y los cinco anteriores, nadie va más de dos veces que otro.
+- Quien trabaja la cremà o el día siguiente no vuelve a trabajar ninguno de los dos en los dos años siguientes.
+- Noche de Fallas: como hace el servicio, van los tres turnos libres que no salen de guardia esa mañana (no van los del 18, el 19 ni el 20). Quién trabaja la cremà y el día siguiente rota entre años.
 - Sábados, domingos y días rojos igualados entre turnos, también sumando años.
 - Refuerzos de una persona bien separados (60 días), repartidos por cuatrimestres y con uno en día rojo para cada uno.
 - Sin tres fines de semana seguidos de guardia, también enlazando con diciembre del año anterior.
 
 ## Preferencias (se informan, no cuentan como fallo)
-- Nochebuena con Navidad y Nochevieja con Año Nuevo en el mismo turno, si no descompensa.
+- Quien hace Nochebuena o Navidad no hace ninguno de los dos en los dos años siguientes; lo mismo con Nochevieja y Año Nuevo.
 
 ## Los dos tipos de calendario
 - Como 2027: tres periodos de vacaciones por turno.
 - Como 2026: bloques de 14 días. En cada bloque un turno está fuera (6 días de descanso y 8 de vacaciones) y no hace refuerzos en su descanso ni va a Fallas. Si sus vacaciones cogen el 19 o el 20, se adelantan para que acaben el 18.
 
 ## Cosas que conviene contar
-- Todo se comprueba dos veces, con dos programas escritos por separado; si no coinciden, salta.
+- Las reglas se han comprobado con dos programas escritos por separado; si no coinciden, salta. En la aplicación corre uno de ellos.
 - Las cifras del acuerdo (horas, máximos, descansos) se cambian en «Reglas» y la revisión y el generador las usan al momento.
-- El chat es gratuito y sin cuenta: no puede cobrar a nadie. Si un día se pasa del límite gratis, la aplicación sigue funcionando sin él.
+- El asistente contesta con los datos del calendario. Lo que no sabe se lo pregunta a una IA gratuita (GLM-4.7-Flash, en Cloudflare), sin cuenta y sin coste. Si un día se pasa del límite gratis, contesta solo el asistente de la aplicación hasta el día siguiente.
 - Idea pendiente: cuando salga el 2027 definitivo, dejar 2026 y 2027 fijos como base para medir lo justo de 2028 en adelante.
