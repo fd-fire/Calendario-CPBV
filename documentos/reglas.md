@@ -9,7 +9,7 @@ Fuente principal: Acuerdo sobre condiciones de trabajo del personal empleado pú
 | Seis turnos | 60 o 61 guardias a ritmo ordinario para cada turno. Las 4 o 3 que faltan hasta 64 son refuerzos en otros turnos | Art. 8.2.a |
 | Descanso entre guardias | Mínimo 12 h. Con guardias de 24 h (8:00 a 8:00), dos días seguidos son 48 h sin descanso: no vale | Art. 10 y 11 |
 | Máximo mensual | 9 guardias de 24 h | Art. 10 |
-| Descanso semanal | 32 h seguidas. Con guardias de 24 h, equivale a dos días libres seguidos en cada ventana de 7 días | Regla del servicio (documento «Reglas»); no está en número en el acuerdo |
+| Descanso semanal | 32 h seguidas en cualquier periodo de 7 días, empiece a la hora que empiece. Con guardias de 24 h, equivale a dos días libres seguidos; cerca de la noche de Fallas (20:00 a 5:00) se comprueba cada media hora | Regla del servicio (documento «Reglas»); no está en número en el acuerdo |
 | Vacaciones | Turno completo; en ellas no se hacen guardias; mínimo 7 días naturales por periodo; 165 h ya descontadas | Art. 16 |
 | Periodos de vacaciones | El mismo número para cada turno | README del servicio |
 | Noche de Fallas | Se pagan 9 h, sean cuales sean las trabajadas. El acuerdo no fija la hora de inicio ni cuántos turnos refuerzan: lo decide la Jefatura. No van quienes trabajan esa noche ni quienes entran al día siguiente, tampoco de refuerzo | Art. 18 |

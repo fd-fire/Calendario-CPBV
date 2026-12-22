@@ -128,3 +128,15 @@ test('Revisión: dos días negros de diciembre pasado no son un aviso de este a�
   const p = copia(c26), pon3 = (f, t) => { const i = M.fechas.idx('2026-' + f); p.titular = p.titular.slice(0, i) + t + p.titular.slice(i + 1); }; pon3('12-24', 'F'); pon3('12-31', 'F'); A.equal(regla(rec, 'navidad-doble', [p]).casos.length, 0);
 });
 test('Vacaciones de un año nuevo: dice cuáles se han movido', () => { const c = M.prepararAnyo(2028, [apr, c26], 0), n = {}; for (const v of c.vacaciones) n[v.turno] = (n[v.turno] || 0) + M.fechas.idx(v.fin) - M.fechas.idx(v.ini) + 1; A.equal(new Set(Object.values(n)).size, 1); A.ok(c.ajustes.length); });
+
+test('Descanso semanal estricto: cualquier periodo de 7 días, con la noche de Fallas de 20:00 a 5:00', () => {
+  const r = regla(apr, 'descanso-semanal', [c26]); A.equal(r.estado, 'falla');
+  A.deepEqual(r.casos.map(k => k.t.split(':')[0]).sort(), ['b43', 'c33', 'd53', 'e43']); // b43: Fallas el 19, guardia el 21 y refuerzo el 23
+  A.equal(regla(rec, 'descanso-semanal', [c26]).estado, 'ok');
+});
+
+test('Tres fines de semana seguidos: enlaza con diciembre del año anterior', () => {
+  const r = regla(apr, 'findes-seguidos', [c26]); A.deepEqual(r.casos.map(k => k.t.slice(0, 7)), ['Turno F']);
+  const x = { ...apr, titular: apr.titular.slice(0, 8) + 'B' + apr.titular.slice(9) }; // el B también el sábado 9 de enero, tras el 27/12/2026 y el 2/1
+  A.ok(regla(x, 'findes-seguidos', [c26]).casos.some(k => k.t.startsWith('Turno B')));
+});

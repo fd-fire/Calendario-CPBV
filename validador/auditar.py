@@ -231,18 +231,24 @@ def auditar(cal, prev=None, prev2=None, antiguos=()):
         ultimo = cal.dia(cal.ndias - 7)
         fallos = []
         w = primer
-        while w <= ultimo:
-            # ventana [w 8:00, w+7 8:00): busca el mayor hueco libre en horas reales
-            t0 = inicio(w)
+        # Cualquier ventana de 7 días, empiece a la hora que empiece. Los tramos acaban en hora o media hora,
+        # así que basta con probar cada media hora; se hace solo donde hay algún tramo que no empieza a las 8:00.
+        raros = [a for a, b in tramos if (a - inicio(a.date() if a.hour >= 8 else a.date() - timedelta(days=1))) % (24 * H) != timedelta(0)]
+        def hueco(t0):
             t1 = t0 + 7 * 24 * H
-            cur = t0
-            mejor = timedelta(0)
+            cur, mejor = t0, timedelta(0)
             for a, b in tramos:
                 if b <= t0 or a >= t1:
                     continue
                 mejor = max(mejor, max(a, cur) - cur)
                 cur = max(cur, b)
-            mejor = max(mejor, t1 - min(cur, t1))
+            return max(mejor, t1 - min(cur, t1))
+        while w <= ultimo:
+            t0 = inicio(w)
+            pruebas = [t0]
+            if any(t0 - 7 * 24 * H <= r <= t0 + 8 * 24 * H for r in raros):
+                pruebas = [t0 + k * timedelta(minutes=30) for k in range(48)]
+            mejor = min(hueco(t) for t in pruebas)
             if mejor < 32 * H:
                 fallos.append((w, mejor / H))
             w += timedelta(days=1)

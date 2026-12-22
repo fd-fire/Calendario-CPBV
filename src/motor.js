@@ -154,7 +154,9 @@
     casos = []; const libres = Math.ceil(R.descansoSemanalH / 24); // 32 h seguidas exigen 2 días sin guardia consecutivos (48 h)
     const fiS = cal.fallas && cal.fallas.turnos ? idx(cal.fallas.f) : -99; // la noche de Fallas: 9 h, de 20:00 del 19 a 5:00 del 20 (nota del cuadrante firmado)
     for (const p of personas) { const tr = p.d.map(i => [24 * i, 24 * i + 24]); if (fiS >= 0 && cal.fallas.turnos.includes(p.t)) tr.push([24 * fiS + 12, 24 * fiS + 21]); for (let i = -6; i < 0; i++) if (tit(i) === p.t || ref(i) === p.s) tr.push([24 * i, 24 * i + 24]); tr.sort((u, v) => u[0] - v[0]); const visto = new Set();
-      for (let i = ant ? -6 : 0; i + 6 < n; i++) { const t0 = 24 * i, t1 = t0 + 168; let cur = t0, mx = 0; for (const [u, v] of tr) { if (v <= t0 || u >= t1) continue; mx = Math.max(mx, u - cur); cur = Math.max(cur, v); } mx = Math.max(mx, t1 - Math.min(cur, t1)); const ok = mx >= R.descansoSemanalH;
+      const va = fiS >= 0 && cal.fallas.turnos.includes(p.t), hueco = t0 => { const t1 = t0 + 168; let cur = t0, mx = 0; for (const [u, v] of tr) { if (v <= t0 || u >= t1) continue; mx = Math.max(mx, u - cur); cur = Math.max(cur, v); } return Math.max(mx, t1 - Math.min(cur, t1)); };
+      /* Cualquier periodo de 7 días, empiece a la hora que empiece. Todo empieza y acaba a las 8:00 salvo la noche de Fallas: cerca de ella se prueba cada media hora. */
+      for (let i = ant ? -6 : 0; i + 6 < n; i++) { let ok = hueco(24 * i) >= R.descansoSemanalH; if (ok && va && i >= fiS - 7 && i <= fiS + 1) for (let h = 1; h < 48 && ok; h++) ok = hueco(24 * i + h / 2) >= R.descansoSemanalH;
         if (!ok && !visto.has(i - 1)) casos.push({ f: F(i), t: `${p.s}: semana sin ${R.descansoSemanalH} h seguidas de descanso` }); if (!ok) visto.add(i); } }
     add('descanso-semanal', 'norma', `Descanso semanal de ${R.descansoSemanalH} h seguidas`, 'Regla del servicio e informe de descansos', casos, 'Se cumple en todas las ventanas de 7 días');
 
@@ -255,7 +257,7 @@
     casos = []; for (let i = 0; i < n; i++) { if (TEMPORADA.includes(mesDe(y, i)) && !cal.refuerzo[i]) casos.push({ f: F(i), t: `El ${corta(F(i))} no hay refuerzo y es temporada forestal` }); }
     add('ref-temporada', 'equidad', 'Refuerzo todos los días de mayo a septiembre', 'Temporada forestal. Así es en los firmados de 2026 y 2027', casos, '153 días cubiertos');
 
-    casos = []; for (const t of TURNOS) { let u = -9, k = 0; for (let i = 0; i < n; i++) { if (cal.titular[i] !== t || semana(y, i) < 5) continue; const w = Math.floor((i + semana(y, 0)) / 7); if (w === u) continue; k = w === u + 1 ? k + 1 : 1; u = w; if (k === 3) casos.push({ f: F(i), t: `Turno ${t}: tercer fin de semana seguido de guardia` }); } }
+    casos = []; for (const t of TURNOS) { let u = -99, k = 0; for (let i = ant ? -14 : 0; i < n; i++) { if (tit(i) !== t || semana(y, i) < 5) continue; const w = Math.floor((i + semana(y, 0)) / 7); if (w === u) continue; k = w === u + 1 ? k + 1 : 1; u = w; if (k === 3 && i >= 0) casos.push({ f: F(i), t: `Turno ${t}: tercer fin de semana seguido de guardia` }); } }
     add('findes-seguidos', 'equidad', 'Ningún turno trabaja tres fines de semana seguidos', 'Revisión independiente', casos, 'Como mucho, dos seguidos');
 
     const o60 = TURNOS.filter(t => C.turnos[t].titulares === Math.min(...TURNOS.map(q => C.turnos[q].titulares)));
