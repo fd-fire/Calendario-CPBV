@@ -5,7 +5,7 @@ const AYUDA = {
   titulares: 'El año se reparte por igual entre los seis turnos. Si los días no son múltiplo de seis, algún turno hace una guardia menos y lo compensa con un refuerzo más por persona.',
   descanso12: 'Entre el final de una guardia y el principio de la siguiente tienen que pasar al menos 12 horas. Si alguien tiene dos días seguidos, trabaja 48 horas sin parar.',
   'maximo-mes': 'Nadie puede tener más de nueve guardias en un mes, contando los refuerzos.',
-  'descanso-semanal': 'Cada semana tiene que haber al menos 32 horas seguidas sin trabajar. La noche de Fallas cuenta como trabajo (de 23:00 a 8:00). Falla cuando a una persona se le juntan guardias y refuerzos y no le queda ese hueco.',
+  'descanso-semanal': 'Cada semana tiene que haber al menos 32 horas seguidas sin trabajar. La noche de Fallas cuenta como trabajo (de 20:00 a 5:00, como dice el cuadrante firmado). Falla cuando a una persona se le juntan guardias y refuerzos y no le queda ese hueco.',
   'vac-sin-guardias': 'Durante sus vacaciones, un turno no tiene guardias ni refuerzos.',
   'vac-periodos': 'Todos los turnos tienen el mismo número de periodos de vacaciones, y ninguno dura menos de siete días.',
   fallas: 'La noche del 19 de marzo refuerzan los turnos que decide la Jefatura, y se pagan 9 horas. No pueden ser el que ya está de guardia, el que entra al día siguiente ni uno que esté de vacaciones, y sus personas no hacen otro refuerzo el 19 ni el 20. Si no se indican los turnos, no se puede comprobar.',

@@ -17,7 +17,7 @@
 ## Decisiones que no están en el código
 - Coste cero: ni claves, ni servicios de pago, ni suscripciones que puedan cobrar. El asistente de la web pública pregunta a la IA gratuita de Cloudflare (Workers AI, plan gratuito sin tarjeta) a través de `servicios/chat-worker.js`, desplegado a mano en la cuenta del usuario; su dirección va en `servicios/direccion.txt`. Al pasar del cupo da error y no cobra: entonces contesta el asistente local. Nunca añadir un medio de pago a esa cuenta. Dentro de claude.ai usa la cuenta de cada persona.
 - La IA no toca nada: elige una acción de una lista cerrada (`validaAccion` en `src/asistente.js`) y la ejecuta la aplicación. Generar y arreglar se confirman antes.
-- Noche de Fallas: van los tres turnos que no trabajan el 18, el 19 ni el 20 de marzo; para los descansos cuenta de 23:00 a 8:00. Los corregidos de 2027 se generaron con el motor de la versión 3 y solo se cambió quién va a Fallas (`scripts/generar-2027.js` lo reproduce).
+- Noche de Fallas: van los tres turnos que no trabajan el 18, el 19 ni el 20 de marzo; para los descansos cuenta de 20:00 a 5:00, como dice la nota del firmado. Los corregidos de 2027 se generaron con el motor de la versión 3 y solo se cambió quién va a Fallas (`scripts/generar-2027.js` lo reproduce).
 - Se enseña una sola propuesta de 2027, la que no tiene errores («Corregido 2027», fichero `cpbv-2027-recomendado`). `cpbv-2027-minimos` se conserva para las pruebas y no sale en la aplicación.
 - «Firmado» es la palabra para el calendario aprobado por decreto.
 - El asistente no cambia ningún calendario por su cuenta. Generar sí puede, si se le pide con una orden clara, porque crea calendarios nuevos. Para lo demás propone, el motor calcula el efecto y la persona acepta.

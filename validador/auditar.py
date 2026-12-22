@@ -219,14 +219,14 @@ def auditar(cal, prev=None, prev2=None, antiguos=()):
                 R["maximo-mes"].append(f"{p}: {n} guardias en {cal.anyo}-{m:02d}")
 
     # ---------- descanso-semanal ----------
-    # La noche de Fallas se toma como trabajo de 23:00 del 19 a 8:00 del 20 (9 h)
+    # La noche de Fallas es trabajo de 20:00 del 19 a 5:00 del 20 (9 h), como dice la nota del firmado
     # para cada persona de los turnos que van.
     fx = cal.fallas or {}
     fdia = s2d(fx["f"]) if fx.get("f") else None
     for p in P:
         ocupado = {d for d, _ in G[p]} | {d for d, _ in Gp[p]}
         tramos = sorted([(inicio(d), fin(d)) for d in ocupado] +
-                        ([(inicio(fdia) + 15 * H, fin(fdia))] if fdia and p[0].upper() in (fx.get("turnos") or []) else []))
+                        ([(inicio(fdia) + 12 * H, inicio(fdia) + 21 * H)] if fdia and p[0].upper() in (fx.get("turnos") or []) else []))
         primer = cal.d0 - timedelta(days=6) if prev else cal.d0
         ultimo = cal.dia(cal.ndias - 7)
         fallos = []

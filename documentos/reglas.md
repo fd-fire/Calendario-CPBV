@@ -29,7 +29,7 @@ Fuente principal: Acuerdo sobre condiciones de trabajo del personal empleado pú
 | La cremà (19 de marzo) y el día siguiente (20): quien trabajó uno de los dos no trabaja ninguno en los dos años siguientes | Regla del servicio, 21/12/2026 |
 | Ningún turno trabaja tres fines de semana seguidos | Revisión independiente |
 | A la noche de Fallas no va quien sale de guardia o de refuerzo esa mañana a las 8:00. En la práctica van los tres turnos que no trabajan el 18, el 19 ni el 20 de marzo | Criterio de esta revisión, 21/12/2026, para no apurar el descanso de 12 h |
-| La noche de Fallas cuenta como trabajo para el descanso semanal de 32 h. Como el acuerdo no fija la hora, se toma de 23:00 del 19 a 8:00 del 20 (9 h) | Supuesto de esta revisión, 21/12/2026 |
+| La noche de Fallas cuenta como trabajo para el descanso semanal de 32 h: de 20:00 del 19 a 5:00 del 20 (9 h) | Nota del cuadrante firmado de 2027 (Decreto 2026-1770) |
 | Preferencia, no cuenta como fallo: quien hace Nochebuena o Navidad no hace ninguno de los dos en los dos años siguientes; lo mismo con Nochevieja y Año Nuevo. Se procura sin descuadrar los días negros, que importan más | Petición del usuario, 21/12/2026 |
 
 ## Supuestos (cambiables en la aplicación)
