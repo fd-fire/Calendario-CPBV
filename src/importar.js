@@ -3,7 +3,8 @@ let L = null; // lectura en curso: {r, nombre, estado, hechas:Set, origen}
 const PDF_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
 const viejo = c => /^cpbv-2027-propuesta/.test(c.id) && c.id !== E.id;
 function vistaInicio() {
-  const fila = c => { const [t, d] = tipo(c); return `<button class="cal${c.id === E.id ? ' este' : ''}" data-abre="${esc(c.id)}"><span class="cal-t">${esc(t)}</span><span class="cal-n"><b>${esc(c.nombre)}</b><small>${esc(d)}</small></span>${pill(audita(c))}${tira(c)}</button>`; };
+  const fila = c => { const [t, d] = tipo(c), b = `<button class="cal${c.id === E.id ? ' este' : ''}" data-abre="${esc(c.id)}"><span class="cal-t">${esc(t)}</span><span class="cal-n"><b>${esc(c.nombre)}</b><small>${esc(d)}</small></span>${pill(audita(c))}${tira(c)}</button>`;
+    return mios.includes(c) ? `<div class="fila-cal">${b}<button class="quitar" data-quitar="${esc(c.id)}" aria-label="Eliminar ${esc(c.nombre)}">Eliminar</button></div>` : b; };
   const cs = todos(), ys = [...new Set(cs.map(c => c.anyo))], mn = Math.min(...ys), mx = Math.max(...ys), out = [];
   for (let y = mx + 1; y >= mn; y--) {
     const L1 = cs.filter(c => c.anyo === y).sort((a, b) => (b.estado === 'aprobado') - (a.estado === 'aprobado')); if (!L1.length) { out.push(`<div class="anyo vacio"><h3>${y}</h3><p>${y > mx ? 'Todavía no hay calendario.' : `Falta este año. Sin él no se puede repartir bien ${y + 1}.`}</p><button class="b" data-crear="${y}">Crear ${y}</button></div>`); continue; }
@@ -21,7 +22,16 @@ function vistaInicio() {
   <div class="ini"><div class="sube"><label class="zona" id="zona"><input type="file" id="fich" accept=".pdf,.xlsx,.json,image/*" multiple><b>Subir un calendario</b><span>PDF del decreto, captura o imagen del cuadrante, Excel, o una copia de esta aplicación. Suéltalo aquí o toca para elegirlo. También puedes pegar una captura con Ctrl+V.</span></label><p class="peq mut">Se lee en tu navegador. El fichero no se envía a ningún sitio.</p><div id="lectura"></div></div><div class="anyos">${out.join('')}</div></div>`;
   pintaLectura();
 }
-$('v-inicio').onclick = e => { const x = e.target.closest('button'); if (!x) return; const d = x.dataset; if (d.tab) { E.tabIni = d.tab; return vistaInicio(); } if (x.id === 'd-todos') { const cs = todos().filter(c => !viejo(c)), S = E.selBajar; if (cs.every(c => S.has(c.id))) S.clear(); else cs.forEach(c => S.add(c.id)); return vistaInicio(); } if (x.id === 'd-bajar') return bajaVarios(todos().filter(c => E.selBajar.has(c.id)), E.queBajar || 'excel'); if (d.abre) return abreCal(d.abre, 'calendario'); if (d.crear) { nuevoG(+d.crear); return ir('generar'); } if (x.id === 'l-ok') return guardaLectura(); if (x.id === 'l-no') { L = null; return pintaLectura(); }
+$('v-inicio').onclick = e => { const x = e.target.closest('button'); if (!x) return; const d = x.dataset;
+  if (d.quitar) { // en dos toques, para no borrar sin querer
+    const nom = x.getAttribute('aria-label').replace(/^(¿Seguro\? )?Eliminar /, '');
+    if (!d.ok) { x.dataset.ok = Date.now(); x.textContent = '¿Seguro?'; x.setAttribute('aria-label', `¿Seguro? Eliminar ${nom}`); x.classList.add('seguro');
+      setTimeout(() => { if (x.isConnected) { delete x.dataset.ok; x.textContent = 'Eliminar'; x.setAttribute('aria-label', `Eliminar ${nom}`); x.classList.remove('seguro'); } }, 3000); return; }
+    if (Date.now() - +d.ok < 600) return; // un doble clic no borra: hay que leer «¿Seguro?»
+    const sig = x.closest('.fila-cal')?.nextElementSibling?.querySelector('[data-abre]')?.dataset.abre, c = quitaCal(d.quitar);
+    if (c) aviso(`Eliminado «${c.nombre}». Solo estaba en este navegador.`); vistaInicio();
+    const f = (sig && document.querySelector(`[data-abre="${CSS.escape(sig)}"]`)) || document.querySelector('#v-inicio h2'); if (f) { if (!f.matches('button')) f.tabIndex = -1; f.focus(); } return; }
+  if (d.tab) { E.tabIni = d.tab; return vistaInicio(); } if (x.id === 'd-todos') { const cs = todos().filter(c => !viejo(c)), S = E.selBajar; if (cs.every(c => S.has(c.id))) S.clear(); else cs.forEach(c => S.add(c.id)); return vistaInicio(); } if (x.id === 'd-bajar') return bajaVarios(todos().filter(c => E.selBajar.has(c.id)), E.queBajar || 'excel'); if (d.abre) return abreCal(d.abre, 'calendario'); if (d.crear) { nuevoG(+d.crear); return ir('generar'); } if (x.id === 'l-ok') return guardaLectura(); if (x.id === 'l-no') { L = null; return pintaLectura(); }
   if (d.bien) { L.hechas.add(d.bien); return pintaLectura(); } if (x.id === 'l-todas') { L.r.dudas.filter(q => q.p > 0).forEach(q => L.hechas.add(q.que + q.i)); return pintaLectura(); } if (d.qvac) { L.r.vacaciones.splice(+d.n, 1); return pintaLectura(); } if (x.id === 'l-mas') { L.r.vacaciones.push({ turno: 'A', ini: L.r.anyo + '-01-10', fin: L.r.anyo + '-01-17' }); return pintaLectura(); } };
 $('v-inicio').onchange = e => { const x = e.target, d = x.dataset; if (d.bajar) { E.selBajar[x.checked ? 'add' : 'delete'](d.bajar); return vistaInicio(); } if (x.id === 'd-que') { E.queBajar = x.value; return; } if (x.id === 'fich') { const f = [...x.files]; x.value = ''; return subir(f); } if (d.cuenta) { ponCuenta(+d.cuenta, x.value); return vistaInicio(); }
   if (d.duda) { const i = +d.duda.slice(1); if (d.duda[0] === 't') L.r.titular = L.r.titular.slice(0, i) + x.value + L.r.titular.slice(i + 1); else L.r.refuerzo[i] = x.value || null; const q = L.r.dudas.find(q => q.que + q.i === d.duda); q.leido = x.value; L.hechas.add(d.duda); return pintaLectura(); }

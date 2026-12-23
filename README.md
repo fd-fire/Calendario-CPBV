@@ -10,7 +10,7 @@ Lleva de base los calendarios firmados de 2026 y 2027.
 
 | Pantalla | Para qué |
 |---|---|
-| Calendarios | Elegir cuál se mira, subir uno (PDF del decreto, imagen, Excel o copia) y decidir cuál cuenta de cada año. En «Descargar», bajar varios a la vez |
+| Calendarios | Elegir cuál se mira, subir uno (PDF del decreto, imagen, Excel o copia), decidir cuál cuenta de cada año y eliminar los tuyos que ya no quieras (los de base no se pueden borrar). En «Descargar», bajar varios a la vez |
 | Calendario | El año entero, con la revisión al lado: qué pide cada regla, de dónde sale y la fecha de cada fallo. El botón «Revisión» se marca si hay algo, y ofrece arreglarlo |
 | Análisis de datos | Eliges qué calendarios y en qué orden. Gráficos de quesitos y barras de días negros, rojos y vacaciones, quién hace cada día especial y los contadores de cada uno |
 | Reglas | Todas las normas, criterios y preferencias con su fuente. Las cifras (jornada, descansos, asuntos propios…) se pueden cambiar |

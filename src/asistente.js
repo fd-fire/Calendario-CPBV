@@ -94,7 +94,7 @@ const NUBE = '/*NUBE*/', hayNube = () => /^https:/.test(NUBE) && location.origin
 const PAGINAS = { calendarios: 'inicio', calendario: 'calendario', analisis: 'contadores', reglas: 'reglas', generador: 'generar' };
 /* Guía corta de la aplicación para la IA: con ella puede explicar paso a paso cómo se hace cada cosa. */
 const GUIA = `CÓMO SE USA LA APLICACIÓN:
-- Calendarios: lista de calendarios por año (firmado, corregido, los tuyos). Se abre uno tocándolo. Se sube uno con «Subir un calendario» (PDF del decreto, captura, Excel o copia de la aplicación). Pestaña «Descargar» para bajar varios.
+- Calendarios: lista de calendarios por año (los firmados de base y los tuyos; los tuyos tienen «Eliminar», con un segundo toque para confirmar). Se abre uno tocándolo. Se sube uno con «Subir un calendario» (PDF del decreto, captura, Excel o copia de la aplicación). Pestaña «Descargar» para bajar varios.
 - Calendario: cuadrante del año. Cada mes tiene filas de día, turno de guardia, refuerzo (subíndice, como e31) y vacaciones. Rojo: sábados, domingos y festivos; negro: días negros. «Ver» deja solo un turno o un subíndice. Al tocar un día sale su ficha.
 - Revisión (a la derecha del cuadrante): normas incumplidas y puntos de reparto. Cada punto se despliega con qué pide, su fuente, los días y cómo arreglarlo; tocar la fecha de un caso lleva a ese día. «¿Tengo que hacer algo?» lo resume. El botón «Arreglar lo que se pueda» crea una copia arreglada sin tocar el original.
 - Cambiar a mano: tocar un día del cuadrante, elegir otro turno o refuerzo en la ficha. Se crea una copia («Copia de…») y la revisión se recalcula. «Deshacer» vuelve atrás. Descargar: Excel, PDF para imprimir, copia para la aplicación y calendario personal de un subíndice para el móvil (.ics).
@@ -121,6 +121,7 @@ function validaAccion(x) {
   return null;
 }
 async function hazAccion(a) {
+  if (a.id && !busca(a.id)) return 'Ese calendario ya no está: se ha eliminado.';
   if (a.tipo === 'abrir_calendario') abreCal(a.id); else if (a.tipo === 'ver_revision') ir('revision'); else if (a.tipo === 'ver_dia') { ir('calendario'); abrir(FX.idx(a.fecha)); } else if (a.tipo === 'ver_persona') { E.ver = a.s; ir('calendario'); } else if (a.tipo === 'ir') ir(a.v);
   else if (a.tipo === 'generar') return (await ordenCrear(`genera el calendario de ${a.y}${a.n > 1 ? ' a ' + (a.y + a.n - 1) : ''}`))?.texto || '';
   else if (a.tipo === 'arreglar') { abreCal(a.id, 'revision'); await new Promise(r => setTimeout(r, 60)); if (!$('r-arregla')) return 'Ese calendario no tiene nada que arreglar.'; arregla(); return 'Arreglando una copia. Sale en «Calendarios» con «(arreglado)» en el nombre.'; }

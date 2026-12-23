@@ -29,6 +29,12 @@ function limpia(c) {
 /* De cada año cuenta un solo calendario: el que elija la persona; si no elige, el aprobado. */
 const cuenta = leeLS('cpbv-cuenta-v1', {}), historia = anyo => M.historia(todos(), anyo, cuenta), previos = anyo => historia(anyo).cals;
 const ponCuenta = (y, id) => { cuenta[y] = id; ponLS('cpbv-cuenta-v1', cuenta); cache.clear(); };
+/* Quitar un calendario tuyo (subido, copiado o generado). Los de base no se pueden quitar. */
+const quitaCal = id => { const c = mios.find(x => x.id === id); if (!c) return null; mios = mios.filter(x => x !== c); for (const y in cuenta) if (cuenta[y] === id) delete cuenta[y]; ponLS('cpbv-cuenta-v1', cuenta); if (E.serie) E.serie = E.serie.filter(x => x !== id);
+  if (E.id === id) { E.id = FIJOS[0].id; E.atras = []; ponLS('cpbv-ultimo', E.id); } // «Deshacer» no puede pasar los cambios de uno borrado a otro
+  if (E.an) { E.an = E.an.filter(x => x !== id); ponLS('cpbv-analisis', E.an); }
+  if (G && G.partir === id) { G.partir = ''; if (G.modo === 'base') { G.modo = 'temporada'; G.ref = refPor('temporada'); } }
+  cache.clear(); guarda(); return c; };
 /* Qué es cada calendario, dicho en claro. */
 const FIJO = {
   'cpbv-2027-recomendado': ['Nuestra propuesta', 'El firmado, rehecho sin errores: cumple las normas y todos los criterios de reparto, y compensa lo que cada turno trabajó en 2026. No es oficial.'],
@@ -131,8 +137,8 @@ function cambia(fn) {
   const antes = audita(c).resumen; E.atras.push({ titular: c.titular, refuerzo: c.refuerzo.slice(), fallas: JSON.parse(JSON.stringify(c.fallas || null)) }); fn(c); c.v = (c.v || 0) + 1; guarda(); pinta(); if (E.dia !== null) abrir(E.dia);
   const d = audita(c).resumen; aviso(d.fallan > antes.fallan ? 'Ese cambio incumple una norma. Mira «Revisión» o pulsa Deshacer.' : d.fallan + d.avisan < antes.fallan + antes.avisan ? 'El calendario mejora.' : 'Cambio hecho.');
 }
-$('deshacer').onclick = () => { const c = act(), p = E.atras.pop(); if (p) { Object.assign(c, p); c.v = (c.v || 0) + 1; guarda(); pinta(); if (E.dia !== null) abrir(E.dia); } };
-$('borrar').onclick = () => { const c = act(); if (!$('borrar').dataset.ok) { $('borrar').dataset.ok = 1; $('borrar').textContent = '¿Seguro? Eliminar'; setTimeout(() => { delete $('borrar').dataset.ok; $('borrar').textContent = 'Eliminar'; }, 3000); return; } delete $('borrar').dataset.ok; $('borrar').textContent = 'Eliminar'; mios = mios.filter(x => x !== c); cache.clear(); guarda(); abreCal('cpbv-2027-aprobado', 'inicio'); };
+$('deshacer').onclick = () => { const c = act(); if (!mios.includes(c)) { E.atras = []; return pinta(); } const p = E.atras.pop(); if (p) { Object.assign(c, p); c.v = (c.v || 0) + 1; guarda(); pinta(); if (E.dia !== null) abrir(E.dia); } };
+$('borrar').onclick = () => { const c = act(); if (!$('borrar').dataset.ok) { $('borrar').dataset.ok = 1; $('borrar').textContent = '¿Seguro? Eliminar'; setTimeout(() => { delete $('borrar').dataset.ok; $('borrar').textContent = 'Eliminar'; }, 3000); return; } delete $('borrar').dataset.ok; $('borrar').textContent = 'Eliminar'; quitaCal(c.id); abreCal(FIJOS[0].id, 'inicio'); };
 
 /* ---------- exportar ---------- */
 $('menu').addEventListener('click', e => { if (e.target.tagName === 'BUTTON') $('menu').open = false; }); document.addEventListener('click', e => { if (!e.target.closest('#menu')) $('menu').open = false; });

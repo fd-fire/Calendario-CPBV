@@ -187,3 +187,4 @@ details.mas>summary{cursor:pointer;font-weight:600;padding:8px 0}
 .hist2{display:flex;flex-wrap:wrap;gap:6px 14px}.hist2 .campo{flex:1 1 220px;max-width:300px}
 .cuentan2{display:block}.cuentan2 p{margin-top:6px}
 .graf>.pila{display:flex;flex-direction:column;gap:34px}
+.fila-cal{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}.fila-cal .cal{border-bottom:0;flex:1;min-width:0}.quitar{flex:none;min-width:84px;height:40px;padding:0 12px;border:1px solid var(--line);background:var(--bg);color:var(--mut);border-radius:2px;font-size:15px}.quitar:hover{color:var(--ink);border-color:currentColor}.quitar.seguro{background:#b3140e;border-color:#b3140e;color:#fff}

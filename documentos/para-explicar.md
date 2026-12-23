@@ -34,6 +34,9 @@ Notas para un vídeo o una charla corta con los compañeros. Qué tiene en cuent
 - Como 2027: tres periodos de vacaciones por turno.
 - Como 2026: bloques de 14 días. En cada bloque un turno está fuera (6 días de descanso y 8 de vacaciones) y no hace refuerzos en su descanso ni va a Fallas; como solo quedan dos turnos libres, a Fallas va también el que sale de guardia. Si sus vacaciones cogen el 19 o el 20, se adelantan para que acaben el 18.
 
+## Calendarios
+- Los que subes, copias o generas se guardan en tu navegador. Para no ir acumulando, cada uno tiene «Eliminar» en la lista (pide confirmación con un segundo toque). Los firmados de base no se pueden borrar.
+
 ## Cosas que conviene contar
 - Las reglas se han comprobado con dos programas escritos por separado; si no coinciden, salta. En la aplicación corre uno de ellos.
 - Las cifras del acuerdo (horas, máximos, descansos) se cambian en «Reglas» y la revisión y el generador las usan al momento.
