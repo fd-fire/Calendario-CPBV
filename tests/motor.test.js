@@ -186,3 +186,34 @@ test('Fallas · van los turnos libres: avisa si uno que no trabaja el 18, el 19 
   A.equal(regla({ ...rec, fallas: { f: '2027-03-19', turnos: null } }, 'fallas-salida', [c26]).resumen, 'Sin comprobar: no se sabe qué turnos van');
 });
 
+
+test('Reglas que no tenían prueba propia: cada una detecta el fallo que dice detectar (auditoría del 23/12/2026)', () => {
+  const dia = f => M.fechas.idx('2027-' + f), turnoDe = (c, i) => c.titular[i];
+  const finesDeSemana = M.fechas.diasAnyo(2027), rojosFinde = [];
+  for (let i = 0; i < finesDeSemana; i++) if ([0, 6].includes(new Date(Date.UTC(2027, 0, 1 + i)).getUTCDay())) rojosFinde.push(i);
+  const casos = [
+    // El turno que hizo un festivo en 2026 vuelve a hacer el festivo del mismo nombre en 2027
+    ['festivo-repetido', c => { const n = rec.festivos.find(x => x.n === 'Asunción'), v = c26.festivos.find(x => x.n === 'Asunción');
+      pon(c, n.f, c26.titular[M.fechas.idx(v.f)]); }],
+    // A todos los refuerzos les queda un solo día libre después (su turno trabaja dos días más tarde)
+    ['ref-descanso32', c => { const subs = ['11', '12', '13', '21', '22', '23', '31', '32', '33', '41', '42', '43', '51', '52', '53']; let k = 0;
+      c.refuerzo = c.refuerzo.map((r, i) => r && i + 2 < c.titular.length ? turnoDe(c, i + 2).toLowerCase() + subs[k++ % 15] : r); }],
+    // Una persona acumula sus refuerzos en fin de semana
+    ['ref-rojos', c => { const s = 'b11', finde = new Set(rojosFinde); for (const i of rojosFinde) { if (c.refuerzo[i] && c.refuerzo[i] !== s && turnoDe(c, i) !== 'B') {
+      const j = c.refuerzo.findIndex((x, ix) => x === s && !finde.has(ix)); if (j < 0) break; c.refuerzo[j] = c.refuerzo[i]; c.refuerzo[i] = s; } } }],
+    // El turno B hace ocho fines de semana más que le tocaban a otros
+    ['rojos-acumulado', c => { rojosFinde.filter(i => turnoDe(c, i) !== 'B').slice(0, 8).forEach(i => pon(c, M.fechas.fecha(2027, i), 'B')); }],
+    ['finde', c => { rojosFinde.filter(i => turnoDe(c, i) !== 'B').slice(0, 8).forEach(i => pon(c, M.fechas.fecha(2027, i), 'B')); }]
+  ];
+  for (const [id, rompe] of casos) {
+    A.equal(regla(rec, id).estado, 'ok', `${id}: el recomendado no debería avisar`);
+    const c = copia(rec); rompe(c); A.notEqual(regla(c, id).estado, 'ok', `${id}: no detecta el fallo`);
+  }
+  // Turno corto: si el año anterior el corto fue el mismo que este año, avisa
+  const corto = M.TURNOS.find(t => M.contadores(rec).turnos[t].titulares === 60), p = copia(c26);
+  A.equal(regla(rec, 'turno-corto').estado, 'ok', 'turno-corto: el recomendado no debería avisar');
+  const corto26 = M.TURNOS.find(t => M.contadores(c26).turnos[t].titulares === 60), i = p.titular.indexOf(corto);
+  p.titular = p.titular.slice(0, i) + corto26 + p.titular.slice(i + 1); // un día de «corto» pasa a «corto26»: ahora el corto de 2026 es el mismo que el de 2027
+  A.equal(M.contadores(p).turnos[corto].titulares, 60, 'la preparación deja corto en 2026 al mismo turno que en 2027');
+  A.notEqual(regla(rec, 'turno-corto', [p]).estado, 'ok', 'turno-corto: no detecta que repite');
+});

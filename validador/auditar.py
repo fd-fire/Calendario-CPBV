@@ -51,6 +51,24 @@ Convenios (los que no fija reglas.md se han decidido aquí y se pueden discutir)
     este año. Un caso por turno que repite de titular; además, un caso por
     persona de uno de esos turnos que tenga refuerzo el 19 o el 20 de este año.
     La víspera (18) no cuenta. Sin año previo no se puede comprobar.
+  Añadidos el 23/12/2026 (auditoría de marco_ia), escritos desde reglas.md y la ayuda:
+  - festivo-repetido: festivos que no son días negros. El turno titular de un festivo no lo es de un festivo
+    con el mismo nombre en los dos años previos (los móviles, como Semana Santa, se comparan por nombre).
+    Un caso por festivo de este año que repite turno.
+  - findes-seguidos: un turno «trabaja» un fin de semana si es titular el sábado o el domingo (los refuerzos
+    son de personas, no de turnos). Con --previo, la racha empieza a contar en el año anterior: tres fines de
+    semana seguidos cansan igual aunque cambie el año (caso de la propuesta A-1: F trabaja el 20/12, el 26/12 y
+    el 03/01). Un caso por cada racha de tres o más que termina en este año. (Decisión del 23/12/2026,
+    pendiente de confirmar: la ayuda dice «dentro del año».)
+  - ref-temporada: un caso por cada día del 1 de mayo al 30 de septiembre sin refuerzo.
+  - ref-vacaciones: un caso por refuerzo de una persona a dos días o menos antes del primer día o después del
+    último de unas vacaciones de su turno (dentro de ellas ya es vac-sin-guardias).
+  - ref-descanso32: para cada refuerzo, horas libres desde el fin de la guardia anterior de la misma persona
+    (titular o refuerzo, incluida la última del año previo) y hasta el inicio de la siguiente. Lo bueno es 32 h
+    o más a cada lado (con guardias de 24 h, dos días libres). Solo se avisa si a más del 60 % de los
+    refuerzos les falta a algún lado; entonces los casos son esos refuerzos.
+  - turno-corto: el turno con una guardia titular menos que el resto no repite el del año previo. Un caso por
+    turno que es corto este año y también lo fue el anterior.
 """
 import argparse
 import json
@@ -65,7 +83,8 @@ NORMAS = ["cobertura", "jornada", "descanso12", "maximo-mes", "descanso-semanal"
           "vac-sin-guardias", "vac-periodos", "fallas", "fallas-refuerzo", "ref-negros"]
 EQUIDAD = ["negro-repetido", "navidad-doble", "negros-acumulado", "vispera-vacaciones",
            "vac-iguales", "ref-cuatrimestre", "ref-separacion", "ref-rojos",
-           "rojos-acumulado", "ritmo", "crema", "fallas-fuera", "fallas-salida", "bloque-descanso", "bloque-orden"]
+           "rojos-acumulado", "ritmo", "crema", "fallas-fuera", "fallas-salida", "bloque-descanso", "bloque-orden",
+           "festivo-repetido", "findes-seguidos", "ref-temporada", "ref-vacaciones", "ref-descanso32", "turno-corto"]
 PREFERENCIAS = ["pareja"]  # se informan, no cuentan como aviso
 IDS = NORMAS + EQUIDAD + PREFERENCIAS
 H = timedelta(hours=1)
@@ -547,6 +566,77 @@ def auditar(cal, prev=None, prev2=None, antiguos=()):
                 r = cal.ref(hoy)
                 if r and r[0].upper() in (ant.tit(date(ant.anyo, m, d)), ant.tit(otro)):
                     R["pareja"].append(f"{r}: refuerza {nd} de {cal.anyo} y su turno hizo uno de los dos días en {ant.anyo}")
+
+    # ---------- festivo-repetido ----------
+    def festivos_no_negros(c):
+        negros = {s2d(x["f"]) for x in c.raw.get("negros", [])}
+        return [(s2d(x["f"]), x.get("n", "")) for x in c.raw.get("festivos", []) if s2d(x["f"]) not in negros]
+
+    for d, nombre in festivos_no_negros(cal):
+        t = cal.tit(d)
+        antes = [f"{ant.anyo} ({d2s(e)})" for ant in (prev, prev2) if ant
+                 for e, n in festivos_no_negros(ant) if n == nombre and ant.tit(e) == t]
+        if t and antes:
+            R["festivo-repetido"].append(f"turno {t}: titular en {nombre} ({d2s(d)}) y también en {', '.join(antes)}")
+
+    # ---------- findes-seguidos ----------
+    def tit_cualquiera(d):
+        if d.year == cal.anyo:
+            return cal.tit(d)
+        return prev.tit(d) if prev and d.year == prev.anyo else None
+
+    sabados = ([d for d in prev.dias() if d.weekday() == 5][-3:] if prev else []) + [d for d in dias if d.weekday() == 5]
+    for t in TURNOS:
+        racha = []
+        for s in sabados + [None]:
+            trabaja = s is not None and (tit_cualquiera(s) == t or tit_cualquiera(s + timedelta(days=1)) == t)
+            if trabaja:
+                racha.append(s)
+                continue
+            if len(racha) >= 3 and (racha[-1] + timedelta(days=1)).year == cal.anyo:
+                R["findes-seguidos"].append(
+                    f"turno {t}: {len(racha)} fines de semana seguidos, del {d2s(racha[0])} al {d2s(racha[-1] + timedelta(days=1))}")
+            racha = []
+
+    # ---------- ref-temporada ----------
+    for d in dias:
+        if date(cal.anyo, 5, 1) <= d <= date(cal.anyo, 9, 30) and cal.ref(d) is None:
+            R["ref-temporada"].append(f"{d2s(d)}: sin refuerzo en la temporada forestal")
+
+    # ---------- ref-vacaciones ----------
+    for p in P:
+        for d in refs[p]:
+            for a, b in cal.vac.get(p[0].upper(), []):
+                if 0 < (a - d).days <= 2 or 0 < (d - b).days <= 2:
+                    R["ref-vacaciones"].append(f"{p}: refuerzo el {d2s(d)}, pegado a sus vacaciones del {d2s(a)} al {d2s(b)}")
+
+    # ---------- ref-descanso32 ----------
+    cortos, total_refs = [], 0
+    for p in P:
+        g = ([(d, "T") for d in prev.dias_titular(p[0].upper())[-1:]] +
+             [(d, "R") for d in prev.dias_refuerzo(p)[-1:]] if prev else [])
+        g = sorted(g)[-1:] + cal.guardias(p)
+        for k, (d, tipo) in enumerate(g):
+            if tipo != "R" or d.year != cal.anyo:
+                continue
+            total_refs += 1
+            antes = (inicio(d) - fin(g[k - 1][0])) / H if k > 0 else None
+            despues = (inicio(g[k + 1][0]) - fin(d)) / H if k + 1 < len(g) else None
+            lados = [x for x in (antes, despues) if x is not None and x < 32]
+            if lados:
+                cortos.append(f"{p}: refuerzo el {d2s(d)} con {', '.join(f'{x:.0f} h' for x in lados)} libres a un lado")
+    if total_refs and len(cortos) / total_refs > 0.6:
+        R["ref-descanso32"] = cortos
+
+    # ---------- turno-corto ----------
+    def cortos_de(c):
+        n = {t: len(c.dias_titular(t)) for t in TURNOS}
+        m = max(n.values())
+        return {t for t in TURNOS if n[t] == m - 1}
+
+    if prev:
+        for t in sorted(cortos_de(cal) & cortos_de(prev)):
+            R["turno-corto"].append(f"turno {t}: hace una guardia ordinaria menos en {prev.anyo} y otra vez en {cal.anyo}")
 
     reglas_bloques(cal, R)
     reglas = {i: {"casos": len(R[i]), "detalle": R[i]} for i in IDS}

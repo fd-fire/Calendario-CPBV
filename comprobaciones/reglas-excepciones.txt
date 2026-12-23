@@ -1,15 +1,3 @@
-# Reglas del motor que el 23/12/2026 no estaban en todos los sitios (auditoría de marco_ia).
-# Pendientes de decidir con el usuario: añadirlas al sitio que falta o dejar escrito por qué no hace falta.
+# Reglas del motor que se decide no tener en algún sitio, con su motivo.
 # Formato: código sitio  # motivo
-festivo-repetido  auditor   # pendiente
-findes-seguidos   auditor   # pendiente
-ref-descanso32    auditor   # pendiente (la propia regla dice «pendiente de confirmar»)
-ref-temporada     auditor   # pendiente
-ref-vacaciones    auditor   # pendiente
-turno-corto       auditor   # pendiente
-festivo-repetido  prueba    # pendiente
-ref-descanso32    prueba    # pendiente
-ref-rojos         prueba    # pendiente
-rojos-acumulado   prueba    # pendiente
-turno-corto       prueba    # pendiente
-finde             prueba    # pendiente
+# (vacía desde el 23/12/2026: las 12 ausencias de la auditoría de marco_ia se completaron)
