@@ -21,4 +21,37 @@ for f, p, ANT in CASOS:
         if z != k: d.append(f'contadores {t}: motor {k}, auditor {z}')
     if roto and not (v['negro-repetido'] and v['crema']): d.append('la muestra estropeada debería incumplir la regla de dos años')
     print(('✔ ' if not d else '✘ ') + f, '; '.join(d)); mal += len(d)
+# Variantes estropeadas a propósito para las reglas añadidas el 23/12/2026: que coincidan también cuando SÍ hay casos.
+import copy, datetime, tempfile
+L = lambda f: json.load(open(f, encoding='utf-8'))
+REC, C26, APR, G28 = L(os.path.join(D, 'cpbv-2027-recomendado.json')), L(PREV), L(FIR), L(os.path.join(MU, 'generado-2028.json'))
+ix = lambda f: (datetime.date.fromisoformat(f) - datetime.date(int(f[:4]), 1, 1)).days
+def pon(c, f, t): i = ix(f); c['titular'] = c['titular'][:i] + t + c['titular'][i + 1:]
+def v_temporada(c, a): c['refuerzo'][ix('2027-07-20')] = None
+def v_vacaciones(c, a):
+    v = next(v for v in c['vacaciones'] if v['turno'] != c['titular'][ix(v['fin']) + 1])
+    d = (datetime.date.fromisoformat(v['fin']) + datetime.timedelta(days=1)).isoformat(); c['refuerzo'][ix(d)] = v['turno'].lower() + '11'
+def v_festivo(c, a): pon(c, '2027-08-15', C26['titular'][ix('2026-08-15')])
+def v_findes(c, a): [pon(c, f, 'B') for f in ('2027-10-16', '2027-10-23', '2027-10-30')]
+def v_corto(c, a):
+    n = lambda k, x: k['titular'].count(x); corto, corto26 = [min('ABCDEF', key=lambda x: n(k, x)) for k in (c, a[0])]
+    i = a[0]['titular'].index(corto); a[0]['titular'] = a[0]['titular'][:i] + corto26 + a[0]['titular'][i + 1:]
+def v_cambio_anyo(c, a): a[0]['refuerzo'][ix('2027-12-30')] = 'e11'  # E empieza vacaciones el 01/01/2028
+VARIANTES = [('rec-sin-refuerzo-en-julio', REC, [C26], v_temporada, ['ref-temporada']),
+             ('rec-refuerzo-pegado-a-vacaciones', REC, [C26], v_vacaciones, ['ref-vacaciones']),
+             ('rec-asuncion-repetida', REC, [C26], v_festivo, ['festivo-repetido']),
+             ('rec-tres-findes-de-B', REC, [C26], v_findes, ['findes-seguidos']),
+             ('rec-mismo-turno-corto', REC, [C26], v_corto, ['turno-corto']),
+             ('2028-refuerzo-30-12-antes-de-vacaciones', G28, [APR, C26], v_cambio_anyo, ['ref-vacaciones'])]
+tmp = tempfile.mkdtemp()
+for f, base, ants, rompe, ids in VARIANTES:
+    c, a = copy.deepcopy(base), copy.deepcopy(ants); rompe(c, a)
+    rutas = []
+    for k, x in enumerate([c] + a):
+        q = os.path.join(tmp, f'{f}-{k}.json'); json.dump(x, open(q, 'w', encoding='utf-8')); rutas.append(q)
+    j = json.loads(subprocess.run(['node', '-e', JS, *rutas], cwd=R, capture_output=True, text=True, check=True).stdout)
+    y = json.loads(subprocess.run([sys.executable, os.path.join(R, 'validador', 'auditar.py'), rutas[0], *sum([[o, q] for o, q in zip(('--previo', '--previo2'), rutas[1:])], []), '--json'], capture_output=True, text=True).stdout)
+    d = [f'{k}: motor {j["r"].get(k, 0)}, auditor {y["reglas"][k]["casos"]}' for k in ids if j['r'].get(k, 0) != y['reglas'][k]['casos']]
+    d += [f'{k}: no lo detecta ninguno (la variante no estropea lo que dice)' for k in ids if not d and not y['reglas'][k]['casos']]
+    print(('✔ ' if not d else '✘ ') + f, '; '.join(d)); mal += len(d)
 sys.exit(1 if mal else 0)

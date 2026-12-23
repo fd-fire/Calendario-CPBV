@@ -54,15 +54,24 @@ Convenios (los que no fija reglas.md se han decidido aquí y se pueden discutir)
   Añadidos el 23/12/2026 (auditoría de marco_ia), escritos desde reglas.md y la ayuda:
   - festivo-repetido: festivos que no son días negros. El turno titular de un festivo no lo es de un festivo
     con el mismo nombre en los dos años previos (los móviles, como Semana Santa, se comparan por nombre).
-    Un caso por festivo de este año que repite turno.
+    Un caso por festivo de este año que repite turno. El 20 de marzo (señalado) no cuenta: reglas.md dice que es
+    día rojo, no festivo, y su repetición ya la vigila crema. El motor sí lo cuenta: discrepancia pendiente de
+    decidir con el usuario (documentos/pendientes.md); ninguno de los calendarios de prueba la activa.
+  - turno-corto: si un calendario no es válido (turnos con distinto número de titulares que 60 y 61), el
+    auditor toma como corto el que tiene uno menos que el máximo y el motor el que menos tiene; con
+    calendarios válidos es lo mismo. La jornada ya falla en ese caso.
   - findes-seguidos: un turno «trabaja» un fin de semana si es titular el sábado o el domingo (los refuerzos
     son de personas, no de turnos). Con --previo, la racha empieza a contar en el año anterior: tres fines de
     semana seguidos cansan igual aunque cambie el año (caso de la propuesta A-1: F trabaja el 20/12, el 26/12 y
-    el 03/01). Un caso por cada racha de tres o más que termina en este año. (Decisión del 23/12/2026,
+    el 03/01). Un caso por cada racha de tres o más cuyo último sábado cae en este año (si el 31/12 es sábado,
+    ese fin de semana es de este año, como una guardia cae en el día en que empieza). (Decisión del 23/12/2026,
     pendiente de confirmar: la ayuda dice «dentro del año».)
   - ref-temporada: un caso por cada día del 1 de mayo al 30 de septiembre sin refuerzo.
   - ref-vacaciones: un caso por refuerzo de una persona a dos días o menos antes del primer día o después del
-    último de unas vacaciones de su turno (dentro de ellas ya es vac-sin-guardias).
+    último de unas vacaciones de su turno (dentro de ellas ya es vac-sin-guardias). Con --previo cuentan también
+    los refuerzos del 30 y 31/12 del año anterior antes de vacaciones que empiezan el 1 o 2/1 (pasa: F en 2027 y
+    E en 2028 empiezan el 1/1). El caso contrario (vacaciones hasta el 31/12 y refuerzo el 1 o 2/1 del año
+    siguiente) no lo mira ni el motor ni el auditor: está en documentos/pendientes.md.
   - ref-descanso32: para cada refuerzo, horas libres desde el fin de la guardia anterior de la misma persona
     (titular o refuerzo, incluida la última del año previo) y hasta el inicio de la siguiente. Lo bueno es 32 h
     o más a cada lado (con guardias de 24 h, dos días libres). Solo se avisa si a más del 60 % de los
@@ -593,7 +602,7 @@ def auditar(cal, prev=None, prev2=None, antiguos=()):
             if trabaja:
                 racha.append(s)
                 continue
-            if len(racha) >= 3 and (racha[-1] + timedelta(days=1)).year == cal.anyo:
+            if len(racha) >= 3 and racha[-1].year == cal.anyo:
                 R["findes-seguidos"].append(
                     f"turno {t}: {len(racha)} fines de semana seguidos, del {d2s(racha[0])} al {d2s(racha[-1] + timedelta(days=1))}")
             racha = []
@@ -605,7 +614,8 @@ def auditar(cal, prev=None, prev2=None, antiguos=()):
 
     # ---------- ref-vacaciones ----------
     for p in P:
-        for d in refs[p]:
+        ultimos = [d for d in prev.dias_refuerzo(p) if d >= date(prev.anyo, 12, 30)] if prev else []
+        for d in ultimos + refs[p]:
             for a, b in cal.vac.get(p[0].upper(), []):
                 if 0 < (a - d).days <= 2 or 0 < (d - b).days <= 2:
                     R["ref-vacaciones"].append(f"{p}: refuerzo el {d2s(d)}, pegado a sus vacaciones del {d2s(a)} al {d2s(b)}")

@@ -201,7 +201,7 @@ test('Reglas que no tenían prueba propia: cada una detecta el fallo que dice de
     // Una persona acumula sus refuerzos en fin de semana
     ['ref-rojos', c => { const s = 'b11', finde = new Set(rojosFinde); for (const i of rojosFinde) { if (c.refuerzo[i] && c.refuerzo[i] !== s && turnoDe(c, i) !== 'B') {
       const j = c.refuerzo.findIndex((x, ix) => x === s && !finde.has(ix)); if (j < 0) break; c.refuerzo[j] = c.refuerzo[i]; c.refuerzo[i] = s; } } }],
-    // El turno B hace ocho fines de semana más que le tocaban a otros
+    // El turno B hace ocho días de fin de semana más que le tocaban a otros
     ['rojos-acumulado', c => { rojosFinde.filter(i => turnoDe(c, i) !== 'B').slice(0, 8).forEach(i => pon(c, M.fechas.fecha(2027, i), 'B')); }],
     ['finde', c => { rojosFinde.filter(i => turnoDe(c, i) !== 'B').slice(0, 8).forEach(i => pon(c, M.fechas.fecha(2027, i), 'B')); }]
   ];
