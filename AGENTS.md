@@ -4,7 +4,7 @@
 - Todo: `./verificar` (unos diez minutos). Con `--largo` regenera además los calendarios de 2027 y comprueba que salen idénticos.
 - Rápido: `./verificar --rapido` (unos diez segundos: auditores, comparación, reglas e `index.html`; sin las pruebas del motor ni las del navegador). Lo usan los hooks al terminar y al hacer commit. El completo, al cerrar cada paso y al entregar.
 - Un solo grupo: `node --test tests/motor.test.js` o `python3 tests/app.prueba.py` (necesita Playwright; si falta, sale como «sin comprobar» y `verificar` termina en INCOMPLETO, nunca en OK).
-- Hook de git: tras clonar, `git config core.hooksPath .githooks` (pasa `verificar --rapido` y el detector de atajos en cada commit).
+- Hook de git (`.githooks/`): pasa `verificar --rapido` y el detector de atajos en cada commit. Con el plugin `arnes`, se activa solo al empezar la sesión; sin él, en cada copia nueva: `git config core.hooksPath .githooks`.
 - Tras tocar `src/` o `datos/`: `node scripts/construir.js`. `index.html` se genera, no se edita a mano.
 
 ## Trampas del código
