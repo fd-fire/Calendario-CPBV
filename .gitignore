@@ -7,3 +7,6 @@ CLAUDE.local.md
 .env.*
 
 __pycache__/
+
+# Registro local de verificar y de los hooks de marco_ia
+.marco/

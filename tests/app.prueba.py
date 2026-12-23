@@ -3,7 +3,7 @@ import json, os, sys, tempfile
 try:
     from playwright.sync_api import sync_playwright
 except ImportError:
-    print('omitida: falta playwright'); sys.exit(0)
+    print('sin comprobar: falta Playwright (pip install playwright && python -m playwright install chromium)'); sys.exit(77)
 AQUI = os.path.dirname(os.path.abspath(__file__)); APP = os.path.join(tempfile.mkdtemp(), 'index.html'); import subprocess; subprocess.run(['node', os.path.join(AQUI, '..', 'scripts', 'construir.js'), '--pruebas', APP], check=True, capture_output=True); URL = 'file://' + APP; DAT = os.path.join(AQUI, '..', 'datos'); TMP = tempfile.mkdtemp()
 def ok(c, t):
     if not c: print('FALLA:', t); sys.exit(1)

@@ -5,7 +5,7 @@ import json, os, sys
 try:
     from playwright.sync_api import sync_playwright
 except ImportError:
-    print('omitida: falta playwright'); sys.exit(0)
+    print('sin comprobar: falta Playwright (pip install playwright && python -m playwright install chromium)'); sys.exit(77)
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..') + '/'
 W = open(R + 'servicios/direccion.txt').read().strip()
 ORIGEN = 'https://fd-fire.github.io'

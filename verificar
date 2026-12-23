@@ -1,51 +1,105 @@
 #!/usr/bin/env bash
 # verificar: dice si el proyecto está bien (sale con 0) o no (sale con 1).
-# Lo ejecuta cualquier IA antes de dar algo por terminado, y tú cuando quieras: ./verificar
-# Añade abajo una línea «comprobar» por cada comprobación. Con --pista, si falla, dice cómo arreglarlo.
+# Lo ejecuta cualquier IA antes de dar algo por terminado, y tú cuando quieras:
+#   ./verificar            todas las comprobaciones
+#   ./verificar --rapido   se salta las marcadas --lenta (lo usan los hooks al terminar y al hacer commit)
+# Añade abajo una línea «comprobar» por cada comprobación. Opciones, antes del comando:
+#   --pista "…"  si falla, dice cómo arreglarlo
+#   --lenta      solo se ejecuta en el modo completo (pruebas largas, navegador…)
+# Si una comprobación no se puede ejecutar (falta un programa, no hay red), que su script salga con 77:
+# aparece como «sin comprobar», nunca como bien, y verificar termina en INCOMPLETO.
 set -uo pipefail
 cd "$(dirname "$0")"
 
+modo=completo
+[ "${1:-}" = "--rapido" ] && modo=rapido
+
+definidas=0
 total=0
 fallos=0
-# comprobar "qué compruebas" [--pista "cómo arreglarlo si falla"] comando…
+sin_comprobar=0
+saltadas=0
+# comprobar "qué compruebas" [--lenta] [--pista "cómo arreglarlo si falla"] comando…
 comprobar() {
   local descripcion="$1"; shift
-  local pista=""
-  if [ "${1:-}" = "--pista" ]; then pista="$2"; shift 2; fi
+  local pista="" lenta=no
+  while :; do
+    case "${1:-}" in
+      --pista) pista="$2"; shift 2 ;;
+      --lenta) lenta=si; shift ;;
+      *) break ;;
+    esac
+  done
+  definidas=$((definidas + 1))
+  if [ "$lenta" = si ] && [ "$modo" = rapido ]; then
+    echo "· $descripcion (lenta: se salta en modo rápido)"
+    saltadas=$((saltadas + 1))
+    return
+  fi
   total=$((total + 1))
-  local salida
-  if salida="$("$@" 2>&1)"; then
+  local salida codigo=0
+  salida="$("$@" 2>&1)" || codigo=$?
+  if [ "$codigo" -eq 0 ]; then
     echo "✔ $descripcion"
+    return
+  fi
+  if [ "$codigo" -eq 77 ]; then
+    echo "⚠ $descripcion: SIN COMPROBAR (no se pudo ejecutar)"
+    sin_comprobar=$((sin_comprobar + 1))
   else
     echo "✘ $descripcion"
-    [ -n "$salida" ] && printf '%s\n' "$salida" | tail -n 20 | sed 's/^/    /'
-    [ -n "$pista" ] && echo "    Cómo arreglarlo: $pista"
     fallos=$((fallos + 1))
   fi
+  [ -n "$salida" ] && printf '%s\n' "$salida" | tail -n 20 | sed 's/^/    /'
+  [ -n "$pista" ] && echo "    Cómo arreglarlo: $pista"
 }
 
 # --- Tus comprobaciones (de lo básico a lo concreto) ---
-comprobar "Pruebas del motor (reglas, casos conocidos y generador)" --pista "Mira qué prueba falla: node --test tests/motor.test.js" node --test tests/motor.test.js
+comprobar "Pruebas del motor (reglas, casos conocidos y generador)" --lenta --pista "Mira qué prueba falla: node --test tests/motor.test.js" node --test tests/motor.test.js
 comprobar "El motor y el auditor independiente coinciden" --pista "Uno de los dos cuenta mal: compara el caso a mano con documentos/reglas.md antes de tocar nada" python3 validador/comparar.py
 comprobar "El corregido de 2027 no incumple nada (auditor independiente)" --pista "node scripts/generar-2027.js lo regenera" python3 validador/auditar.py datos/cpbv-2027-recomendado.json --previo datos/cpbv-2026.json
 comprobar "El de cambios mínimos cumple las normas (auditor independiente)" python3 validador/auditar.py datos/cpbv-2027-minimos.json --previo datos/cpbv-2026.json
+comprobar "Cada regla del motor está en el auditor, la ayuda y una prueba" --pista "Añádela donde falte (AGENTS.md: una regla nueva entra en cinco sitios) o, si no hace falta, anótalo con su motivo en comprobaciones/reglas-excepciones.txt" python3 comprobaciones/reglas-en-todos-los-sitios.py
 comprobar "index.html está al día con src/ y datos/" --pista "node scripts/construir.js" node scripts/construir.js --comprobar
-comprobar "La aplicación funciona en un navegador real" --pista "python3 tests/app.prueba.py dice en qué paso falla" python3 tests/app.prueba.py
-comprobar "El asistente con IA gratuita es seguro y vuelve a lo local si falla" --pista "python3 tests/nube.prueba.py dice en qué paso falla" python3 tests/nube.prueba.py
+comprobar "La aplicación funciona en un navegador real" --lenta --pista "python3 tests/app.prueba.py dice en qué paso falla" python3 tests/app.prueba.py
+comprobar "El asistente con IA gratuita es seguro y vuelve a lo local si falla" --lenta --pista "python3 tests/nube.prueba.py dice en qué paso falla" python3 tests/nube.prueba.py
 if [ "${1:-}" = "--largo" ]; then
   comprobar "Los calendarios de 2027 se regeneran idénticos (unos tres minutos)" bash -c 'd=$(mktemp -d) && node scripts/generar-2027.js "$d" && diff "$d/cpbv-2027-recomendado.json" datos/ && diff "$d/cpbv-2027-minimos.json" datos/'
 fi
 # --- Fin de tus comprobaciones ---
 
+# Deja constancia de la última ejecución en .marco/ (fuera de git):
+# estado, hora, ejecutadas, fallos, modo, sin comprobar.
+registrar() {
+  mkdir -p .marco 2>/dev/null &&
+    printf '%s %s %s %s %s %s\n' "$1" "$(date +%s)" "$total" "$fallos" "$modo" "$sin_comprobar" \
+      > .marco/ultima-verificacion 2>/dev/null || true
+}
+
 echo
-if [ "$total" -eq 0 ]; then
+if [ "$definidas" -eq 0 ]; then
   echo "verificar no tiene comprobaciones todavía: no se puede saber si el proyecto está bien."
   echo "Añade al menos una línea «comprobar» en este fichero."
+  registrar VACIO
   exit 1
 fi
-if [ "$fallos" -eq 0 ]; then
-  echo "OK: $total de $total comprobaciones pasan."
+nota=""
+[ "$saltadas" -gt 0 ] && nota=" ($saltadas lentas sin ejecutar: modo rápido)"
+if [ "$total" -eq 0 ]; then
+  echo "Modo rápido: no hay comprobaciones rápidas; las $saltadas lentas se ejecutan con ./verificar."
+  registrar SIN-RAPIDAS
   exit 0
 fi
-echo "FALLA: $fallos de $total comprobaciones no pasan."
-exit 1
+if [ "$fallos" -gt 0 ]; then
+  echo "FALLA: $fallos de $total comprobaciones no pasan.$nota"
+  registrar FALLA
+  exit 1
+fi
+if [ "$sin_comprobar" -gt 0 ]; then
+  echo "INCOMPLETO: $sin_comprobar de $total comprobaciones no se pudieron ejecutar. Nada falla, pero eso no está comprobado.$nota"
+  registrar INCOMPLETO
+  exit 1
+fi
+echo "OK: $total de $total comprobaciones pasan.$nota"
+registrar OK
+exit 0

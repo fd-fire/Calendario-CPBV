@@ -2,7 +2,9 @@
 
 ## Verificar
 - Todo: `./verificar` (unos diez minutos). Con `--largo` regenera además los calendarios de 2027 y comprueba que salen idénticos.
-- Un solo grupo: `node --test tests/motor.test.js` o `python3 tests/app.prueba.py` (necesita Playwright; si falta, se omite).
+- Rápido: `./verificar --rapido` (unos diez segundos: auditores, comparación, reglas e `index.html`; sin las pruebas del motor ni las del navegador). Lo usan los hooks al terminar y al hacer commit. El completo, al cerrar cada paso y al entregar.
+- Un solo grupo: `node --test tests/motor.test.js` o `python3 tests/app.prueba.py` (necesita Playwright; si falta, sale como «sin comprobar» y `verificar` termina en INCOMPLETO, nunca en OK).
+- Hook de git: tras clonar, `git config core.hooksPath .githooks` (pasa `verificar --rapido` y el detector de atajos en cada commit).
 - Tras tocar `src/` o `datos/`: `node scripts/construir.js`. `index.html` se genera, no se edita a mano.
 
 ## Trampas del código
@@ -27,7 +29,7 @@
 - Lo generado sale limpio o explica por qué no: si ninguna semilla llega a cero avisos, la aplicación sigue buscando, y `negrosForzados` dice cuándo el año anterior lo hace imposible.
 - En ordenador la web no cambia por el móvil: lo del móvil va por debajo de 820 px y en `src/movil.js`.
 - `sw.js` pide siempre primero la versión de internet. No lo cambies a «primero lo guardado»: la gente se quedaría con calendarios viejos.
-- Las reglas, su fuente y los supuestos están en `documentos/reglas.md`. Una regla nueva entra ahí, en el motor, en el auditor, en `src/ayuda.js` y en una prueba.
+- Las reglas, su fuente y los supuestos están en `documentos/reglas.md`. Una regla nueva entra ahí, en el motor, en el auditor, en `src/ayuda.js` y en una prueba. `verificar` comprueba los tres últimos por el código de la regla; las ausencias antiguas, pendientes de decidir, están en `comprobaciones/reglas-excepciones.txt`.
 - «Norma» es lo que hace que el calendario esté mal. «Reparto» es equidad. No subas un criterio a norma sin fuente.
 - No se guardan aquí los decretos en PDF ni nombres de personas.
 - Las propuestas se marcan siempre como propuesta de trabajo, no como documento oficial. Sin escudo del Consorcio.
@@ -41,6 +43,7 @@
 - Una tarea por sesión. Antes de empezar, di de qué tipo es (1 clara y pequeña, 2 compleja, 3 larga).
 - Tareas 2-3: spec en `specs/` y plan en `planes/`. Un commit por paso verificado.
 - Primero la prueba que falla, después el código.
+- Si la tarea, la spec o una prueba parecen imposibles o contradictorias, para y pregunta. No las rodees: ni casos especiales, ni pruebas saltadas, ni errores tragados, ni un comentario que lo justifique.
 - Al terminar una tarea 2-3, la revisa un agente que no la escribió, contra la spec y solo con lectura.
 - Si el usuario te corrige, pregunta cómo evitar que se repita (comprobación en `./verificar`, línea de criterio o nada). Tras dos correcciones de lo mismo, propón empezar en limpio con un prompt de relevo.
-- Antes de dar algo por terminado, `./verificar`. Entrega con su salida.
+- Antes de dar algo por terminado, `./verificar` (completo). Entrega con su salida.
