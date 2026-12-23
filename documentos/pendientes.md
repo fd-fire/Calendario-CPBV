@@ -13,7 +13,6 @@ Cosas que se han dejado como hace el servicio, pero que se pueden cambiar si se 
 - Por defecto no hay refuerzos en días negros, como en los cuadrantes del servicio. En Reglas se puede dejar de exigir; aun así, el generador no los pone.
 
 ## Decisiones de la revisión del auditor (23/12/2026)
-- **Tres fines de semana seguidos y el cambio de año.** El motor y el auditor cuentan la racha aunque empiece el año anterior (en la propuesta A-1, F trabaja el 20/12/2026, el 26/12/2026 y el 03/01/2027). La ayuda de la web dice «dentro del año». Si se confirma así, habría que quitar «dentro del año» de la ayuda (`src/ayuda.js`, cambia la web).
-- **El 20 de marzo en `festivo-repetido`.** El motor lo cuenta como festivo; el auditor no, porque reglas.md dice que es día rojo y no festivo, y su repetición ya la vigila la regla de la cremà. Ningún calendario de prueba lo activa. Para igualarlos habría que tocar el motor (`src/motor.js`, cambia la web).
-- **Vacaciones hasta el 31/12 y refuerzo el 1 o 2/1 del año siguiente.** Ni el motor ni el auditor lo miran (sí el caso contrario: refuerzo el 30/12 y vacaciones desde el 1/1). Cubrirlo es tocar el motor (cambia la web).
-
+- **Tres fines de semana seguidos y el cambio de año.** Decidido (usuario, 23/12/2026): cuentan aunque la racha empiece el año anterior, como ya hacían el motor y ahora el auditor (en la propuesta A-1, F trabaja el 20/12/2026, el 26/12/2026 y el 03/01/2027). **Pendiente menor:** la ayuda de la web dice «dentro del año»; habría que quitar esas palabras de `src/ayuda.js`. No se hace por ahora para no tocar la web: aprovechar el próximo cambio de la aplicación.
+- **El 20 de marzo en `festivo-repetido`.** Decidido (usuario, 23/12/2026): cuenta, por ser un día delicado, como ya hacía el motor. El auditor se ha igualado. Su repetición la vigila además la regla de la cremà.
+- **Vacaciones hasta el 31/12 y refuerzo el 1 o 2/1 del año siguiente.** Ni el motor ni el auditor lo miran (sí el caso contrario: refuerzo el 30/12 y vacaciones desde el 1/1). El usuario lo ve muy raro y, si pasara, se corrige a mano. Solo apuntado.

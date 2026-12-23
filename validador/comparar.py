@@ -32,6 +32,7 @@ def v_vacaciones(c, a):
     v = next(v for v in c['vacaciones'] if v['turno'] != c['titular'][ix(v['fin']) + 1])
     d = (datetime.date.fromisoformat(v['fin']) + datetime.timedelta(days=1)).isoformat(); c['refuerzo'][ix(d)] = v['turno'].lower() + '11'
 def v_festivo(c, a): pon(c, '2027-08-15', C26['titular'][ix('2026-08-15')])
+def v_senalado(c, a): pon(c, '2027-03-20', C26['titular'][ix('2026-03-20')])  # el 20 de marzo cuenta como festivo delicado
 def v_findes(c, a): [pon(c, f, 'B') for f in ('2027-10-16', '2027-10-23', '2027-10-30')]
 def v_corto(c, a):
     n = lambda k, x: k['titular'].count(x); corto, corto26 = [min('ABCDEF', key=lambda x: n(k, x)) for k in (c, a[0])]
@@ -40,6 +41,7 @@ def v_cambio_anyo(c, a): a[0]['refuerzo'][ix('2027-12-30')] = 'e11'  # E empieza
 VARIANTES = [('rec-sin-refuerzo-en-julio', REC, [C26], v_temporada, ['ref-temporada']),
              ('rec-refuerzo-pegado-a-vacaciones', REC, [C26], v_vacaciones, ['ref-vacaciones']),
              ('rec-asuncion-repetida', REC, [C26], v_festivo, ['festivo-repetido']),
+             ('rec-20-de-marzo-repetido', REC, [C26], v_senalado, ['festivo-repetido']),
              ('rec-tres-findes-de-B', REC, [C26], v_findes, ['findes-seguidos']),
              ('rec-mismo-turno-corto', REC, [C26], v_corto, ['turno-corto']),
              ('2028-refuerzo-30-12-antes-de-vacaciones', G28, [APR, C26], v_cambio_anyo, ['ref-vacaciones'])]

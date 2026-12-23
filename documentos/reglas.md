@@ -29,8 +29,8 @@ Fuente principal: Acuerdo sobre condiciones de trabajo del personal empleado pú
 | Refuerzo todos los días de mayo a septiembre (temporada forestal) | Decisión del 21/12/2026. Así es en los cuadrantes aprobados de 2026 y de 2027 |
 | Ningún refuerzo a dos días o menos de las vacaciones | Así es en el firmado de 2027 |
 | La cremà (19 de marzo) y el día siguiente (20): quien trabajó uno de los dos no trabaja ninguno en los dos años siguientes | Regla del servicio, 21/12/2026 |
-| Ningún turno trabaja tres fines de semana seguidos (la racha cuenta desde el año anterior; pendiente de confirmar, ver pendientes.md) | Revisión independiente |
-| Los demás festivos (no los días negros) tampoco le tocan al mismo turno en los dos años siguientes; los que cambian de fecha, como Semana Santa, se comparan por su nombre (`festivo-repetido`) | Criterios de reparto del servicio |
+| Ningún turno trabaja tres fines de semana seguidos (la racha cuenta aunque empiece el año anterior; confirmado el 23/12/2026) | Revisión independiente |
+| Los demás festivos (no los días negros) y el 20 de marzo, por delicado, tampoco le tocan al mismo turno en los dos años siguientes; los que cambian de fecha, como Semana Santa, se comparan por su nombre (`festivo-repetido`) | Criterios de reparto del servicio |
 | Lo bueno es que un refuerzo tenga 32 h o más libres antes y después (dos días con guardias de 24 h). Con seis turnos no siempre se puede: se avisa si le falta a más del 60 % de los refuerzos (`ref-descanso32`) | Pendiente de confirmar: el servicio lo procura, con excepciones |
 | El turno con una guardia ordinaria menos (60 en vez de 61) cambia cada año (`turno-corto`) | Criterios de reparto del servicio |
 | A la noche de Fallas van los tres turnos libres que no salen de guardia esa mañana: no van los que trabajan el 18, el 19 ni el 20 de marzo (`fallas-salida`) | Así lo hace el servicio: el decreto de 2027 manda E, B y D y deja fuera a F, que sale de guardia; las propuestas recibidas hacen lo mismo. Decisión del usuario, 22/12/2026 |
