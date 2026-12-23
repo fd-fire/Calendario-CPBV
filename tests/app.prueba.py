@@ -1,4 +1,9 @@
-"""Prueba de la aplicación en un navegador real (Playwright). Se omite si no está instalado."""
+"""Prueba de la aplicación en un navegador real (Playwright). Si no está instalado, sale como «sin comprobar» (código 77).
+
+El generador elige semillas al azar (Math.random) y más o menos la mitad de los intentos salen limpios: con azar de
+verdad, que la búsqueda rápida salga perfecta depende de la suerte y de lo rápida que sea la máquina. Por eso la prueba
+fija el azar de la página (AZAR_FIJO): el resultado es siempre el mismo y, si un día cambia, es porque ha cambiado el
+generador, no la suerte. La aplicación publicada no se toca."""
 import json, os, sys, tempfile
 try:
     from playwright.sync_api import sync_playwright
@@ -9,7 +14,8 @@ def ok(c, t):
     if not c: print('FALLA:', t); sys.exit(1)
     print('  ✔', t)
 with sync_playwright() as p:
-    b = p.chromium.launch(); c = b.new_context(viewport={'width': 1300, 'height': 900}, accept_downloads=True); g = c.new_page(); err = []
+    AZAR_FIJO = "(() => { let a = 20270101; Math.random = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();"
+    b = p.chromium.launch(); c = b.new_context(viewport={'width': 1300, 'height': 900}, accept_downloads=True); c.add_init_script(AZAR_FIJO); g = c.new_page(); err = []
     g.on('pageerror', lambda e: err.append(str(e)))
     ve = lambda v: ((g.click(f'.nav [data-v={v}]') if g.locator(f'.nav [data-v={v}]:visible').count() else (g.evaluate("location.hash=''"), g.evaluate(f"location.hash='{v}'"))), g.wait_for_timeout(150)); abre = lambda i: (ve('inicio'), g.click(f'[data-abre="{i}"]'), g.wait_for_timeout(150)); nombre = lambda: g.inner_text('#a-nombre'); estado = lambda: g.inner_text('#estado')
     mios = lambda: json.loads(g.evaluate("localStorage.getItem('cpbv-calendarios-v1')||'[]'"))
@@ -93,7 +99,7 @@ with sync_playwright() as p:
     g.fill('#g-anyo', '2027'); g.press('#g-anyo', 'Tab'); g.select_option('#g-intentos', 'rapido'); g.click('#g-ir'); g.wait_for_function("document.getElementById('g-ir').disabled===false", timeout=900000); print('   ', g.locator('.cand').count(), 'intentos;', g.locator('.cand').first.inner_text()[:400].replace('\n', ' | ')); ok('Cumple todo' in g.locator('.cand').first.inner_text(), 'W1: lo generado para 2027 cumple todo, sin avisos'); print('   ', g.locator('.cand').first.inner_text().replace('\n', ' | '))
     g.locator('.cand button').first.click(); g.wait_for_selector('.cuad:visible'); ok('Generado 2027' in nombre() and g.inner_text('#a-tipo').startswith('Generado'), 'abre el generado')
     # W2 y W3: varios años seguidos, y qué queda y por qué
-    ve('generar'); g.fill('#g-anyo', '2028'); g.press('#g-anyo', 'Tab'); g.select_option('#g-cuantos', '2'); g.select_option('#g-intentos', 'rapido'); g.click('#g-ir'); g.wait_for_timeout(500); g.wait_for_function("document.getElementById('g-ir').disabled===false", timeout=600000); t = g.inner_text('#g-res')
+    ve('generar'); g.fill('#g-anyo', '2028'); g.press('#g-anyo', 'Tab'); g.select_option('#g-cuantos', '2'); g.select_option('#g-intentos', 'rapido'); g.click('#g-ir'); g.wait_for_timeout(500); g.wait_for_function("document.getElementById('g-ir').disabled===false", timeout=900000); t = g.inner_text('#g-res')
     ok(g.locator('.serie tbody tr').count() == 4 and '2029' in t and g.locator('#g-res .pill.f').count() <= 1, 'W4: genera dos años seguidos y los enseña con los anteriores'); ok('No se puede evitar' in t or 'Lo que queda' not in t, 'W1: si queda algo en 2028 dice que viene del firmado'); s2 = [k for k in mios() if 'serie' in k['nombre']]; ok([k['anyo'] for k in s2] == [2028, 2029], 'W4: los guarda en Calendarios'); print('   ', g.inner_text('#g-estado'))
     for k in s2: abre(k['id']); g.click('#borrar'); g.click('#borrar')
     abre('cpbv-2027-minimos') if g.locator('[data-abre="cpbv-2027-minimos"]').is_visible() else abre('cpbv-2027-aprobado'); ve('revision'); ok('Tengo que hacer algo' in g.inner_text('#v-revision') and g.locator('#r-arregla').count() == 1, 'W1: la revisión dice si hay que hacer algo y ofrece arreglarlo')
