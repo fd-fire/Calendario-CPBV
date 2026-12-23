@@ -6,8 +6,8 @@ JS = "const M=require('./src/motor.js'),fs=require('fs'),l=f=>JSON.parse(fs.read
 IGUAL = ['cobertura', 'jornada', 'descanso12', 'maximo-mes', 'descanso-semanal', 'vac-sin-guardias', 'vac-periodos', 'negro-repetido', 'navidad-doble', 'vispera-vacaciones', 'ref-separacion', 'ritmo', 'crema', 'pareja', 'fallas-refuerzo', 'ref-negros', 'fallas-fuera', 'fallas-salida', 'bloque-descanso', 'bloque-orden', 'festivo-repetido', 'findes-seguidos', 'ref-temporada', 'ref-vacaciones', 'turno-corto']  # mismo número de casos
 SI_NO = ['negros-acumulado', 'vac-iguales', 'rojos-acumulado', 'ref-descanso32']  # cada auditor cuenta los casos a su manera: se compara si hay o no (ref-descanso32: el motor da un caso del año; el auditor, uno por refuerzo)
 mal = 0
-MU = os.path.join(R, 'tests', 'muestras'); FIR = os.path.join(D, 'cpbv-2027-aprobado.json')
-CASOS = [(f, os.path.join(D, f'cpbv-2027-{f}.json'), [PREV]) for f in ('aprobado', 'propuesta-b13', 'propuesta-a1', 'recomendado', 'minimos')] + [('tipo2026-2027', os.path.join(R, 'tests', 'muestras', 'tipo2026-2027.json'), [PREV]), ('a1-fallas-otro', os.path.join(R, 'tests', 'muestras', 'a1-fallas-otro.json'), [PREV])] + [(f, os.path.join(MU, f + '.json'), [FIR, PREV]) for f in ('generado-2028', 'estropeado-2028')]
+MU = os.path.join(R, 'tests', 'muestras'); FIR = os.path.join(D, 'cpbv-2027-decreto-1770.json')
+CASOS = [(f, os.path.join(D, f'cpbv-2027-{f}.json'), [PREV]) for f in ('aprobado', 'decreto-1770', 'propuesta-b13', 'propuesta-a1', 'recomendado', 'minimos')] + [('tipo2026-2027', os.path.join(R, 'tests', 'muestras', 'tipo2026-2027.json'), [PREV]), ('a1-fallas-otro', os.path.join(R, 'tests', 'muestras', 'a1-fallas-otro.json'), [PREV])] + [(f, os.path.join(MU, f + '.json'), [FIR, PREV]) for f in ('generado-2028', 'estropeado-2028')]
 for f, p, ANT in CASOS:
     # El estropeado solo sirve para la regla de dos años: al pisar días a mano deja a turnos con dos guardias seguidas, y ahí cada auditor cuenta a su manera (por turno o por persona).
     roto = f.startswith('estropeado'); igual = ['negro-repetido', 'navidad-doble', 'crema'] if roto else IGUAL

@@ -3,7 +3,7 @@
 const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..'), lee = f => fs.readFileSync(path.join(R, f), 'utf8');
 /* La aplicación que se reparte lleva de base solo los firmados. Las pruebas usan una versión con el corregido y las propuestas: node scripts/construir.js --pruebas RUTA */
 const iP = process.argv.indexOf('--pruebas'), pruebas = iP > 0 ? process.argv[iP + 1] : '';
-const orden = pruebas ? ['cpbv-2027-aprobado', 'cpbv-2027-recomendado', 'cpbv-2027-propuesta-b13', 'cpbv-2027-propuesta-a1', 'cpbv-2026'] : ['cpbv-2027-aprobado', 'cpbv-2026'];
+const orden = pruebas ? ['cpbv-2027-aprobado', 'cpbv-2027-decreto-1770', 'cpbv-2027-recomendado', 'cpbv-2027-propuesta-b13', 'cpbv-2027-propuesta-a1', 'cpbv-2026'] : ['cpbv-2027-aprobado', 'cpbv-2026'];
 const datos = JSON.stringify(orden.map(f => JSON.parse(lee('datos/' + f + '.json')))).replace(/</g, '\\u003c');
 let h = lee('src/plantilla.html'); const pon = (k, v) => { if (!h.includes(k)) throw new Error('Falta ' + k); h = h.split(k).join(v); };
 pon('/*CSS*/', lee('src/app.css')); pon('/*MOTOR*/', lee('src/motor.js')); pon('/*EXCEL*/', lee('src/excel.js')); pon('/*DATOS*/', datos); pon('/*LEER*/', lee('src/leer.js') + lee('src/leer-excel.js')); pon('/*MODELO*/', lee('src/modelo-lectura.js'));

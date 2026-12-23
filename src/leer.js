@@ -1,5 +1,5 @@
 /* Lee un cuadrante oficial desde una imagen (o una página de PDF ya dibujada). Todo ocurre en el navegador.
-   Plantilla esperada: 37 columnas L-M-X-J-V-S-D, un bloque por mes con fila gris de números, fila de turno, fila de refuerzo y dos filas de vacaciones.
+   Plantilla esperada: 37 columnas L-M-X-J-V-S-D, un bloque por mes con fila gris de números, fila de turno, fila de refuerzo y una o dos filas de vacaciones.
    imagen = {w, h, d} con d en RGBA. */
 (function (raiz) {
   'use strict';
@@ -25,7 +25,7 @@
     for (let y = 0; y < h; y++) { let n = 0; for (const x of xs) { const i = (y * w + x) * 4; if (esGris(d[i], d[i + 1], d[i + 2])) n++; } f[y] = n / xs.length; }
     let B = []; for (let y = 0; y < h; y++) if (f[y] > .5) { const y0 = y; while (y < h && f[y] > .5) y++; if (y - y0 >= c.a * .3) B.push({ y0, y1: y }); }
     if (B.length < 2) return []; const med = L => L.slice().sort((a, b) => a - b)[L.length >> 1], alto = med(B.map(b => b.y1 - b.y0)); B = B.filter(b => Math.abs(b.y1 - b.y0 - alto) < alto * .45);
-    const saltos = B.slice(1).map((b, i) => b.y0 - B[i].y0), paso = med(saltos), filas = 5, alt = paso / filas;
+    const saltos = B.slice(1).map((b, i) => b.y0 - B[i].y0), paso = med(saltos), filas = paso / alto < 5 ? 4 : 5, alt = paso / filas; // 5 filas por mes (dos de vacaciones) o 4 (una, como el oficial de 2027)
     return B.map((b, i) => { const s = saltos[i] !== undefined && Math.abs(saltos[i] - paso) < paso * .12 ? saltos[i] / filas : alt, cy = (b.y0 + b.y1) / 2; return { cy, alto: s, filas, bloque: i && Math.abs(saltos[i - 1] - paso) > paso * .12 }; });
   }
 
@@ -73,16 +73,21 @@
     const { w, h, d } = im, m = [[], [], []]; let t = 0, rj = 0; for (let y = Math.max(0, Math.round(y0)); y < Math.min(h, y1); y++) for (let x = Math.max(0, Math.round(x0)); x < Math.min(w, x1); x++) { const i = (y * w + x) * 4, r = d[i], g = d[i + 1], b = d[i + 2], mx = Math.max(r, g, b); t++; if (mx < 95 || esRojo(r, g, b)) { rj++; continue; } if (mx - Math.min(r, g, b) < 34) continue; m[0].push(r); m[1].push(g); m[2].push(b); }
     return { c: m.map(v => v.sort((a, b) => a - b)[v.length >> 1]), p: m[0].length / t, tapada: rj / t > .5 }; }
   const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  /* ¿El color b es el de la franja a mezclado con letras negras o blancas (hasta la mitad)? Así se distingue el rótulo de una franja vecina de otro color. */
+  const conRotulo = (a, b) => [0, 255].some(T => { let n = 0, m = 0; for (let k = 0; k < 3; k++) { n += (b[k] - a[k]) * (T - a[k]); m += (T - a[k]) ** 2; } const t = m ? Math.max(0, Math.min(.5, n / m)) : 0; return dist(b, a.map(v => v + (T - v) * t)) < 22; });
 
   /* páginas: [{im, nombre}] ; modelo abierto ; cerca: año probable */
   function leer(paginas, modelo, cerca) {
     const avisos = [], vistos = []; let mejor = null;
     for (const p of paginas) { const e = p.g ? p : endereza(p.im), g = e && e.g; if (g) { p.g = g; p.im = e.im; }  if (g) g.meses.forEach(m => vistos.push({ ...m, g, im: p.im, pag: p.nombre })); }
     if (vistos.length < 12) return { error: vistos.length && vistos[0].g.c.a < 19 ? 'La imagen es demasiado pequeña para leerla entera. Sube el PDF, o haz la captura con más zoom (vale en dos partes: súbelas a la vez).' : vistos.length ? `Solo encuentro ${vistos.length} meses. Hacen falta los doce: si el cuadrante está en dos imágenes, sube las dos a la vez.` : 'No encuentro ningún cuadrante con la plantilla oficial (37 columnas con sábados y domingos en rojo).' };
-    for (let i = 0; i + 12 <= vistos.length && (!mejor || !mejor.vale); i++) { // el primer grupo de 12 meses con turnos A-F y refuerzos es el general
-      const M = vistos.slice(i, i + 12), a = eligeAnyo(M, cerca); if (a.n < 13) continue;
-      const R = celdas(M, a.y, modelo), seg = R.t.filter(q => q.p > .9).length / R.t.length, refs = R.r.filter(q => q.v).length; if (!mejor || seg > mejor.seg) mejor = { M, y: a.y, R, seg, vale: seg > .9 && refs > 100, refs };
-    }
+    // Si el alto de las filas se ha medido mal, se prueba con el otro número de filas por mes (4 o 5) y se queda la lectura más segura.
+    const otra = m => ({ ...m, alto: m.alto * m.filas / (9 - m.filas), filas: 9 - m.filas });
+    for (const V of [vistos, vistos.map(otra)]) { if (mejor && mejor.vale) break;
+      for (let i = 0; i + 12 <= V.length && (!mejor || !mejor.vale); i++) { // el primer grupo de 12 meses con turnos A-F y refuerzos es el general
+        const M = V.slice(i, i + 12), a = eligeAnyo(M, cerca); if (a.n < 13) continue;
+        const R = celdas(M, a.y, modelo), seg = R.t.filter(q => q.p > .9).length / R.t.length, refs = R.r.filter(q => q.v).length; if (!mejor || seg > mejor.seg) mejor = { M, y: a.y, R, seg, vale: seg > .9 && refs > 100, refs };
+      } }
     if (!mejor) return { error: 'He encontrado cuadrantes, pero los días no encajan con ningún año. Puede que falte un mes o que la imagen esté recortada.' };
     if (!mejor.vale) return { error: 'Hay un cuadrante, pero no parece el general de guardias (turnos A a F con refuerzos por subíndice), o la imagen tiene poca calidad.' };
     porRecuento(mejor.R); const { M, y, R } = mejor, dudas = [], n = R.t.length, titular = R.t.map(q => q.v).join(''), refuerzo = R.r.map(q => q.v || null);
@@ -90,7 +95,7 @@
     dudas.sort((a, b) => a.i - b.i);
     if (dudas.length > 20 && Math.min(...M.map(m => m.g.c.a)) < 30) avisos.push('La imagen es pequeña y por eso hay tantas dudas. Con el PDF original, o con una captura hecha con más zoom, salen muchas menos.');
     const vac = vacaciones(M, y, titular, refuerzo, avisos), col = colores(M, y);
-    return { anyo: y, titular, refuerzo, vacaciones: vac, rojos: col.rojos, negros: col.negros, dudas, avisos, paginas: [...new Set(M.map(m => m.pag))] };
+    return { anyo: y, titular, refuerzo, vacaciones: vac, rojos: col.rojos, negros: col.negros, dudas, avisos, paginas: [...new Set(M.map(m => m.pag))], celdas: R };
   }
 
   /* Lo que no cuadra en una lectura: guardias por turno y veces que sale cada subíndice. */
@@ -122,8 +127,8 @@
   function vacaciones(M, y, titular, refuerzo, avisos) {
     const F = []; let base = 0;
     M.forEach((m, k) => { const s = semana1(y, k), N = diasMes(y, k); for (let f = 3; f < m.filas; f++) { let act = null, hueco = 0; for (let d = 0; d < N; d++) { const q = tono(m.im, ...m.g.caja(m, f, s + d)); if (q.p < .25) { hueco += q.tapada ? .34 : 1; continue; }
-      if (act && hueco <= 1.4 && dist(act.c, q.c) < 40) { act.b = base + d; act.c = act.c.map((v, z) => (v * act.n + q.c[z]) / (act.n + 1)); act.n++; } else F.push(act = { a: base + d, b: base + d, c: q.c, f, n: 1 }); hueco = 0; } } base += N; });
-    F.sort((a, b) => a.a - b.a); for (let i = 0; i < F.length; i++) for (let j = 0; j < F.length; j++) if (i !== j && F[i] && F[j] && F[j].a === F[i].b + 1 && dist(F[i].c, F[j].c) < 32 && primero(y, F[j].a)) { F[i].b = F[j].b; F[j] = null; }
+      if (act && hueco <= 1.4 && dist(act.c, q.c) < 40) { act.b = base + d; act.c = act.c.map((v, z) => (v * act.n + q.c[z]) / (act.n + 1)); act.n++; } else if (act && hueco <= 1.4 && q.p < .96 && conRotulo(act.c, q.c)) act.b = base + d; /* casilla con parte del rótulo «Vac-X»: sigue la franja sin cambiar su color */ else F.push(act = { a: base + d, b: base + d, c: q.c, f, n: 1 }); hueco = 0; } } base += N; });
+    F.sort((a, b) => a.a - b.a); for (let i = 0; i < F.length; i++) for (let j = 0; j < F.length; j++) if (i !== j && F[i] && F[j] && F[j].a === F[i].b + 1 && dist(F[i].c, F[j].c) < 40 && primero(y, F[j].a)) { F[i].b = F[j].b; F[j] = null; }
     const L = F.filter(q => q && q.b - q.a >= 2), grupos = []; for (const q of L) { let g = grupos.find(z => dist(z.c, q.c) < 32); if (!g) grupos.push(g = { c: q.c, L: [] }); g.L.push(q); }
     const libre = (t, q) => { for (let i = q.a; i <= q.b; i++) if (titular[i] === t || refuerzo[i] && refuerzo[i][0].toUpperCase() === t) return false; return true; }, usados = new Set(), out = [];
     const cand = grupos.map(g => ({ g, C: [...LETRAS].map(t => [t, g.L.filter(q => libre(t, q)).length]).sort((a, b) => b[1] - a[1]) })).sort((a, b) => (b.C[0][1] - b.C[1][1]) - (a.C[0][1] - a.C[1][1]));
@@ -138,6 +143,41 @@
 
   function colores(M, y) { const rojos = [], negros = []; let i = 0; M.forEach((m, k) => { const s = semana1(y, k), N = diasMes(y, k); for (let d = 0; d < N; d++, i++) { const q = m.num[s + d]; if (!q) continue; const [r, g, b] = q.fondo; if ((s + d) % 7 < 5 && esRojo(r, g, b)) rojos.push(iso(y, i)); if (r < 75 && g < 75 && b < 75) negros.push(iso(y, i)); } }); return { rojos, negros }; }
 
-  const Leer = { leer, endereza, recuentos, pagina, celdas, eligeAnyo, abreModelo, FORMA, casilla, normaliza };
+  /* Texto de un PDF (los del servicio lo llevan dentro): [{s, x, y, w}], x a la izquierda e y de arriba abajo, en la unidad del PDF.
+     Devuelve { titular, refuerzo, fallas } solo si están los doce meses completos y caen en las columnas del año; si no, null y se queda lo leído de la imagen. */
+  const MESES = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
+  function deTexto(items, y) {
+    if (!items || !items.length) return null;
+    const todo = items.map(q => String(q.s || '')).join(' ').replace(/\s+/g, ' '), iF = todo.search(/\bFALLAS\b/), nota = iF < 0 ? '' : todo.slice(iF).split(/\.(?=\s|$)/).slice(0, 2).join('. ') + '.'; // la nota de Fallas: sus dos primeras frases
+    // Solo la forma «Turnos D, B y E.» (o «Turno D.»): cualquier otra redacción se deja para que la persona los marque.
+    const mf = /\bTurnos?\s+((?:[A-F], )*[A-F] y [A-F]|[A-F])\s*\.(?:\s|$)/.exec(nota), fl = mf ? [...new Set(mf[1].match(/[A-F]/g))] : null, mh = /\b(\d{1,2})\s*h\s+de\s+(\d{1,2})(?::00)?\s+a\s+(\d{1,2})(?::00)?\s*h\b/.exec(nota);
+    const horario = mh && +mh[2] < 24 && +mh[3] < 24 && ((+mh[3] - +mh[2] + 24) % 24 || 24) === +mh[1] ? { horas: +mh[1], inicio: +mh[2] } : null;
+    const P = []; for (const q of items) { const s = String(q.s || '').trim(); if (!s) continue; const tk = s.split(/\s+/), w = +q.w || 0; let pos = 0; for (const t of tk) { const k = s.indexOf(t, pos); P.push({ s: t, x: tk.length === 1 ? q.x + w / 2 : q.x + w * (k + t.length / 2) / s.length, y: +q.y }); pos = k + t.length; } }
+    P.sort((a, b) => a.y - b.y); const F = []; for (const q of P) { const f = F.at(-1); if (f && q.y - f.y0 <= 3) f.L.push(q); else F.push({ y0: q.y, L: [q] }); }
+    const filaDe = q => F.find(f => f.L.includes(q)), med = L => L.slice().sort((a, b) => a - b)[L.length >> 1];
+    const M = []; for (let m = 0; m < 12; m++) { const c = P.filter(q => q.s === MESES[m]); if (c.length !== 1) return null; const f = filaDe(c[0]), n = diasMes(y, m), col = {};
+      for (const q of f.L) if (/^\d{1,2}$/.test(q.s) && q.x > c[0].x) { if (col[q.s]) return null; col[q.s] = q.x; }
+      if (Object.keys(col).length !== n) return null; for (let d = 1; d <= n; d++) if (col[d] === undefined) return null; M.push({ f, x: col, n, s: semana1(y, m) }); }
+    const a = med(M.flatMap(m => Array.from({ length: m.n - 1 }, (_, d) => m.x[d + 2] - m.x[d + 1]))); if (!(a > 0)) return null;
+    const c0 = M.map(m => m.x[1] - m.s * a); if (Math.max(...c0) - Math.min(...c0) > a / 3) return null; // los días 1 caen en la columna de su día de la semana: es este año
+    let titular = ''; const refuerzo = [];
+    for (let m = 0; m < 12; m++) { const fin = m < 11 ? M[m + 1].f.y0 : M[m].f.y0 + med(M.slice(1).map((z, k) => z.f.y0 - M[k].f.y0).filter(d => d > 0 && d < 1e4)) * 1.05 /* diciembre: hasta donde acabaría otro mes */, filas = F.filter(f => f.y0 > M[m].f.y0 && f.y0 < fin), una = nom => { const f = filas.filter(z => z.L.some(q => q.s === nom)); return f.length === 1 ? f[0] : null; };
+      const ft = una('Turno'), fr = una('Refuerzo'); if (!ft || !fr) return null;
+      const pon = (f, nom, ok) => { const r = {}, lx = f.L.find(q => q.s === nom).x; for (const q of f.L) { if (q.s === nom || q.x <= lx) continue; let d = 0, e = Infinity; for (let k = 1; k <= M[m].n; k++) { const z = Math.abs(M[m].x[k] - q.x); if (z < e) { e = z; d = k; } } if (e > a * .45 || r[d] || !ok.test(q.s)) return null; r[d] = q.s; } return r; };
+      const t = pon(ft, 'Turno', /^[A-F]$/), r = pon(fr, 'Refuerzo', /^([a-f][1-5][1-3]|\*)$/); if (!t || !r) return null;
+      for (let d = 1; d <= M[m].n; d++) { if (!t[d]) return null; titular += t[d]; refuerzo.push(r[d] && r[d] !== '*' ? r[d] : null); } }
+    return { titular, refuerzo, fallas: fl && fl.length ? fl : null, horario };
+  }
+  /* Lo leído del texto sustituye a lo leído de la imagen: es exacto. */
+  function usaTexto(r, q) {
+    const n = [...r.titular].filter((t, i) => t !== q.titular[i]).length + r.refuerzo.filter((v, i) => (v || null) !== q.refuerzo[i]).length;
+    if (n) r.avisos.push(`La imagen y el texto del PDF no coincidían en ${n === 1 ? 'una casilla' : n + ' casillas'}: vale lo que dice el texto.`);
+    // Donde la imagen iba segura y el texto dice otra cosa (un PDF escaneado con texto mal reconocido), se enseña para confirmarlo.
+    const C = r.celdas || { t: [], r: [] }, dudas = [];
+    C.t.forEach((z, i) => { if (z.p >= .985 && z.v !== q.titular[i]) dudas.push({ i, que: 't', leido: q.titular[i], p: .5, ...z.z }); });
+    C.r.forEach((z, i) => { if (z.p >= .97 && (z.v || null) !== q.refuerzo[i]) dudas.push({ i, que: 'r', leido: q.refuerzo[i] || '', p: .5, ...z.z }); });
+    r.titular = q.titular; r.refuerzo = q.refuerzo; r.dudas = dudas; r.fallas = q.fallas; r.fallasHorario = q.horario; r.texto = true; r.avisos = r.avisos.filter(a => !/La imagen es pequeña/.test(a)); return r;
+  }
+  const Leer = { leer, endereza, recuentos, pagina, celdas, eligeAnyo, abreModelo, FORMA, casilla, normaliza, deTexto, usaTexto };
   if (typeof module !== 'undefined' && module.exports) module.exports = Leer; else raiz.Leer = Leer;
 })(typeof self !== 'undefined' ? self : this);

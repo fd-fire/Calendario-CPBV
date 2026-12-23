@@ -1,7 +1,7 @@
 /* Pruebas del motor. Los valores esperados salen de los documentos (acuerdo, incidencias de UGT, cuadrantes), no del código. */
 const test = require('node:test'), A = require('node:assert/strict'), fs = require('fs'), path = require('path');
 const M = require('../src/motor.js'), lee = f => JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'datos', f + '.json')));
-const c26 = lee('cpbv-2026'), apr = lee('cpbv-2027-aprobado'), b13 = lee('cpbv-2027-propuesta-b13'), a1 = lee('cpbv-2027-propuesta-a1'), rec = lee('cpbv-2027-recomendado'), min = lee('cpbv-2027-minimos');
+const c26 = lee('cpbv-2026'), apr = lee('cpbv-2027-decreto-1770'), b13 = lee('cpbv-2027-propuesta-b13'), a1 = lee('cpbv-2027-propuesta-a1'), rec = lee('cpbv-2027-recomendado'), min = lee('cpbv-2027-minimos');
 const regla = (c, id, p = [c26]) => M.auditar(c, p).reglas.find(r => r.id === id), copia = c => JSON.parse(JSON.stringify(c));
 const pon = (c, f, t) => { const i = M.fechas.idx(f); c.titular = c.titular.slice(0, i) + t + c.titular.slice(i + 1); };
 
@@ -76,7 +76,7 @@ test('V2 · Cuatrimestres: el mínimo posible con la temporada completa son 18, 
 test('V3 · Historia: detecta el año que falta y elige el calendario que cuenta', () => {
   A.deepEqual(M.historia([c26, apr, rec], 2027).falta, []); A.deepEqual(M.historia([c26, apr, rec], 2027).cals.map(c => c.id), ['cpbv-2026']);
   const h = M.historia([c26, apr, rec], 2029); A.deepEqual(h.falta, [2028]); A.deepEqual(h.cals.map(c => c.id), []);
-  A.equal(M.historia([c26, apr, rec], 2028).cals[0].id, 'cpbv-2027-aprobado'); A.equal(M.historia([c26, apr, rec], 2028, { 2027: 'cpbv-2027-recomendado' }).cals[0].id, 'cpbv-2027-recomendado');
+  A.equal(M.historia([c26, apr, rec], 2028).cals[0].id, 'cpbv-2027-decreto-1770'); A.equal(M.historia([c26, apr, rec], 2028, { 2027: 'cpbv-2027-recomendado' }).cals[0].id, 'cpbv-2027-recomendado');
 });
 test('Cremà: quien trabajó el 19 o el 20 de marzo de un año no trabaja ninguno de los dos el siguiente; la víspera no cuenta', () => {
   for (const c of [rec, min]) A.equal(regla(c, 'crema').estado, 'ok');
@@ -216,4 +216,13 @@ test('Reglas que no tenían prueba propia: cada una detecta el fallo que dice de
   p.titular = p.titular.slice(0, i) + corto26 + p.titular.slice(i + 1); // un día de «corto» pasa a «corto26»: ahora el corto de 2026 es el mismo que el de 2027
   A.equal(M.contadores(p).turnos[corto].titulares, 60, 'la preparación deja corto en 2026 al mismo turno que en 2027');
   A.notEqual(regla(rec, 'turno-corto', [p]).estado, 'ok', 'turno-corto: no detecta que repite');
+});
+test('Firmado 2027 (IDT.2027.01): Fallas de 19:00 a 7:00; d33 descansa 11 h; f33 el 20/03; b43 y e43 sin 32 h', () => {
+  const idt = lee('cpbv-2027-aprobado'), a = M.auditar(idt, [c26], {}), r = id => a.reglas.find(x => x.id === id);
+  A.equal(idt.fallas.inicio, 19); A.equal(idt.fallas.horas, 12);
+  A.equal(r('fallas').estado, 'ok', '12 h no es un fallo: el acuerdo paga 9 h, se trabajen las que se trabajen'); A.match(r('fallas').resumen, /de 19:00 a 7:00, 12 h/);
+  A.deepEqual(r('descanso12').casos.map(c => c.t), ['d33: sale de guardia el 19/03 a las 8:00 y entra a la noche de Fallas a las 19:00, 11 h de descanso']);
+  A.deepEqual(r('fallas-refuerzo').casos.map(c => c.f), ['2027-03-20']); A.deepEqual(r('descanso-semanal').casos.map(c => c.t.split(':')[0]).sort(), ['b43', 'e43']);
+  A.equal(a.reglas.filter(x => x.grupo === 'norma' && x.estado === 'falla').length, 3);
+  const sin = { ...idt, fallas: { ...idt.fallas, inicio: undefined, horas: undefined } }; A.equal(regla(sin, 'descanso12', [c26]).casos.length, 0, 'sin horario, de 20:00 a 5:00: 12 h justas');
 });

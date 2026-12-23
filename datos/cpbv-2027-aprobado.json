@@ -3,8 +3,8 @@
  "nombre": "Firmado 2027",
  "anyo": 2027,
  "estado": "aprobado",
- "fuente": "Decreto 2026-1770, de 18/12/2026, anexo (expte. 5447/2026)",
- "titular": "ABCDEBACFDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABDEFACBCDEFBCDEFABCEFDABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFBCDEFBCDEFACDEFACDEFABDEFABDEFABCEFABCEFABCDFABCDFABCDEABCDEABCDEFBCDEFBCDEFACDEFACDEFABDEFABDEFABCEFABCEFABCDFABCDFABCDEABCDEABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDFABCDFBEACFEAD",
+ "fuente": "Calendario general de guardias 2027, IDT.2027.01, firmado el 23/12/2026. Opera desde el 1/1/2027 en lugar del del Decreto 2026-1770; pendiente de nuevo decreto",
+ "titular": "ABCDEBACBDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABFDEFABDEFCABCDEFBCDEFABCEFCABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFBCDEFBCDEFACDEFACDEFABDEFABDEFABCEFABCEFABCDFABCDFABCDEABCDEABCDEFBCDEFBCDEFACDEFACDEFABDEFABDEFABCEFABCEFABCDFABCDFABCDEABCDEABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFADCDEFABCDFABCDFBEACFEAD",
  "refuerzo": [
   null,
   "e11",
@@ -18,7 +18,7 @@
   null,
   null,
   null,
-  "e11",
+  "e31",
   null,
   null,
   null,
@@ -64,16 +64,16 @@
   null,
   "a53",
   null,
-  null,
+  "c53",
   "d52",
   "e13",
-  "f33",
-  "a13",
   null,
+  "a13",
+  "f13",
   "c13",
   "d13",
   "e23",
-  "f13",
+  "c23",
   "a23",
   "b23",
   "a33",
@@ -84,8 +84,8 @@
   "b33",
   "d33",
   null,
+  "f33",
   null,
-  "c23",
   "e43",
   "b43",
   "c33",
@@ -99,7 +99,7 @@
   "f53",
   "a51",
   "b21",
-  "c53",
+  null,
   "e21",
   "f11",
   "d53",
@@ -119,32 +119,32 @@
   "b51",
   "c31",
   "d31",
-  "e31",
+  "e11",
   "f41",
   "a41",
   "b11",
   "c41",
   "d41",
   "e52",
-  "f42",
-  "a42",
+  "f22",
+  "a12",
   "b52",
   "c51",
+  "d51",
   "e42",
   "f12",
-  "d51",
   "a52",
   "b42",
   "c52",
   "d52",
   "e32",
   "f52",
-  "a12",
+  "a42",
   "b32",
   "c42",
   "d42",
   "e22",
-  "f22",
+  "f42",
   "a32",
   "b22",
   "c32",
@@ -288,7 +288,7 @@
   "c21",
   "d21",
   "e21",
-  "f12",
+  "f22",
   "a41",
   "b21",
   "c31",
@@ -301,18 +301,18 @@
   "d41",
   "e41",
   "f41",
-  "a22",
+  "a12",
   "b41",
   "c52",
   "d51",
   "e52",
   "f51",
-  "a12",
+  "a22",
   "b52",
   "c12",
   "d11",
   "e12",
-  "f22",
+  "f12",
   "a32",
   "b12",
   "c22",
@@ -375,8 +375,8 @@
  "vacaciones": [
   {
    "turno": "F",
-   "ini": "2027-01-01",
-   "fin": "2027-01-08"
+   "ini": "2027-01-02",
+   "fin": "2027-01-09"
   },
   {
    "turno": "C",
@@ -385,13 +385,13 @@
   },
   {
    "turno": "A",
-   "ini": "2027-03-21",
-   "fin": "2027-03-28"
+   "ini": "2027-03-22",
+   "fin": "2027-03-29"
   },
   {
    "turno": "D",
-   "ini": "2027-03-29",
-   "fin": "2027-04-04"
+   "ini": "2027-03-30",
+   "fin": "2027-04-06"
   },
   {
    "turno": "A",
@@ -454,14 +454,14 @@
    "fin": "2027-10-01"
   },
   {
+   "turno": "B",
+   "ini": "2027-12-07",
+   "fin": "2027-12-14"
+  },
+  {
    "turno": "E",
    "ini": "2027-12-17",
    "fin": "2027-12-24"
-  },
-  {
-   "turno": "B",
-   "ini": "2027-12-25",
-   "fin": "2027-12-31"
   }
  ],
  "festivos": [
@@ -569,10 +569,11 @@
  "fallas": {
   "f": "2027-03-19",
   "turnos": [
-   "E",
+   "D",
    "B",
-   "D"
+   "E"
   ],
-  "horas": 9
+  "horas": 12,
+  "inicio": 19
  }
 }

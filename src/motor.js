@@ -34,6 +34,8 @@
   }
   const negrosPorDefecto = y => [['01-01', 'Año Nuevo'], ['01-06', 'Reyes'], ['03-19', 'San José'], ['12-24', 'Nochebuena'], ['12-25', 'Navidad'], ['12-31', 'Nochevieja']].map(([a, n]) => ({ f: y + '-' + a, n }));
 
+  /* Noche de Fallas: hora de inicio y duración (por defecto, 20:00 y 9 h como la nota del decreto 1770; el IDT.2027.01 dice de 19:00 a 7:00, 12 h). s y e: horas desde las 8:00 del 19. */
+  const horasFallas = f => { const dado = !!f && f.inicio !== null && f.inicio !== undefined && f.inicio !== '' && Number.isFinite(+f.inicio), ini = dado ? +f.inicio : 20, h = f && +f.horas > 0 ? +f.horas : 9, fin = (ini + h) % 24; return { ini, h, fin, s: ini - 8, e: ini - 8 + h, dado, texto: dado ? `de ${ini}:00 a ${fin}:00, ${h} h` : `${h} h` }; };
   const subindices = t => { const r = []; for (let j = 1; j <= 3; j++) for (let i = 1; i <= 5; i++) r.push(t.toLowerCase() + i + j); return r; };
   /* Guardias que debe hacer cada persona: jornada / 24 h, menos formación y menos asuntos propios. */
   const guardiasObjetivo = (r = REGLAS) => Math.floor(r.jornada / r.horasGuardia) - r.formacion - r.agp;
@@ -145,6 +147,9 @@
       if (r && r === tit(i - 1)) casos.push({ f: F(i), t: `${ref(i)}: 48 h seguidas. Sale de guardia ordinaria el ${corta(F(i))} a las 8:00 y entra de refuerzo a la misma hora` });
       if (r && r === tit(i + 1)) casos.push({ f: F(i), t: `${ref(i)}: 48 h seguidas. Sale de refuerzo el ${corta(F(i + 1))} a las 8:00 y entra en su guardia ordinaria a la misma hora` });
     }
+    if (cal.fallas && cal.fallas.turnos) { const i = idx(cal.fallas.f), hf = horasFallas(cal.fallas); // la noche de Fallas también es trabajo: entre ella y una guardia, el mínimo de horas
+      for (const p of personas) if (cal.fallas.turnos.includes(p.t)) { if (p.d.includes(i - 1) && hf.s < R.descansoMinH) casos.push({ f: F(i), t: `${p.s}: sale de guardia el ${corta(F(i))} a las 8:00 y entra a la noche de Fallas a las ${hf.ini}:00, ${hf.s} h de descanso` });
+        if (p.d.includes(i + 1) && 24 - hf.e < R.descansoMinH) casos.push({ f: F(i + 1), t: `${p.s}: sale de la noche de Fallas a las ${hf.fin}:00 y entra de guardia el ${corta(F(i + 1))} a las 8:00, ${Math.max(0, 24 - hf.e)} h de descanso` }); } }
     add('descanso12', 'norma', `Mínimo ${R.descansoMinH} h entre guardias`, 'Acuerdo, art. 10', casos, 'Nunca hay dos guardias pegadas');
 
     casos = []; let maxMes = 0;
@@ -152,8 +157,8 @@
     add('maximo-mes', 'norma', `Máximo ${R.maxMes} guardias al mes`, 'Acuerdo, art. 10', casos, `Máximo real: ${maxMes}`);
 
     casos = []; const libres = Math.ceil(R.descansoSemanalH / 24); // 32 h seguidas exigen 2 días sin guardia consecutivos (48 h)
-    const fiS = cal.fallas && cal.fallas.turnos ? idx(cal.fallas.f) : -99; // la noche de Fallas: 9 h, de 20:00 del 19 a 5:00 del 20 (nota del cuadrante firmado)
-    for (const p of personas) { const tr = p.d.map(i => [24 * i, 24 * i + 24]); if (fiS >= 0 && cal.fallas.turnos.includes(p.t)) tr.push([24 * fiS + 12, 24 * fiS + 21]); for (let i = -6; i < 0; i++) if (tit(i) === p.t || ref(i) === p.s) tr.push([24 * i, 24 * i + 24]); tr.sort((u, v) => u[0] - v[0]); const visto = new Set();
+    const fiS = cal.fallas && cal.fallas.turnos ? idx(cal.fallas.f) : -99, hfS = horasFallas(cal.fallas); // la noche de Fallas cuenta como trabajo, con el horario del calendario
+    for (const p of personas) { const tr = p.d.map(i => [24 * i, 24 * i + 24]); if (fiS >= 0 && cal.fallas.turnos.includes(p.t)) tr.push([24 * fiS + hfS.s, 24 * fiS + hfS.e]); for (let i = -6; i < 0; i++) if (tit(i) === p.t || ref(i) === p.s) tr.push([24 * i, 24 * i + 24]); tr.sort((u, v) => u[0] - v[0]); const visto = new Set();
       const va = fiS >= 0 && cal.fallas.turnos.includes(p.t), hueco = t0 => { const t1 = t0 + 168; let cur = t0, mx = 0; for (const [u, v] of tr) { if (v <= t0 || u >= t1) continue; mx = Math.max(mx, u - cur); cur = Math.max(cur, v); } return Math.max(mx, t1 - Math.min(cur, t1)); };
       /* Cualquier periodo de 7 días, empiece a la hora que empiece. Todo empieza y acaba a las 8:00 salvo la noche de Fallas: cerca de ella se prueba cada media hora. */
       for (let i = ant ? -6 : 0; i + 6 < n; i++) { let ok = hueco(24 * i) >= R.descansoSemanalH; if (ok && va && i >= fiS - 7 && i <= fiS + 1) for (let h = 1; h < 48 && ok; h++) ok = hueco(24 * i + h / 2) >= R.descansoSemanalH;
@@ -172,8 +177,8 @@
     casos = [];
     if (cal.fallas && cal.fallas.turnos) { const i = idx(cal.fallas.f); for (const t of cal.fallas.turnos) { if (tit(i) === t) casos.push({ f: F(i), t: `Turno ${t} está de guardia esa noche` }); if (tit(i + 1) === t) casos.push({ f: F(i), t: `Turno ${t} entra de guardia al día siguiente` }); if (P.vac[t][i]) casos.push({ f: F(i), t: `Turno ${t} está de vacaciones` });
       }
-      if (cal.fallas.horas && cal.fallas.horas !== 9) casos.push({ f: F(i), t: `Refuerzo de ${cal.fallas.horas} h: el acuerdo fija 9 h` }); }
-    add('fallas', 'norma', 'Refuerzo de la noche de Fallas', 'Acuerdo, art. 18', casos, cal.fallas && cal.fallas.turnos ? 'Turnos ' + cal.fallas.turnos.join(', ') + ' (9 h)' : '');
+    }
+    add('fallas', 'norma', 'Refuerzo de la noche de Fallas', 'Acuerdo, art. 18', casos, cal.fallas && cal.fallas.turnos ? 'Turnos ' + cal.fallas.turnos.join(', ') + ` (${horasFallas(cal.fallas).texto})` : '');
     if (!cal.fallas || !cal.fallas.turnos) Object.assign(res[res.length - 1], { estado: 'aviso', resumen: 'Sin comprobar', casos: [{ f: `${y}-03-19`, t: 'No se sabe qué turnos refuerzan esa noche. Indícalo tocando el 19 de marzo en el cuadrante' }] });
 
     /* Tipo de 2026: el turno que está fuera del bloque no va a Fallas. */
@@ -182,7 +187,7 @@
     /* El 19 y el 20 de marzo no hay refuerzos por subíndice: así vienen los firmados de 2026 y 2027. Así nadie de un turno que va a Fallas se queda sin ir por reforzar. */
     casos = [];
     { const i = idx(y + '-03-19'); for (const j of [i, i + 1]) if (ref(j)) casos.push({ f: F(j), t: `${ref(j)}: refuerzo el ${corta(F(j))}` }); }
-    add('fallas-refuerzo', 'norma', 'Sin refuerzos el 19 ni el 20 de marzo', 'Así vienen los cuadrantes del servicio (2026 y firmado de 2027); indicación del 22/12/2026', casos, 'Ninguno');
+    add('fallas-refuerzo', 'norma', 'Sin refuerzos el 19 ni el 20 de marzo', 'Indicación del 22/12/2026: así venían el de 2026 y el primer firmado de 2027 (Decreto 1770). El IDT.2027.01 pone uno el 20', casos, 'Ninguno');
     if (!R.refNegros) { casos = []; for (const x of cal.negros || []) { const j = idx(x.f); if (x.f.slice(5) !== '03-19' && ref(j)) casos.push({ f: x.f, t: `${ref(j)}: refuerzo el ${corta(x.f)}` }); }
       add('ref-negros', 'norma', 'Sin refuerzos en los días negros', 'Nota de las propuestas recibidas y firmados de 2026 y 2027; se puede dejar de exigir en Reglas', casos, 'Ninguno'); }
     /* Como hace el servicio (decreto de 2027 y propuestas): a Fallas van los tres turnos libres que no salen de guardia esa mañana. */
@@ -270,7 +275,7 @@
     add('ref-descanso32', 'equidad', `Refuerzos con ${R.descansoSemanalH} h o más de descanso antes y después`, 'Pendiente de confirmar: el servicio lo procura, con excepciones', casos, `${tot - r24} de ${tot} con 48 h o más; ninguna persona tiene más de ${mx} con 24 h`);
 
     casos = []; for (const v of cal.vacaciones) { const a = idx(v.ini), b = idx(v.fin); for (const j of [a - 2, a - 1, b + 1, b + 2]) if (j < n && refuerzoDe(ref(j)) === v.turno) casos.push({ f: F(j), t: `${ref(j)}: refuerzo el ${corta(F(j))}, a dos días o menos de sus vacaciones (${corta(v.ini)} a ${corta(v.fin)})` }); }
-    add('ref-vacaciones', 'equidad', 'Ningún refuerzo a dos días o menos de las vacaciones', 'Así es en el firmado de 2027', casos, 'Todas las vacaciones quedan despejadas');
+    add('ref-vacaciones', 'equidad', 'Ningún refuerzo a dos días o menos de las vacaciones', 'Así era en el primer firmado de 2027 (Decreto 1770)', casos, 'Todas las vacaciones quedan despejadas');
 
     casos = []; for (let i = 0; i < n; i++) { if (TEMPORADA.includes(mesDe(y, i)) && !cal.refuerzo[i]) casos.push({ f: F(i), t: `El ${corta(F(i))} no hay refuerzo y es temporada forestal` }); }
     add('ref-temporada', 'equidad', 'Refuerzo todos los días de mayo a septiembre', 'Temporada forestal. Así es en los firmados de 2026 y 2027', casos, '153 días cubiertos');
@@ -635,6 +640,6 @@
 
   const diferencias = (a, b) => { let t = 0, r = 0; for (let i = 0; i < a.titular.length; i++) { if (a.titular[i] !== b.titular[i]) t++; if ((a.refuerzo[i] || '') !== (b.refuerzo[i] || '')) r++; } return { titulares: t, refuerzos: r }; };
 
-  const Motor = { inicioBloques, esqueleto14, tipoCalendario, elegirOrden, prepararAnyo14, TURNOS, REGLAS, PESOS, auditar, puntos, reparar, arreglar, planificar, negrosForzados, NEGRAS, prepararAnyo, generarLimpio, contadores, acumulado, generar, repartirNegros, vacacionesRotadas, ajustarVacaciones, festivosPorDefecto, negrosPorDefecto, refuerzosPorTemporada, historia, compensacion, TEMPORADA, pascua, subindices, guardiasObjetivo, diferencias, preparar, fechas: { idx, fecha, semana, mesDe, diasAnyo, suma, corta } };
+  const Motor = { horasFallas, inicioBloques, esqueleto14, tipoCalendario, elegirOrden, prepararAnyo14, TURNOS, REGLAS, PESOS, auditar, puntos, reparar, arreglar, planificar, negrosForzados, NEGRAS, prepararAnyo, generarLimpio, contadores, acumulado, generar, repartirNegros, vacacionesRotadas, ajustarVacaciones, festivosPorDefecto, negrosPorDefecto, refuerzosPorTemporada, historia, compensacion, TEMPORADA, pascua, subindices, guardiasObjetivo, diferencias, preparar, fechas: { idx, fecha, semana, mesDe, diasAnyo, suma, corta } };
   if (typeof module !== 'undefined' && module.exports) module.exports = Motor; else raiz.Motor = Motor;
 })(typeof self !== 'undefined' ? self : this);

@@ -10,7 +10,7 @@ const M = require(v3), actual = require('../src/motor.js');
 const conFallas = c => { const i = M.fechas.idx(c.anyo + '-03-19'), fuera = [c.titular[i - 1], c.titular[i], c.titular[i + 1]], vac = t => c.vacaciones.some(v => v.turno === t && v.ini <= c.anyo + '-03-19' && v.fin >= c.anyo + '-03-19');
   return { ...c, fallas: { ...c.fallas, turnos: M.TURNOS.filter(t => !fuera.includes(t) && !vac(t)) } }; };
 const D = path.join(__dirname, '..', 'datos'), salida = process.argv[2] || D, lee = f => JSON.parse(fs.readFileSync(path.join(D, f + '.json')));
-const c2026 = lee('cpbv-2026'), aprobado = lee('cpbv-2027-aprobado');
+const c2026 = lee('cpbv-2026'), aprobado = lee('cpbv-2027-decreto-1770');
 
 /* Se conservan las vacaciones ya publicadas. Solo se mueven un día cuatro periodos:
    F (1-8 ene): sale de guardia el 1 de enero. D (29 mar-4 abr) y B (25-31 dic): tenían 7 días y pasan a 8. E (17-24 dic): se adelanta un día para dejar sitio a B. */

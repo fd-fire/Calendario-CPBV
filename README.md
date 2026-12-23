@@ -10,7 +10,7 @@ Lleva de base los calendarios firmados de 2026 y 2027.
 
 | Pantalla | Para qué |
 |---|---|
-| Calendarios | Elegir cuál se mira, subir uno (PDF del decreto, imagen, Excel o copia), decidir cuál cuenta de cada año y eliminar los tuyos que ya no quieras (los de base no se pueden borrar). En «Descargar», bajar varios a la vez |
+| Calendarios | Elegir cuál se mira, subir uno (PDF del servicio, imagen, Excel o copia; lee las dos plantillas, la de dos filas de vacaciones y la de una), decidir cuál cuenta de cada año y eliminar los tuyos que ya no quieras (los de base no se pueden borrar). En «Descargar», bajar varios a la vez |
 | Calendario | El año entero, con la revisión al lado: qué pide cada regla, de dónde sale y la fecha de cada fallo. El botón «Revisión» se marca si hay algo, y ofrece arreglarlo |
 | Análisis de datos | Eliges qué calendarios y en qué orden. Gráficos de quesitos y barras de días negros, rojos y vacaciones, quién hace cada día especial y los contadores de cada uno |
 | Reglas | Todas las normas, criterios y preferencias con su fuente. Las cifras (jornada, descansos, asuntos propios…) se pueden cambiar |
@@ -25,10 +25,11 @@ Todo funciona en el navegador y sin coste. Solo las preguntas que el asistente n
 ## Calendarios de 2027
 | Calendario | Normas incumplidas | Reparto a revisar |
 |---|---|---|
-| Firmado (Decreto 2026-1770) | 2 | 14 |
+| **Firmado** (IDT.2027.01, 23/12/2026) | 3 | 14 |
+| Primer firmado (Decreto 2026-1770, anterior) | 2 | 14 |
 | **Corregido** (nuestra propuesta) | **0** | **0** |
 
-De los 365 días, en 173 trabaja el mismo turno en los dos y en 192 trabaja otro.
+El corregido se hizo a partir del primer firmado: de los 365 días, en 173 trabaja el mismo turno en los dos y en 192 trabaja otro. Las incongruencias del firmado nuevo están en [`documentos/firmado-idt-2027.md`](documentos/firmado-idt-2027.md).
 
 Análisis: [`documentos/informe-auditoria-2027.md`](documentos/informe-auditoria-2027.md). Reglas y fuentes: [`documentos/reglas.md`](documentos/reglas.md).
 

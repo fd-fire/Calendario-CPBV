@@ -23,7 +23,7 @@ Convenios (los que no fija reglas.md se han decidido aquí y se pueden discutir)
   - maximo-mes: más de 9 guardias de una persona en un mes natural.
   - jornada: cada persona 64 guardias en cuadrante; cada turno 60 o 61 titulares.
   - vac-periodos: mismo número de periodos por turno y mínimo 7 días naturales.
-  - fallas: 9 h; turnos asignados; no puede ir el turno que hace guardia ese día
+  - fallas: turnos asignados (el horario no es norma: el acuerdo paga 9 h, se trabajen las que se trabajen); no puede ir el turno que hace guardia ese día
     ni el que entra al día siguiente, ni uno que esté de vacaciones.
   - fallas-refuerzo: sin refuerzos el 19 ni el 20 de marzo.
   - ref-negros: sin refuerzos en días negros, salvo reglas.refNegros.
@@ -168,6 +168,17 @@ class Cal:
         return any(a <= d <= b for a, b in self.vac.get(turno, []))
 
 
+def noche_fallas(cal):
+    """(desde, hasta) de la noche de Fallas, o None. Hora de inicio en fallas.inicio (20 si no está) y duración en fallas.horas (9 si no está)."""
+    f = cal.fallas or {}
+    if not f.get("f") or not f.get("turnos"):
+        return None
+    h0 = f.get("inicio") if f.get("inicio") is not None else 20
+    dur = f.get("horas") or 9
+    desde = datetime.combine(s2d(f["f"]), datetime.min.time()) + h0 * H
+    return desde, desde + dur * H
+
+
 def inicio(d):
     return datetime(d.year, d.month, d.day, 8)
 
@@ -290,6 +301,21 @@ def auditar(cal, prev=None, prev2=None, antiguos=()):
             if desc < 12:
                 R["descanso12"].append(f"{p}: {d2s(a)} ({ka}) y {d2s(b)} ({kb}), {desc:.0f} h de descanso entre guardias")
 
+    # La noche de Fallas es trabajo: tampoco puede quedar a menos de 12 h de una guardia de la misma persona.
+    nf = noche_fallas(cal)
+    if nf:
+        desde, hasta = nf
+        for p in P:
+            if p[0].upper() not in (cal.fallas.get("turnos") or []):
+                continue
+            for d, k in G[p]:
+                if d != desde.date() and inicio(d) < hasta and fin(d) > desde:  # se solapan (la guardia del mismo 19 ya la cuenta «fallas»)
+                    R["descanso12"].append(f"{p}: {d2s(d)} ({k}) y la noche de Fallas se solapan, 0 h de descanso")
+                elif timedelta(0) <= desde - fin(d) < 12 * H:
+                    R["descanso12"].append(f"{p}: {d2s(d)} ({k}) y la noche de Fallas, {(desde - fin(d)) / H:.0f} h de descanso")
+                elif timedelta(0) <= inicio(d) - hasta < 12 * H:
+                    R["descanso12"].append(f"{p}: la noche de Fallas y {d2s(d)} ({k}), {(inicio(d) - hasta) / H:.0f} h de descanso")
+
     # ---------- maximo-mes ----------
     for p in P:
         c = Counter(d.month for d, _ in G[p])
@@ -298,14 +324,14 @@ def auditar(cal, prev=None, prev2=None, antiguos=()):
                 R["maximo-mes"].append(f"{p}: {n} guardias en {cal.anyo}-{m:02d}")
 
     # ---------- descanso-semanal ----------
-    # La noche de Fallas es trabajo de 20:00 del 19 a 5:00 del 20 (9 h), como dice la nota del firmado
-    # para cada persona de los turnos que van.
+    # La noche de Fallas es trabajo para cada persona de los turnos que van, con el horario del calendario
+    # (20:00 a 5:00 si no lo dice, como la nota del decreto 1770; el IDT.2027.01 dice de 19:00 a 7:00).
     fx = cal.fallas or {}
-    fdia = s2d(fx["f"]) if fx.get("f") else None
+    nf = noche_fallas(cal)
     for p in P:
         ocupado = {d for d, _ in G[p]} | {d for d, _ in Gp[p]}
         tramos = sorted([(inicio(d), fin(d)) for d in ocupado] +
-                        ([(inicio(fdia) + 12 * H, inicio(fdia) + 21 * H)] if fdia and p[0].upper() in (fx.get("turnos") or []) else []))
+                        ([nf] if nf and p[0].upper() in (fx.get("turnos") or []) else []))
         primer = cal.d0 - timedelta(days=6) if prev else cal.d0
         ultimo = cal.dia(cal.ndias - 7)
         fallos = []
@@ -405,8 +431,6 @@ def auditar(cal, prev=None, prev2=None, antiguos=()):
         if not ts:
             R["fallas"].append(f"{d2s(fd)}: no hay turnos asignados a la noche de Fallas")
         else:
-            if f.get("horas") != 9:
-                R["fallas"].append(f"{d2s(fd)}: la noche de Fallas dura {f.get('horas')} h (deben ser 9)")
             sig = fd + timedelta(days=1)
             for t in ts:
                 if cal.tit(fd) == t:

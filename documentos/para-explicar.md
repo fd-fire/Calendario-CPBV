@@ -11,7 +11,7 @@ Notas para un vídeo o una charla corta con los compañeros. Qué tiene en cuent
 - Cobertura: cada día hay un turno de guardia y como mucho un refuerzo.
 - Jornada anual y guardias por persona (64 con formación y asuntos propios descontados).
 - 12 h de descanso entre dos guardias y como mucho 9 guardias al mes.
-- Descanso semanal: 32 h seguidas en cualquier periodo de 7 días, empiece a la hora que empiece. La noche de Fallas (de 20:00 a 5:00) cuenta como trabajo.
+- Descanso semanal: 32 h seguidas en cualquier periodo de 7 días, empiece a la hora que empiece. La noche de Fallas cuenta como trabajo (en el firmado de 2027, de 19:00 a 7:00).
 - Vacaciones sin guardias y en periodos de al menos 7 días.
 - Noche de Fallas: no van los turnos que trabajan el 19 y el 20 de marzo.
 - El 19 y el 20 de marzo no hay refuerzos por subíndice. Así nadie de un turno que va a Fallas se queda sin ir por estar reforzando.

@@ -61,6 +61,8 @@ comprobar "El corregido de 2027 no incumple nada (auditor independiente)" --pist
 comprobar "El de cambios mínimos cumple las normas (auditor independiente)" python3 validador/auditar.py datos/cpbv-2027-minimos.json --previo datos/cpbv-2026.json
 comprobar "Cada regla del motor está en el auditor, la ayuda y una prueba" --pista "Añádela donde falte (AGENTS.md: una regla nueva entra en cinco sitios) o, si no hace falta, anótalo con su motivo en comprobaciones/reglas-excepciones.txt" python3 comprobaciones/reglas-en-todos-los-sitios.py
 comprobar "index.html está al día con src/ y datos/" --pista "node scripts/construir.js" node scripts/construir.js --comprobar
+comprobar "Lee el texto de un PDF (turnos, refuerzos y turnos de Fallas)" --pista "node --test tests/lectura-texto.test.js" node --test tests/lectura-texto.test.js
+comprobar "Lee la plantilla del oficial de 2027 (una fila de vacaciones) en PDF e imagen" --lenta --pista "python3 tests/lectura.prueba.py dice en qué paso falla" python3 tests/lectura.prueba.py
 comprobar "La aplicación funciona en un navegador real" --lenta --pista "python3 tests/app.prueba.py dice en qué paso falla" python3 tests/app.prueba.py
 comprobar "El asistente con IA gratuita es seguro y vuelve a lo local si falla" --lenta --pista "python3 tests/nube.prueba.py dice en qué paso falla" python3 tests/nube.prueba.py
 if [ "${1:-}" = "--largo" ]; then

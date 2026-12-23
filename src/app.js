@@ -21,7 +21,7 @@ function limpia(c) {
     if (!dias(c.negros).length || !dias(c.festivos).length) return null;
     const num = (x, a, b) => typeof x === 'number' && x >= a && x <= b, r = c.reglas, ft = c.fallas && Array.isArray(c.fallas.turnos) && c.fallas.turnos.every(t => T.includes(t)) ? c.fallas.turnos.slice() : null;
     const k = { id: /^(mio|gen)-[\w-]+$/.test(c.id) ? c.id : 'mio-' + Date.now(), nombre: txt(c.nombre, 'Importado').slice(0, 80), anyo: c.anyo, estado: ['borrador', 'aprobado'].includes(c.estado) ? c.estado : 'propuesta', origen: ['subido', 'copia', 'generado'].includes(c.origen) ? c.origen : /^gen-/.test(c.id) ? 'generado' : c.estado === 'borrador' ? 'copia' : 'subido', fuente: txt(c.fuente, ''), titular: c.titular, refuerzo: c.refuerzo.slice(),
-      vacaciones: c.vacaciones.map(v => ({ turno: v.turno, ini: v.ini, fin: v.fin })), festivos: dias(c.festivos), negros: dias(c.negros), senalados: dias(c.senalados), fallas: { f: c.anyo + '-03-19', turnos: ft, horas: c.fallas && num(c.fallas.horas, 0, 24) ? c.fallas.horas : null } };
+      vacaciones: c.vacaciones.map(v => ({ turno: v.turno, ini: v.ini, fin: v.fin })), festivos: dias(c.festivos), negros: dias(c.negros), senalados: dias(c.senalados), fallas: { f: c.anyo + '-03-19', turnos: ft, horas: c.fallas && num(c.fallas.horas, 0, 24) ? c.fallas.horas : null, ...(c.fallas && num(c.fallas.inicio, 0, 23) ? { inicio: c.fallas.inicio } : {}) } };
     if (r && num(r.jornada, 500, 3000) && num(r.formacion, 0, 6) && num(r.agp, 0, 6)) { k.reglas = { jornada: r.jornada, formacion: r.formacion, agp: r.agp }; for (const [q, a, b] of LIMITES) if (num(r[q], a, b)) k.reglas[q] = r[q]; }
     M.auditar(k, []); return k;
   } catch (e) { return null; }
@@ -37,8 +37,9 @@ const quitaCal = id => { const c = mios.find(x => x.id === id); if (!c) return n
   cache.clear(); guarda(); return c; };
 /* Qué es cada calendario, dicho en claro. */
 const FIJO = {
-  'cpbv-2027-recomendado': ['Nuestra propuesta', 'El firmado, rehecho sin errores: cumple las normas y todos los criterios de reparto, y compensa lo que cada turno trabajó en 2026. No es oficial.'],
-  'cpbv-2027-aprobado': ['Firmado', 'El calendario oficial de 2027: Decreto 2026-1770, de 18 de diciembre de 2026.'],
+  'cpbv-2027-recomendado': ['Nuestra propuesta', 'El primer firmado (Decreto 1770), rehecho sin errores: cumple las normas y todos los criterios de reparto, y compensa lo que cada turno trabajó en 2026. No es oficial.'],
+  'cpbv-2027-aprobado': ['Firmado', 'El calendario oficial de 2027: IDT.2027.01, firmado por la Inspección Jefe el 23 de diciembre de 2026. Opera desde el 1 de enero, en lugar del del Decreto 2026-1770, y está pendiente de nuevo decreto.'],
+  'cpbv-2027-decreto-1770': ['Anterior', 'El primer calendario de 2027 (Decreto 2026-1770, de 18 de diciembre de 2026). El IDT.2027.01 lo corrige y opera en su lugar desde el 1 de enero.'],
   'cpbv-2027-propuesta-b13': ['Propuesta anterior', 'La B-1.3, una de las que se manejaron antes de aprobar el calendario.'],
   'cpbv-2027-propuesta-a1': ['Propuesta anterior', 'La A-1, una de las que se manejaron antes de aprobar el calendario.'],
   'cpbv-2026': ['Firmado', 'El calendario oficial de 2026. Sirve de punto de partida para repartir 2027.'] };
@@ -99,7 +100,7 @@ function vistaCuadro() {
   }
   $('cuadro').innerHTML = h + '</table>'; $('meses').innerHTML = mv;
   $('imp').innerHTML = `<h2>Calendario general de guardias ${y}</h2><p>${esc(c.nombre)}${c.estado === 'aprobado' ? '' : ' · Propuesta de trabajo, no es un documento oficial'}${yo ? ' · ' + (esSub ? 'subíndice ' : 'turno ') + yo : ''}</p>`;
-  const ob = M.guardiasObjetivo(Object.assign({}, M.REGLAS, c.reglas)), ft = c.fallas && c.fallas.turnos ? `Noche de Fallas (19 de marzo, 9 h): refuerzan los turnos ${c.fallas.turnos.join(', ')}.` : '';
+  const ob = M.guardiasObjetivo(Object.assign({}, M.REGLAS, c.reglas)), ft = c.fallas && c.fallas.turnos ? `Noche de Fallas (19 de marzo, ${M.horasFallas(c.fallas).texto}): refuerzan los turnos ${c.fallas.turnos.join(', ')}.` : '';
   $('imp-nota').innerHTML = `<p><b>Nota.</b> Cada persona hace ${ob} guardias de 24 h: las de su turno y los refuerzos de su subíndice (en minúscula). Aparte van las guardias de formación y de asuntos propios. ${ft} Días negros en negro; sábados, domingos y festivos en rojo.</p>${textoCompensa(c, true)}`;
   let lead = '';
   if (yo) { const k = a.contadores.turnos[turno]; if (esSub) { const s = a.contadores.sub[yo] || { dias: [], rojos: 0 }; lead = `${yo}: ${k.titulares} guardias del turno ${turno} y ${pl(s.dias.length, 'refuerzo', 'refuerzos')} (${s.dias.map(i => FX.corta(FX.fecha(y, i))).join(', ') || 'ninguno'}). En sábado, domingo, festivo o día negro: ${k.rojos + s.rojos}. Días de vacaciones: ${k.vacDias}.`; }
@@ -121,12 +122,12 @@ function abrir(i) {
   <label class="campo">Refuerzo<select id="e-r"><option value="">Ninguno</option>${T.map(t => `<optgroup label="Turno ${t}">${M.subindices(t).map(s => `<option${s === c.refuerzo[i] ? ' selected' : ''}>${s}</option>`).join('')}</optgroup>`).join('')}</select></label></div>
   <div class="dos"><label class="campo">Intercambiar con el día<input type="date" id="e-f" min="${c.anyo}-01-01" max="${c.anyo}-12-31"></label><label class="campo">Qué se intercambia<select id="e-q"><option value="t">Turno</option><option value="r">Refuerzo</option></select></label></div>
   <button class="b pri" id="e-ok">Intercambiar</button>
-  ${f.slice(5) === '03-19' ? `<fieldset class="fallas"><legend>Turnos que refuerzan esta noche (9 h)</legend>${T.map(t => `<label><input type="checkbox" data-t="${t}"${c.fallas?.turnos?.includes(t) ? ' checked' : ''}> ${t}</label>`).join('')}</fieldset>` : ''}
+  ${f.slice(5) === '03-19' ? `<fieldset class="fallas"><legend>Turnos que refuerzan esta noche (${M.horasFallas(c.fallas).texto})</legend>${T.map(t => `<label><input type="checkbox" data-t="${t}"${c.fallas?.turnos?.includes(t) ? ' checked' : ''}> ${t}</label>`).join('')}</fieldset>` : ''}
   ${casos.length ? '<button class="b" id="e-arregla">Buscar un cambio que lo arregle</button>' : ''}
   <p class="peq mut">${mios.includes(c) ? 'Los cambios se guardan en este navegador.' : 'Al cambiar algo se crea una copia tuya. El original no se toca.'}</p>`;
   if ($('e-arregla')) $('e-arregla').onclick = () => { cerrar(); abreAsistente(); pregunta(`Arregla el ${+f.slice(8)} de ${MES[+f.slice(5, 7) - 1].toLowerCase()}`); };
   $('cierra').onclick = cerrar; $('e-t').onchange = e => cambia(k => { k.titular = k.titular.slice(0, i) + e.target.value + k.titular.slice(i + 1); }); $('e-r').onchange = e => cambia(k => { k.refuerzo[i] = e.target.value || null; });
-  const ff = document.querySelector('#ficha .fallas'); if (ff) ff.onchange = () => { const L1 = [...ff.querySelectorAll('input:checked')].map(x => x.dataset.t); cambia(k => { k.fallas = { f: c.anyo + '-03-19', turnos: L1.length ? L1 : null, horas: L1.length ? 9 : null }; }); };
+  const ff = document.querySelector('#ficha .fallas'); if (ff) ff.onchange = () => { const L1 = [...ff.querySelectorAll('input:checked')].map(x => x.dataset.t); cambia(k => { k.fallas = { ...(k.fallas || {}), f: c.anyo + '-03-19', turnos: L1.length ? L1 : null, horas: L1.length ? (k.fallas && k.fallas.horas) || 9 : null }; }); };
   $('e-ok').onclick = () => { const v = $('e-f').value; if (!v || +v.slice(0, 4) !== c.anyo) return aviso('Elige una fecha del mismo año.'); const j = FX.idx(v), q = $('e-q').value; if (j === i) return;
     cambia(k => { if (q === 't') { const s = k.titular.split('');[s[i], s[j]] = [s[j], s[i]]; k.titular = s.join(''); } else [k.refuerzo[i], k.refuerzo[j]] = [k.refuerzo[j], k.refuerzo[i]]; }); };
 }

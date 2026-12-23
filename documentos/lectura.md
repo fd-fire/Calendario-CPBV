@@ -30,6 +30,9 @@ Fecha: 21/12/2026. Todo ocurre en el navegador: el fichero no sale del equipo y 
 
 Es lo que cabe esperar si cambian la tipografía del cuadrante. Con la plantilla de siempre se parecerá más a la primera tabla.
 
+## La plantilla del IDT.2027.01 (desde el 23/12/2026)
+El calendario que mandó el servicio el 23/12/2026 trae una sola fila de vacaciones por mes; los anteriores traían dos. La lectura mide el alto de las filas y prueba con 4 y con 5 por mes. Con los tres ficheros que llegaron (PDF A3, PDF firmado y foto del móvil), turnos y refuerzos salen exactos. Si el PDF lleva texto, como estos, los turnos, los refuerzos y los turnos de Fallas se sacan del texto y no hay casillas dudosas; de la imagen salen las vacaciones y los colores. En la foto, una franja de vacaciones que pasa de un mes a otro puede salir corta: entonces avisa de que los días no cuadran.
+
 ## Lo que no lee
 Fotos en perspectiva, torcidas o con reflejos; imágenes de menos de unos 15 píxeles por día; y cuadrantes con otra plantilla. En esos casos lo dice.
 
