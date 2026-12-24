@@ -22,3 +22,24 @@ Cosas que se han dejado como hace el servicio, pero que se pueden cambiar si se 
 - Repartir 2028 y 2029 a partir del IDT lleva la búsqueda rápida más a menudo a su tope de tiempo (7 minutos por año), y alguna vez queda un aviso sin la explicación de «no se puede evitar». La prueba de la serie reparte desde el primer firmado (decreto 1770), como cuando se escribió.
 - La norma «sin refuerzos el 19 ni el 20» se mantiene por la indicación del 22/12/2026, aunque el IDT pone uno el 20 (f33).
 - Quien tenga en su navegador una «Copia de Firmado 2027» hecha antes del 23/12/2026 tiene una copia del decreto 1770, no del IDT.
+
+## Jornada de 35 h (Decreto 42/2019) y guardias MD — estudiado, sin implantar (24/12/2026)
+Se deja apuntado por si llega a aplicarse, para hacerlo según cómo lo implanten.
+- **Qué es.** El Decreto 42/2019 de la Generalitat fija 35 h semanales de jornada general (art. 4.1) y 37,5 h para los puestos de especial dedicación (art. 4.2). El art. 7 del acuerdo del CPBV remite a él para la jornada. Nuestras 1.632,5 h salen de la de 37,5 h. Falta saber cuál nos toca: el usuario lo consulta con su enlace sindical.
+- **Por qué no cabe con seis turnos.** Con 35 h salen unas 1.523,7 h (en proporción; con la fórmula del art. 6 del decreto, 1.827 − 42 × 7 − 10 = 1.523 h), es decir, 59 guardias de cuadrante por persona. El ritmo de seis turnos exige 60 o 61 sin contar refuerzos. No se arregla moviendo días ni bajando horas: el generador se para y lo explica. El Consorcio no va a hacer un séptimo turno.
+- **Cómo se modelaría si se aplica (plan, sin hacer).**
+  - **Guardias MD.** Las del acuerdo: art. 9, mayor dedicación voluntaria y pagada aparte, que según nuestras notas del art. 7 son +1 en 2027 y +1 más desde 2028. Las 1 o 2 guardias de turno que pasan de 59 se marcarían como MD.
+  - **Fila «MD» en el cuadrante, bajo Refuerzo.** Diría qué persona del turno tiene ese día su guardia como MD; si no se apunta, se cubre con cambio de guardia o con horas extra.
+  - **Reparto de las MD.** Como mucho una por turno y día, separadas, equitativas en fines de semana y festivos, y sin repetir los días del año anterior.
+  - **Revisión.** Un interruptor «¿Revisar 35 h?» en cada calendario, apagado de serie. Con él: obligatorias ≤ 59 y MD ≤ las del acuerdo. El aviso amarillo de «¿Tengo que hacer algo?» explicaría el arreglo.
+  - **Generador.** Una opción «35 h con MD».
+- **Choques conocidos.**
+  - En 2027 solo hay 1 MD y los turnos de 61 guardias necesitarían 2.
+  - Con 35 h no queda sitio para refuerzos por subíndice (hoy son 285, y los de todos los días de verano), que tendrían que salir de horas extra o de más MD.
+  - La MD es voluntaria: el calendario solo planifica dónde caería.
+- **Por confirmar cuando llegue.** Si la MD es lo mismo que la jornada ampliada voluntaria del art. 7; si las MD van con fecha fija o a elección; qué pasa con los refuerzos de verano.
+- **El resto del Decreto 42/2019**, por si se aplicara. Coinciden ya: 12 h entre jornadas y vacaciones en tandas de 7 días. Además trae:
+  - descanso semanal de 48 h, o 36 h como mínimo negociándolo; nosotros usamos 32 h, regla del servicio sin cifra en el acuerdo, que el usuario va a confirmar;
+  - un fin de semana libre al mes en servicios a turnos;
+  - cuadrante aprobado antes del 1 de diciembre del año anterior;
+  - dos días de compensación por trabajar el 24/12, el 31/12 o el 18 de marzo.
