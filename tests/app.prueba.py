@@ -109,6 +109,16 @@ with sync_playwright() as p:
     # W4: contadores explicados
     abre('cpbv-2027-recomendado'); ve('contadores'); g.select_option('#an-mas', 'cpbv-2027-recomendado'); g.wait_for_timeout(200); t = g.inner_text('#v-contadores'); ok(all(x in t for x in ('Día rojo', 'Día negro', 'Cada casilla es una persona', 'fila A y columna 11 es a11')), 'W3: los contadores explican sus palabras'); g.click('[data-calor="sep"]'); g.click('[data-persona="e31"]'); t = g.inner_text('.persona'); ok('persona 31 del turno E' in t and t.count(' de ') >= 4, 'W3: al tocar una casilla salen sus refuerzos')
     ve('generar'); g.select_option('#g-cuantos', '1'); g.locator('summary', has_text='Jornada').click(); g.fill('#g-jornada', '1523.7'); g.press('#g-jornada', 'Tab'); g.click('#g-ir'); g.wait_for_selector('#g-error .nota', timeout=20000); ok('59 guardias' in g.inner_text('#g-error'), 'con 35 h explica por qué no cabe')
+    tx = lambda q: g.locator(q).text_content() if g.locator(q).count() else ''
+    ok('No se puede generar' in tx('#g-fuera') and '59 guardias' in tx('#g-fuera'), 'margen: con 35 h avisa en amarillo antes de generar')
+    g.fill('#g-jornada', '1700'); g.press('#g-jornada', 'Tab'); g.wait_for_timeout(200); ok('sobran refuerzos' in tx('#g-fuera'), 'margen: con 1.700 h avisa de que sobran refuerzos')
+    g.fill('#g-jornada', '1600'); g.press('#g-jornada', 'Tab'); g.wait_for_timeout(200); ok('mayo a septiembre' in tx('#g-fuera'), 'margen: con 1.600 h y refuerzo diario en verano avisa de que no caben')
+    g.fill('#g-jornada', '1632.5'); g.press('#g-jornada', 'Tab'); g.wait_for_timeout(200); ok(not g.locator('#g-fuera').count() and 'entre 1.608 y 1.655,9 h' in tx('#g-margen') and 'desde 1.560 h' in tx('#g-margen'), 'margen: con 1.632,5 h no avisa y la nota dice entre qué horas genera')
+    g.fill('#g-jornada', '1600'); g.press('#g-jornada', 'Tab'); g.wait_for_timeout(200); g.select_option('#g-cuantos', '2'); g.wait_for_timeout(300); ok('Varios años seguidos' in tx('#g-fuera') and 'Varios años seguidos' in tx('#g-margen'), 'margen: en varios años avisa de que se reparte siempre con temporada')
+    g.select_option('#g-cuantos', '1'); g.wait_for_timeout(300); anyo_g = int(g.input_value('#g-anyo'))
+    if anyo_g % 4 == 0: g.fill('#g-jornada', '1560'); g.press('#g-jornada', 'Tab'); g.wait_for_timeout(200); ok(not g.locator('#g-fuera').count(), 'margen: en bisiesto con 1.560 h (sin refuerzos) no avisa: se puede')
+    g.fill('#g-jornada', '1632.5'); g.press('#g-jornada', 'Tab'); g.wait_for_timeout(200)
+    ve('reglas'); ok('entre 1.608 y 1.655,9 h' in g.inner_text('#v-reglas'), 'margen: la página de reglas también lo dice'); ve('generar')
     for w in (360, 820):
         g.set_viewport_size({'width': w, 'height': 800})
         for v in ('mio', 'inicio', 'calendario', 'revision', 'contadores', 'comparar', 'generar'):

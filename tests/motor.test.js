@@ -226,3 +226,10 @@ test('Firmado 2027 (IDT.2027.01): Fallas de 19:00 a 7:00; d33 descansa 11 h; f33
   A.equal(a.reglas.filter(x => x.grupo === 'norma' && x.estado === 'falla').length, 3);
   const sin = { ...idt, fallas: { ...idt.fallas, inicio: undefined, horas: undefined } }; A.equal(regla(sin, 'descanso12', [c26]).casos.length, 0, 'sin horario, de 20:00 a 5:00: 12 h justas');
 });
+test('Margen de la jornada: entre qué horas genera sin bloquearse (comprobado contra el generador)', () => {
+  for (const y of [2027, 2028]) { const m = M.margenJornada(y, M.REGLAS); A.deepEqual([m.temporada.min, m.temporada.max, m.general.min, m.general.max], [1608, 1656, 1560, 1656], String(y)); }
+  const f3 = M.margenJornada(2027, { ...M.REGLAS, formacion: 3 }); A.deepEqual([f3.temporada.min, f3.temporada.max], [1632, 1680], 'una guardia más de formación mueve el margen 24 h');
+  A.equal(M.margenJornada(2027, M.REGLAS).dentro(1632.5, 'temporada'), true); A.equal(M.margenJornada(2027, M.REGLAS).dentro(1607.5, 'temporada'), false); A.equal(M.margenJornada(2027, M.REGLAS).dentro(1607.5, 'igual'), true);
+  const rapido = { intentos: 1, pasos: 40000, pasos2: 80000 }, c27 = lee('cpbv-2027-aprobado'), cfg28 = { anyo: 2028, vacaciones: M.vacacionesRotadas(c27, 2028), festivos: M.festivosPorDefecto(2028), negros: M.negrosPorDefecto(2028), senalados: [] };
+  for (const [j, bien] of [[1607.5, false], [1608, true], [1655.5, true], [1656, false]]) { let ok = true; try { M.generar({ ...cfg28, reglas: { jornada: j } }, [c27, c26], rapido); } catch (e) { ok = false; } A.equal(ok, bien, `${j} h en 2028`); }
+});

@@ -37,6 +37,17 @@
   /* Noche de Fallas: hora de inicio y duración (por defecto, 20:00 y 9 h como la nota del decreto 1770; el IDT.2027.01 dice de 19:00 a 7:00, 12 h). s y e: horas desde las 8:00 del 19. */
   const horasFallas = f => { const dado = !!f && f.inicio !== null && f.inicio !== undefined && f.inicio !== '' && Number.isFinite(+f.inicio), ini = dado ? +f.inicio : 20, h = f && +f.horas > 0 ? +f.horas : 9, fin = (ini + h) % 24; return { ini, h, fin, s: ini - 8, e: ini - 8 + h, dado, texto: dado ? `de ${ini}:00 a ${fin}:00, ${h} h` : `${h} h` }; };
   const subindices = t => { const r = []; for (let j = 1; j <= 3; j++) for (let i = 1; i <= 5; i++) r.push(t.toLowerCase() + i + j); return r; };
+  /* Entre qué horas al año genera el programa sin bloquearse, con estas cifras de formación y asuntos propios: hacen falta las 60 o 61 guardias del ritmo,
+     no más de 6 refuerzos por persona y que los refuerzos quepan en los días que pueden llevarlos (sin días negros ni el 19 y el 20 de marzo); con más, sale pero incumpliendo normas. «temporada»: con refuerzo todos los días de mayo a septiembre (lo de serie).
+     min y max en horas: vale de min (incluido) a max (sin incluir). dentro(j, modo) dice si una cifra cabe. Mismas comprobaciones que generar(). */
+  function margenJornada(y, r = REGLAS) {
+    const n = diasAnyo(y), d = Array.from({ length: 12 }, (_, m) => new Date(Date.UTC(y, m + 1, 0)).getUTCDate()), por = Math.floor(n / TURNOS.length), sobra = n - por * TURNOS.length;
+    const cuota = TURNOS.map((t, k) => por + (k < sobra ? 1 : 0)), alto = Math.max(...cuota), bajo = Math.min(...cuota), temp = TEMPORADA.reduce((a, m) => a + d[m], 0), resto = d.reduce((a, k, m) => a + (TEMPORADA.includes(m) ? 0 : k - 2), 0);
+    const vale = (ob, t) => { if (ob < alto || ob - bajo > 6) return false; const tot = cuota.reduce((a, q) => a + 15 * (ob - q), 0); return tot <= n - negrosPorDefecto(y).length - 2 && (!t || (tot >= temp && tot - temp <= resto)); }; // sin refuerzos en días negros ni el 19 y el 20 de marzo
+    const rango = t => { const L = []; for (let ob = alto; ob <= bajo + 6; ob++) if (vale(ob, t)) L.push(ob); if (!L.length) return null; const extra = (+r.formacion || 0) + (+r.agp || 0), h = +r.horasGuardia || 24; return { min: (L[0] + extra) * h, max: (L[L.length - 1] + extra + 1) * h, guardias: [L[0], L[L.length - 1]] }; };
+    const M_ = { temporada: rango(true), general: rango(false) };
+    M_.dentro = (j, modo) => { const q = modo === 'temporada' ? M_.temporada : M_.general; return !!q && j >= q.min && j < q.max; }; return M_;
+  }
   /* Guardias que debe hacer cada persona: jornada / 24 h, menos formación y menos asuntos propios. */
   const guardiasObjetivo = (r = REGLAS) => Math.floor(r.jornada / r.horasGuardia) - r.formacion - r.agp;
 
@@ -640,6 +651,6 @@
 
   const diferencias = (a, b) => { let t = 0, r = 0; for (let i = 0; i < a.titular.length; i++) { if (a.titular[i] !== b.titular[i]) t++; if ((a.refuerzo[i] || '') !== (b.refuerzo[i] || '')) r++; } return { titulares: t, refuerzos: r }; };
 
-  const Motor = { horasFallas, inicioBloques, esqueleto14, tipoCalendario, elegirOrden, prepararAnyo14, TURNOS, REGLAS, PESOS, auditar, puntos, reparar, arreglar, planificar, negrosForzados, NEGRAS, prepararAnyo, generarLimpio, contadores, acumulado, generar, repartirNegros, vacacionesRotadas, ajustarVacaciones, festivosPorDefecto, negrosPorDefecto, refuerzosPorTemporada, historia, compensacion, TEMPORADA, pascua, subindices, guardiasObjetivo, diferencias, preparar, fechas: { idx, fecha, semana, mesDe, diasAnyo, suma, corta } };
+  const Motor = { margenJornada, horasFallas, inicioBloques, esqueleto14, tipoCalendario, elegirOrden, prepararAnyo14, TURNOS, REGLAS, PESOS, auditar, puntos, reparar, arreglar, planificar, negrosForzados, NEGRAS, prepararAnyo, generarLimpio, contadores, acumulado, generar, repartirNegros, vacacionesRotadas, ajustarVacaciones, festivosPorDefecto, negrosPorDefecto, refuerzosPorTemporada, historia, compensacion, TEMPORADA, pascua, subindices, guardiasObjetivo, diferencias, preparar, fechas: { idx, fecha, semana, mesDe, diasAnyo, suma, corta } };
   if (typeof module !== 'undefined' && module.exports) module.exports = Motor; else raiz.Motor = Motor;
 })(typeof self !== 'undefined' ? self : this);
