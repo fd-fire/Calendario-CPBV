@@ -5,7 +5,7 @@
 (function (raiz) {
   'use strict';
   const TURNOS = ['A', 'B', 'C', 'D', 'E', 'F'];
-  const REGLAS = { jornada: 1632.5, horasGuardia: 24, formacion: 2, agp: 2, maxMes: 9, descansoMinH: 12, descansoSemanalH: 32, vacMinDias: 7, separacionRefuerzos: 60, refNegros: 0 };
+  const REGLAS = { jornada: 1632.5, horasGuardia: 24, formacion: 2, agp: 2, maxMes: 9, descansoMinH: 12, descansoSemanalH: 36, vacMinDias: 7, separacionRefuerzos: 60, refNegros: 0 };
 
   /* ---------- fechas ---------- */
   const DIA = 864e5;
@@ -167,14 +167,14 @@
     for (const p of personas) { const m = Array(12).fill(0); p.d.forEach(i => m[mesDe(y, i)]++); m.forEach((k, j) => { maxMes = Math.max(maxMes, k); if (k > R.maxMes) casos.push({ f: fecha(y, idx(y + '-' + String(j + 1).padStart(2, '0') + '-01')), t: `${p.s}: ${k} guardias en el mes` }); }); }
     add('maximo-mes', 'norma', `Máximo ${R.maxMes} guardias al mes`, 'Acuerdo, art. 10', casos, `Máximo real: ${maxMes}`);
 
-    casos = []; const libres = Math.ceil(R.descansoSemanalH / 24); // 32 h seguidas exigen 2 días sin guardia consecutivos (48 h)
+    casos = []; const libres = Math.ceil(R.descansoSemanalH / 24); // 32 o 36 h seguidas exigen 2 días sin guardia consecutivos (48 h); solo se nota junto a la noche de Fallas
     const fiS = cal.fallas && cal.fallas.turnos ? idx(cal.fallas.f) : -99, hfS = horasFallas(cal.fallas); // la noche de Fallas cuenta como trabajo, con el horario del calendario
     for (const p of personas) { const tr = p.d.map(i => [24 * i, 24 * i + 24]); if (fiS >= 0 && cal.fallas.turnos.includes(p.t)) tr.push([24 * fiS + hfS.s, 24 * fiS + hfS.e]); for (let i = -6; i < 0; i++) if (tit(i) === p.t || ref(i) === p.s) tr.push([24 * i, 24 * i + 24]); tr.sort((u, v) => u[0] - v[0]); const visto = new Set();
       const va = fiS >= 0 && cal.fallas.turnos.includes(p.t), hueco = t0 => { const t1 = t0 + 168; let cur = t0, mx = 0; for (const [u, v] of tr) { if (v <= t0 || u >= t1) continue; mx = Math.max(mx, u - cur); cur = Math.max(cur, v); } return Math.max(mx, t1 - Math.min(cur, t1)); };
       /* Cualquier periodo de 7 días, empiece a la hora que empiece. Todo empieza y acaba a las 8:00 salvo la noche de Fallas: cerca de ella se prueba cada media hora. */
       for (let i = ant ? -6 : 0; i + 6 < n; i++) { let ok = hueco(24 * i) >= R.descansoSemanalH; if (ok && va && i >= fiS - 7 && i <= fiS + 1) for (let h = 1; h < 48 && ok; h++) ok = hueco(24 * i + h / 2) >= R.descansoSemanalH;
         if (!ok && !visto.has(i - 1)) casos.push({ f: F(i), t: `${p.s}: semana sin ${R.descansoSemanalH} h seguidas de descanso` }); if (!ok) visto.add(i); } }
-    add('descanso-semanal', 'norma', `Descanso semanal de ${R.descansoSemanalH} h seguidas`, 'Regla del servicio e informe de descansos', casos, 'Se cumple en todas las ventanas de 7 días');
+    add('descanso-semanal', 'norma', `Descanso semanal de ${R.descansoSemanalH} h seguidas`, 'Decisión del 24/12/2026: 36 h, el mínimo negociable del Decreto 42/2019 (art. 15.1); el servicio decía 32 h', casos, 'Se cumple en todas las ventanas de 7 días');
 
     casos = [];
     for (let i = 0; i < n; i++) { if (cal.titular[i] in P.vac && P.vac[cal.titular[i]][i]) casos.push({ f: F(i), t: `Turno ${cal.titular[i]} titular en sus vacaciones` }); const r = refuerzoDe(cal.refuerzo[i]); if (r && P.vac[r][i]) casos.push({ f: F(i), t: `${cal.refuerzo[i]} de refuerzo en sus vacaciones` }); }

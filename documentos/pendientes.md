@@ -39,7 +39,8 @@ Se deja apuntado por si llega a aplicarse, para hacerlo según cómo lo implante
   - La MD es voluntaria: el calendario solo planifica dónde caería.
 - **Por confirmar cuando llegue.** Si la MD es lo mismo que la jornada ampliada voluntaria del art. 7; si las MD van con fecha fija o a elección; qué pasa con los refuerzos de verano.
 - **El resto del Decreto 42/2019**, por si se aplicara. Coinciden ya: 12 h entre jornadas y vacaciones en tandas de 7 días. Además trae:
-  - descanso semanal de 48 h, o 36 h como mínimo negociándolo; nosotros usamos 32 h, regla del servicio sin cifra en el acuerdo, que el usuario va a confirmar;
+  - descanso semanal de 48 h, o 36 h como mínimo negociándolo; desde el 24/12/2026 usamos 36 h (antes 32 h, regla del servicio sin cifra en el acuerdo);
   - un fin de semana libre al mes en servicios a turnos;
   - cuadrante aprobado antes del 1 de diciembre del año anterior;
   - dos días de compensación por trabajar el 24/12, el 31/12 o el 18 de marzo.
+- Descanso semanal: el generador pide dos días libres seguidos en cada semana, lo que cubre 32 y 36 h. Si alguien pone 48 h en «Reglas», la revisión lo comprueba pero el generador no se adapta (revisión independiente, 24/12/2026).

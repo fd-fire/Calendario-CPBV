@@ -217,12 +217,12 @@ test('Reglas que no tenían prueba propia: cada una detecta el fallo que dice de
   A.equal(M.contadores(p).turnos[corto].titulares, 60, 'la preparación deja corto en 2026 al mismo turno que en 2027');
   A.notEqual(regla(rec, 'turno-corto', [p]).estado, 'ok', 'turno-corto: no detecta que repite');
 });
-test('Firmado 2027 (IDT.2027.01): Fallas de 19:00 a 7:00; d33 descansa 11 h; f33 el 20/03; b43 y e43 sin 32 h', () => {
+test('Firmado 2027 (IDT.2027.01): Fallas de 19:00 a 7:00; d33 descansa 11 h; f33 el 20/03; b33, b43 y e43 sin 36 h', () => {
   const idt = lee('cpbv-2027-aprobado'), a = M.auditar(idt, [c26], {}), r = id => a.reglas.find(x => x.id === id);
   A.equal(idt.fallas.inicio, 19); A.equal(idt.fallas.horas, 12);
   A.equal(r('fallas').estado, 'ok', '12 h no es un fallo: el acuerdo paga 9 h, se trabajen las que se trabajen'); A.match(r('fallas').resumen, /de 19:00 a 7:00, 12 h/);
   A.deepEqual(r('descanso12').casos.map(c => c.t), ['d33: sale de guardia el 19/03 a las 8:00 y entra a la noche de Fallas a las 19:00, 11 h de descanso']);
-  A.deepEqual(r('fallas-refuerzo').casos.map(c => c.f), ['2027-03-20']); A.deepEqual(r('descanso-semanal').casos.map(c => c.t.split(':')[0]).sort(), ['b43', 'e43']);
+  A.deepEqual(r('fallas-refuerzo').casos.map(c => c.f), ['2027-03-20']); A.deepEqual(r('descanso-semanal').casos.map(c => c.t.split(':')[0]).sort(), ['b33', 'b43', 'e43']);
   A.equal(a.reglas.filter(x => x.grupo === 'norma' && x.estado === 'falla').length, 3);
   const sin = { ...idt, fallas: { ...idt.fallas, inicio: undefined, horas: undefined } }; A.equal(regla(sin, 'descanso12', [c26]).casos.length, 0, 'sin horario, de 20:00 a 5:00: 12 h justas');
 });
@@ -232,4 +232,10 @@ test('Margen de la jornada: entre qué horas genera sin bloquearse (comprobado c
   A.equal(M.margenJornada(2027, M.REGLAS).dentro(1632.5, 'temporada'), true); A.equal(M.margenJornada(2027, M.REGLAS).dentro(1607.5, 'temporada'), false); A.equal(M.margenJornada(2027, M.REGLAS).dentro(1607.5, 'igual'), true);
   const rapido = { intentos: 1, pasos: 40000, pasos2: 80000 }, c27 = lee('cpbv-2027-aprobado'), cfg28 = { anyo: 2028, vacaciones: M.vacacionesRotadas(c27, 2028), festivos: M.festivosPorDefecto(2028), negros: M.negrosPorDefecto(2028), senalados: [] };
   for (const [j, bien] of [[1607.5, false], [1608, true], [1655.5, true], [1656, false]]) { let ok = true; try { M.generar({ ...cfg28, reglas: { jornada: j } }, [c27, c26], rapido); } catch (e) { ok = false; } A.equal(ok, bien, `${j} h en 2028`); }
+});
+test('Descanso semanal de serie: 36 h (decisión del 24/12/2026; el Decreto 42/2019 pide 48 h, o 36 h como mínimo negociado)', () => {
+  A.equal(M.REGLAS.descansoSemanalH, 36);
+  const idt = lee('cpbv-2027-aprobado'), con = h => M.auditar(idt, [c26], { descansoSemanalH: h }).reglas.find(r => r.id === 'descanso-semanal').casos.map(c => c.t.split(':')[0]).sort();
+  A.deepEqual(con(32), ['b43', 'e43']); A.deepEqual(con(36), ['b33', 'b43', 'e43'], 'b33: del 18/03 a las 8:00 a la noche de Fallas (19:00) solo hay 35 h'); A.deepEqual(con(48), ['b33', 'b43', 'd33', 'e43']);
+  A.equal(regla(lee('cpbv-2026'), 'descanso-semanal', []).estado, 'ok', 'el de 2026 cumple las 36 h'); A.equal(regla(rec, 'descanso-semanal', [c26]).estado, 'ok', 'el corregido de 2027 cumple las 36 h');
 });

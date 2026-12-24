@@ -19,13 +19,36 @@ function quesito(datos, titulo, unidad) {
 
 /* Evolución sumada año a año: una línea por turno, con su letra al final. */
 /* Lo que lleva cada turno sumando los calendarios elegidos: una barra por turno, un tramo por calendario. Lo justo: barras iguales. */
-const RAMPA = ['#b9c8dc', '#8ea8c8', '#6687b2', '#46699a', '#2e4f7d', '#1f3a5f'];
+const RAMPA = [0, 1, 2, 3, 4, 5].map(k => `var(--r${k})`); // en app.css, con su versión para el modo oscuro
 function sumaBarras(f, sel, titulo, nombres) {
   const W = 520, fila = 24, m = { l: 62, r: 40, t: 8 }, H = m.t + T.length * fila + 4, val = Object.fromEntries(T.map(t => [t, sel.map(c => f(c, t))])), tot = t => val[t].reduce((a, b) => a + b, 0), mx = Math.max(1, ...T.map(tot)), X = v => v * (W - m.l - m.r) / mx, media = T.reduce((a, t) => a + tot(t), 0) / T.length;
-  const barras = T.map((t, k) => { let x = m.l; const y = m.t + k * fila; return `<text x="${m.l - 8}" y="${y + 15}" text-anchor="end" class="eje">Turno ${t}</text>` + val[t].map((v, i) => { const w = X(v), r = `<rect x="${x.toFixed(1)}" y="${y + 3}" width="${Math.max(0, w - 2).toFixed(1)}" height="${fila - 8}" fill="${RAMPA[i % RAMPA.length]}"><title>Turno ${t}, ${esc(nombres[i])}: ${v}</title></rect>`; x += w; return r; }).join('') + `<text x="${(x + 6).toFixed(1)}" y="${y + 15}" class="et-l">${tot(t)}</text>`; }).join('');
+  const barras = T.map((t, k) => { let x = m.l; const y = m.t + k * fila; return `<text x="${m.l - 8}" y="${y + 15}" text-anchor="end" class="eje">Turno ${t}</text>` + val[t].map((v, i) => { const w = X(v), r = `<rect x="${x.toFixed(1)}" y="${y + 3}" width="${Math.max(0, w - 2).toFixed(1)}" height="${fila - 8}" style="fill:${RAMPA[i % RAMPA.length]}"><title>Turno ${t}, ${esc(nombres[i])}: ${v}</title></rect>`; x += w; return r; }).join('') + `<text x="${(x + 6).toFixed(1)}" y="${y + 15}" class="et-l">${tot(t)}</text>`; }).join('');
   const lm = `<line x1="${(m.l + X(media)).toFixed(1)}" x2="${(m.l + X(media)).toFixed(1)}" y1="${m.t - 2}" y2="${H - 2}" stroke="currentColor" stroke-dasharray="3 3" opacity=".55"/>`;
   const ley = `<p class="peq mut ley-sum">${nombres.map((n, i) => `<span><i style="background:${RAMPA[i % RAMPA.length]}"></i>${esc(n)}</span>`).join(' ')} · línea de puntos: la media</p>`;
   return `<figure class="lin"><figcaption>${titulo}</figcaption><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(titulo)}: ${T.map(t => t + ' ' + tot(t)).join(', ')}">${barras}${lm}</svg>${ley}</figure>`;
+}
+
+/* Barras horizontales por tramos, con la misma estética que las de arriba. filas: [{ et, v: [..] }]; nombres: un nombre por tramo.
+   op.pct: cada barra al 100 %; op.media: línea de puntos con la media de los totales; op.col: colores de los tramos; op.unidad: para el número del final. */
+function tramosH(filas, nombres, titulo, op = {}) {
+  const W = 520, fila = 24, m = { l: 62, r: op.pct ? (op.fin ? 46 : 8) : 40, t: 8 }, H = m.t + filas.length * fila + 4, col = op.col || RAMPA, tot = f => f.v.reduce((a, b) => a + b, 0);
+  const mx = op.pct ? 1 : Math.max(1, ...filas.map(tot)), X = (v, f) => (op.pct ? v / Math.max(1, tot(f)) : v / mx) * (W - m.l - m.r), media = filas.reduce((a, f) => a + tot(f), 0) / Math.max(1, filas.length);
+  const barras = filas.map((f, k) => { let x = m.l; const y = m.t + k * fila; return `<text x="${m.l - 8}" y="${y + 15}" text-anchor="end" class="eje">${esc(f.et)}</text>` + f.v.map((v, i) => { if (!v) return ''; const w = X(v, f), r = `<rect x="${x.toFixed(1)}" y="${y + 3}" width="${Math.max(0, w - 2).toFixed(1)}" height="${fila - 8}" style="fill:${col[i % col.length]}"><title>${esc(f.et)}, ${esc(nombres[i])}: ${v}${op.pct ? ` de ${tot(f)} (${Math.round(100 * v / Math.max(1, tot(f)))} %)` : ''}</title></rect>`; x += w; return r; }).join('') + (op.pct ? (op.fin ? `<text x="${W - m.r}" y="${y + 15}" text-anchor="end" class="eje">${op.fin(f)}</text>` : '') : `<text x="${(x + 6).toFixed(1)}" y="${y + 15}" class="et-l">${tot(f)}</text>`); }).join('');
+  const lm = op.media ? `<line x1="${(m.l + media * (W - m.l - m.r) / mx).toFixed(1)}" x2="${(m.l + media * (W - m.l - m.r) / mx).toFixed(1)}" y1="${m.t - 2}" y2="${H - 2}" stroke="currentColor" stroke-dasharray="3 3" opacity=".55"/>` : '';
+  const ley = `<p class="peq mut ley-sum">${nombres.map((n, i) => `<span><i style="background:${col[i % col.length]}"></i>${esc(n)}</span>`).join(' ')}${op.media ? ' · línea de puntos: la media' : ''}</p>`;
+  return `<figure class="lin"><figcaption>${titulo}</figcaption>${op.sub ? `<p class="peq mut">${op.sub}</p>` : ''}<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(titulo)}: ${filas.map(f => f.et + ' ' + tot(f)).join(', ')}">${barras}${lm}</svg>${ley}</figure>`;
+}
+/* Columnas suaves con su número encima. op.fuerte(i): columna en el tono más oscuro; op.tip(i): texto al pasar por encima. */
+function columnas(vals, etiquetas, titulo, op = {}) {
+  const W = 520, H = 190, m = { l: 8, r: 8, t: 22, b: 24 }, mx = Math.max(1, ...vals), bw = (W - m.l - m.r) / vals.length, Y = v => v * (H - m.t - m.b) / mx;
+  const cs = vals.map((v, i) => { const x = m.l + i * bw, h = Y(v), y = H - m.b - h; return `<g><rect x="${(x + bw * .18).toFixed(1)}" y="${y.toFixed(1)}" width="${(bw * .64).toFixed(1)}" height="${Math.max(0, h).toFixed(1)}" rx="2" style="fill:${op.fuerte && op.fuerte(i) ? RAMPA[4] : RAMPA[1]}"><title>${esc(op.tip ? op.tip(i) : etiquetas[i] + ': ' + v)}</title></rect><text x="${(x + bw / 2).toFixed(1)}" y="${(y - 6).toFixed(1)}" text-anchor="middle" class="et-l">${v}</text><text x="${(x + bw / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle" class="eje">${esc(etiquetas[i])}</text></g>`; }).join('');
+  return `<figure class="lin"><figcaption>${titulo}</figcaption>${op.sub ? `<p class="peq mut">${op.sub}</p>` : ''}<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(titulo)}: ${vals.map((v, i) => etiquetas[i] + ' ' + v).join(', ')}"><line x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}" class="rej"/>${cs}</svg>${op.ley ? `<p class="peq mut ley-sum">${op.ley}</p>` : ''}</figure>`;
+}
+/* Mapa de calor suave: una fila por turno, una columna por mes, el número dentro. Cuanto más oscuro, más alto. */
+function mapaCalor(val, titulo, op = {}) {
+  const W = 1040, cw = 72, ch = 26, l = 70, t = 22, H = t + T.length * ch + 6, todos = T.flatMap(x => MES.map((_, k) => val(x, k))), lo = Math.min(...todos), hi = Math.max(...todos), q = v => hi === lo ? .5 : (v - lo) / (hi - lo);
+  const celdas = T.map((x, r) => `<text x="${l - 10}" y="${t + r * ch + 18}" text-anchor="end" class="eje">Turno ${x}</text>` + MES.map((mn, k) => { const v = val(x, k), i = Math.round(q(v) * 3); return `<rect x="${l + k * cw + 1}" y="${t + r * ch + 1}" width="${cw - 2}" height="${ch - 2}" rx="2" style="fill:${RAMPA[i]}"><title>Turno ${x}, ${mn}: ${v}${op.unidad ? ' ' + op.unidad : ''}</title></rect><text x="${l + k * cw + cw / 2}" y="${t + r * ch + 18}" text-anchor="middle" class="et-l" style="stroke:none;fill:${i >= 3 ? 'var(--ron)' : 'var(--ink)'}">${v}</text>`; }).join('')).join('');
+  return `<figure class="lin mapa">${titulo ? `<figcaption>${titulo}</figcaption>` : ''}${op.sub ? `<p class="peq mut">${op.sub}</p>` : ''}<div class="scroll"><svg viewBox="0 0 ${l + 12 * cw + 4} ${H}" style="min-width:640px" role="img" aria-label="${esc(titulo || op.aria || '')}">${MES.map((mn, k) => `<text x="${l + k * cw + cw / 2}" y="${t - 8}" text-anchor="middle" class="eje">${mn.slice(0, 3)}</text>`).join('')}${celdas}</svg></div></figure>`;
 }
 
 /* Barras apiladas por mes (vacaciones): una porción por turno. */
@@ -69,7 +92,7 @@ function vistaContadores() {
   <div class="quesitos">${quesito(neg, 'Días negros', 'días negros')}${quesito(rj, 'Días rojos', 'días rojos')}</div>
   ${evo}<div class="cab"><h3>Quién hace cada día especial</h3></div><p class="peq mut">En otro color, el turno que repite el mismo día que el calendario anterior, si son años seguidos.</p>${tabNeg}
   <div class="cab"><h2>Detalle de un calendario</h2></div><div class="barra"><label for="an-det">Calendario</label><select id="an-det">${sel.map(c => `<option value="${esc(c.id)}"${c === det ? ' selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select>${sel.filter(c => c.anyo === det.anyo).length > 1 ? '<button class="b" id="an-comp">Comparar los de este año</button>' : ''}</div>
-  <div class="dosg">${quesito(porTurno(t => vm[6][t] + vm[7][t]), `Vacaciones en julio y agosto, ${det.anyo}`, 'días')}${apiladas(vm, `Días de vacaciones por mes, ${det.anyo}`, 'días')}</div>
+  <div class="dosg">${tramosH(T.map(t => ({ et: 'Turno ' + t, v: [5, 6, 7, 8].map(k => vm[k][t]) })), ['Junio', 'Julio', 'Agosto', 'Septiembre'], `Vacaciones en verano, ${det.anyo}`, { media: true, sub: 'Días de vacaciones de cada turno de junio a septiembre.' + (det.vacaciones.filter(v => v.turno === 'A').length >= 4 ? ' En calendarios de cuatro periodos es normal que cambie cada año: se iguala con los años.' : '') })}${apiladas(vm, `Días de vacaciones por mes, ${det.anyo}`, 'días')}</div>
   <div id="an-detalle"></div>`;
   detalleCal(det);
 }

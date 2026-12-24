@@ -4,13 +4,14 @@ El 23/12/2026 el servicio mandó un calendario general de guardias de 2027 nuevo
 
 Transcrito dos veces, del PDF A3 y del firmado, sin diferencias. Revisado con el motor y con el auditor independiente, que coinciden, y por un revisor que no hizo la transcripción.
 
-## Normas incumplidas (4 casos en 3 normas)
+## Normas incumplidas (5 casos en 3 normas, con descanso semanal de 36 h)
 | Norma | Caso |
 |---|---|
 | Sin refuerzos el 19 ni el 20 de marzo | f33 el sábado 20/03, día negro. Es el único refuerzo del año en día negro |
 | Mínimo 12 h entre guardias | d33 sale de su refuerzo del 18/03 el 19 a las 8:00 y entra a la noche de Fallas a las 19:00: 11 h |
-| Descanso semanal de 32 h | b43: noche de Fallas del 19, guardia el 21 y refuerzo el 23 de marzo. Ya estaba en el decreto 1770 |
-| Descanso semanal de 32 h | e43: vuelve de vacaciones y hace el 25, el 27 y el 29 de diciembre. Ya estaba en el decreto 1770 |
+| Descanso semanal de 36 h | b33: refuerzo el 17/03 y guardia el 15; del 18/03 a las 8:00 a la noche de Fallas (19:00) solo hay 35 h. Con 32 h cumplía |
+| Descanso semanal de 36 h | b43: noche de Fallas del 19, guardia el 21 y refuerzo el 23 de marzo. Ya estaba en el decreto 1770 |
+| Descanso semanal de 36 h | e43: vuelve de vacaciones y hace el 25, el 27 y el 29 de diciembre. Ya estaba en el decreto 1770 |
 
 ## Reparto
 - **Refuerzos en sábado, domingo o festivo.** Lo equitativo es 0 o 1 por persona. Hay 27 personas con ninguno, 43 con 1, 16 con 2 y 4 con 3:
@@ -46,7 +47,8 @@ Transcrito dos veces, del PDF A3 y del firmado, sin diferencias. Revisado con el
 ## Frente al decreto 1770
 | | Decreto 1770 | IDT.2027.01 |
 |---|---|---|
-| Casos de norma | 8 | 4 |
+| Casos de norma (con 32 h) | 8 | 4 |
+| Casos de norma (con 36 h) | 8 | 5 |
 | Guardia el día antes de vacaciones | 4 | 0 |
 | Vacaciones desiguales | 2 | 0 |
 | Personas con 3 refuerzos en rojo | 1 | 4 |

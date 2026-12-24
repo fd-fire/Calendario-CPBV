@@ -18,7 +18,7 @@ Convenios (los que no fija reglas.md se han decidido aquí y se pueden discutir)
   - descanso12: menos de 12 h entre el fin de una guardia y el inicio de la
     siguiente de la misma persona.
   - descanso-semanal: en cada ventana de 7 días (de 8:00 a 8:00) tiene que haber
-    32 h libres seguidas. Las ventanas que fallan y se solapan se agrupan en un
+    36 h libres seguidas (SEMANAL_H). Las ventanas que fallan y se solapan se agrupan en un
     solo caso (episodio) por persona.
   - maximo-mes: más de 9 guardias de una persona en un mes natural.
   - jornada: cada persona 64 guardias en cuadrante; cada turno 60 o 61 titulares.
@@ -73,7 +73,7 @@ Convenios (los que no fija reglas.md se han decidido aquí y se pueden discutir)
     E en 2028 empiezan el 1/1). El caso contrario (vacaciones hasta el 31/12 y refuerzo el 1 o 2/1 del año
     siguiente) no lo mira ni el motor ni el auditor: está en documentos/pendientes.md.
   - ref-descanso32: para cada refuerzo, horas libres desde el fin de la guardia anterior de la misma persona
-    (titular o refuerzo, incluida la última del año previo) y hasta el inicio de la siguiente. Lo bueno es 32 h
+    (titular o refuerzo, incluida la última del año previo) y hasta el inicio de la siguiente. Lo bueno es SEMANAL_H h
     o más a cada lado (con guardias de 24 h, dos días libres). Solo se avisa si a más del 60 % de los
     refuerzos les falta a algún lado; entonces los casos son esos refuerzos.
   - turno-corto: el turno con una guardia titular menos que el resto no repite el del año previo. Un caso por
@@ -97,6 +97,7 @@ EQUIDAD = ["negro-repetido", "navidad-doble", "negros-acumulado", "vispera-vacac
 PREFERENCIAS = ["pareja"]  # se informan, no cuentan como aviso
 IDS = NORMAS + EQUIDAD + PREFERENCIAS
 H = timedelta(hours=1)
+SEMANAL_H = 36  # descanso semanal: 36 h desde el 24/12/2026 (antes 32 h, regla del servicio)
 DIAS = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"]
 
 
@@ -354,7 +355,7 @@ def auditar(cal, prev=None, prev2=None, antiguos=()):
             if any(t0 - 7 * 24 * H <= r <= t0 + 8 * 24 * H for r in raros):
                 pruebas = [t0 + k * timedelta(minutes=30) for k in range(48)]
             mejor = min(hueco(t) for t in pruebas)
-            if mejor < 32 * H:
+            if mejor < SEMANAL_H * H:
                 fallos.append((w, mejor / H))
             w += timedelta(days=1)
         # agrupar ventanas solapadas en episodios
@@ -369,7 +370,7 @@ def auditar(cal, prev=None, prev2=None, antiguos=()):
             fin_ep = b + timedelta(days=6)
             gs = sorted(d for d in ocupado if a <= d <= fin_ep)
             R["descanso-semanal"].append(
-                f"{p}: del {d2s(a)} al {d2s(fin_ep)} no hay 32 h libres seguidas en {n} ventana(s) de 7 días; "
+                f"{p}: del {d2s(a)} al {d2s(fin_ep)} no hay {SEMANAL_H} h libres seguidas en {n} ventana(s) de 7 días; "
                 f"guardias: {', '.join(x.strftime('%d/%m') for x in gs)}")
 
     # ---------- vacaciones ----------
@@ -660,7 +661,7 @@ def auditar(cal, prev=None, prev2=None, antiguos=()):
             total_refs += 1
             antes = (inicio(d) - fin(g[k - 1][0])) / H if k > 0 else None
             despues = (inicio(g[k + 1][0]) - fin(d)) / H if k + 1 < len(g) else None
-            lados = [x for x in (antes, despues) if x is not None and x < 32]
+            lados = [x for x in (antes, despues) if x is not None and x < SEMANAL_H]
             if lados:
                 cortos.append(f"{p}: refuerzo el {d2s(d)} con {', '.join(f'{x:.0f} h' for x in lados)} libres a un lado")
     if total_refs and len(cortos) / total_refs > 0.6:
