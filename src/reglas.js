@@ -4,7 +4,7 @@ const PARAM = [
   ['formacion', 'Guardias de formación al año', 0, 6, 1, 'Se descuentan de las del cuadrante. Ahora, 2.'],
   ['agp', 'Guardias que se descuentan por asuntos propios', 0, 6, 1, 'Los 6 días de asuntos propios equivalen a 2 guardias de 24 h.'],
   ['descansoMinH', 'Horas mínimas de descanso entre dos guardias', 0, 48, 1, 'Acuerdo, art. 10: 12 h.'],
-  ['descansoSemanalH', 'Horas seguidas de descanso en cada semana', 0, 72, 1, '36 h desde el 24/12/2026, el mínimo negociable del Decreto 42/2019 (art. 15.1). El servicio decía 32 h; el decreto, 48 h si no se negocia.'],
+  ['descansoSemanalH', 'Horas seguidas de descanso en cada semana', 0, 72, 1, '36 h desde el 24/12/2026, el mínimo negociable del Decreto 42/2019 (art. 15.1). El decreto pide 48 h si no se negocia.'],
   ['maxMes', 'Máximo de guardias de una persona al mes', 4, 15, 1, 'Acuerdo, art. 10: 9.'],
   ['vacMinDias', 'Días mínimos de cada periodo de vacaciones', 1, 30, 1, 'Acuerdo, art. 16: 7.'],
   ['separacionRefuerzos', 'Días mínimos entre dos refuerzos de una persona', 0, 120, 1, 'Criterio de reparto: 60.'],
