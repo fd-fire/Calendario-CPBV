@@ -37,6 +37,8 @@ def v_findes(c, a): [pon(c, f, 'B') for f in ('2027-10-16', '2027-10-23', '2027-
 def v_corto(c, a):
     n = lambda k, x: k['titular'].count(x); corto, corto26 = [min('ABCDEF', key=lambda x: n(k, x)) for k in (c, a[0])]
     i = a[0]['titular'].index(corto); a[0]['titular'] = a[0]['titular'][:i] + corto26 + a[0]['titular'][i + 1:]
+def v_refuerzo_navidad(c, a):  # con refuerzos permitidos en días negros: d11 refuerza Navidad y su turno (D) hace Nochevieja
+    c['reglas'] = {**(c.get('reglas') or {}), 'refNegros': 1}; c['refuerzo'][ix('2027-12-25')] = 'd11'
 def v_cambio_anyo(c, a): a[0]['refuerzo'][ix('2027-12-30')] = 'e11'  # E empieza vacaciones el 01/01/2028
 VARIANTES = [('rec-sin-refuerzo-en-julio', REC, [C26], v_temporada, ['ref-temporada']),
              ('rec-refuerzo-pegado-a-vacaciones', REC, [C26], v_vacaciones, ['ref-vacaciones']),
@@ -44,7 +46,8 @@ VARIANTES = [('rec-sin-refuerzo-en-julio', REC, [C26], v_temporada, ['ref-tempor
              ('rec-20-de-marzo-repetido', REC, [C26], v_senalado, ['festivo-repetido']),
              ('rec-tres-findes-de-B', REC, [C26], v_findes, ['findes-seguidos']),
              ('rec-mismo-turno-corto', REC, [C26], v_corto, ['turno-corto']),
-             ('2028-refuerzo-30-12-antes-de-vacaciones', G28, [APR, C26], v_cambio_anyo, ['ref-vacaciones'])]
+             ('2028-refuerzo-30-12-antes-de-vacaciones', G28, [APR, C26], v_cambio_anyo, ['ref-vacaciones']),
+             ('rec-refuerzo-en-navidad', REC, [C26], v_refuerzo_navidad, ['navidad-doble'])]
 tmp = tempfile.mkdtemp()
 for f, base, ants, rompe, ids in VARIANTES:
     c, a = copy.deepcopy(base), copy.deepcopy(ants); rompe(c, a)
@@ -56,4 +59,15 @@ for f, base, ants, rompe, ids in VARIANTES:
     d = [f'{k}: motor {j["r"].get(k, 0)}, auditor {y["reglas"][k]["casos"]}' for k in ids if j['r'].get(k, 0) != y['reglas'][k]['casos']]
     d += [f'{k}: no lo detecta ninguno (la variante no estropea lo que dice)' for k in ids if not d and not y['reglas'][k]['casos']]
     print(('✔ ' if not d else '✘ ') + f, '; '.join(d)); mal += len(d)
+# Regla de parejas configurable (reglas.parejasAnyos): A hizo Nochebuena de 2026 y en esta variante hace Navidad de 2028.
+# La muestra ya trae un caso con 2027. Con 2 años se suma el de 2026 (2 casos); con 1 año queda el de 2027; desactivada, ninguno.
+for n, espera in ((2, 2), (1, 1), (0, 0)):
+    c, a = copy.deepcopy(G28), [copy.deepcopy(APR), copy.deepcopy(C26)]; pon(c, '2028-12-25', 'A'); c['reglas'] = {**(c.get('reglas') or {}), 'parejasAnyos': n}
+    rutas = []
+    for k, x in enumerate([c] + a):
+        q = os.path.join(tmp, f'parejas{n}-{k}.json'); json.dump(x, open(q, 'w', encoding='utf-8')); rutas.append(q)
+    j = json.loads(subprocess.run(['node', '-e', JS, *rutas], cwd=R, capture_output=True, text=True, check=True).stdout)
+    y = json.loads(subprocess.run([sys.executable, os.path.join(R, 'validador', 'auditar.py'), rutas[0], '--previo', rutas[1], '--previo2', rutas[2], '--json'], capture_output=True, text=True).stdout)
+    m, v = j['r'].get('pareja', 0), y['reglas']['pareja']['casos']; bien = m == v == espera
+    print(('✔ ' if bien else '✘ ') + f'parejas a {n} años', '' if bien else f'motor {m}, auditor {v}, se esperaba {espera}'); mal += 0 if bien else 1
 sys.exit(1 if mal else 0)

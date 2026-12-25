@@ -14,7 +14,7 @@ Lleva de base los calendarios firmados de 2026 y 2027.
 | Calendario | El año entero, con la revisión al lado: qué pide cada regla, de dónde sale y la fecha de cada fallo. El botón «Revisión» se marca si hay algo, y ofrece arreglarlo |
 | Análisis de datos | Eliges qué calendarios y en qué orden. Gráficos de quesitos y barras de días negros, rojos y vacaciones, quién hace cada día especial y los contadores de cada uno |
 | Reglas | Todas las normas, criterios y preferencias con su fuente. Las cifras (jornada, descansos, asuntos propios…) se pueden cambiar |
-| Generador de calendarios | Uno o hasta diez años seguidos que encajan entre ellos. Sigue buscando si queda algún aviso y dice cuáles no se pueden evitar |
+| Generador de calendarios | Uno o hasta diez años seguidos que encajan entre ellos. Sigue buscando mientras queden avisos que se puedan quitar, y dice cuáles no se pueden evitar y por qué |
 | Lo mío | En el móvil: tu próxima guardia, tu mes, tus refuerzos y vacaciones. Se puede instalar y funciona sin conexión |
 | Asistente | Contesta preguntas sobre el calendario abierto y prueba cambios antes de aplicarlos. Lo que no sabe se lo pregunta a una IA gratuita, que también puede abrir calendarios o generar años (esto último, si aceptas) |
 
@@ -25,8 +25,8 @@ Todo funciona en el navegador y sin coste. Solo las preguntas que el asistente n
 ## Calendarios de 2027
 | Calendario | Normas incumplidas | Reparto a revisar |
 |---|---|---|
-| **Firmado** (IDT.2027.01, 23/12/2026) | 3 | 14 |
-| Primer firmado (Decreto 2026-1770, anterior) | 2 | 14 |
+| **Firmado** (IDT.2027.01, 23/12/2026) | 4 | 13 |
+| Primer firmado (Decreto 2026-1770, anterior) | 3 | 13 |
 | **Corregido** (nuestra propuesta) | **0** | **0** |
 
 El corregido se hizo a partir del primer firmado: de los 365 días, en 173 trabaja el mismo turno en los dos y en 192 trabaja otro. Las incongruencias del firmado nuevo están en [`documentos/firmado-idt-2027.md`](documentos/firmado-idt-2027.md).

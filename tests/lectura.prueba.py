@@ -44,7 +44,7 @@ with sync_playwright() as p:
     ok(k.get('estado') == 'aprobado', 'un PDF del servicio se propone como firmado')
     ok(k['fallas'].get('inicio') == 19 and k['fallas'].get('horas') == 12, f'PDF con texto: guarda el horario de Fallas de la nota, de 19:00 a 7:00 ({k["fallas"]})')
     g.reload(); g.wait_for_timeout(800); g.evaluate("location.hash='inicio'"); g.wait_for_selector('.cal'); g.evaluate("document.querySelectorAll('#v-inicio details.mas').forEach(d => d.open = true)"); g.click(f'[data-abre="{k["id"]}"]'); g.wait_for_timeout(300)
-    ok('3 normas incumplidas' in g.inner_text('#estado') and '19:00' in g.inner_text('#v-revision'), 'tras recargar, el subido sale igual que el firmado: 3 normas, con d33 a 11 h de Fallas')
+    ok('4 normas incumplidas' in g.inner_text('#estado') and '19:00' in g.inner_text('#v-revision'), 'tras recargar, el subido sale igual que el firmado: 4 normas, con d33 a 11 h de Fallas')
     # 2. Imagen grande (captura o foto buena)
     k, mal, dud, fal = sube(png, 'Imagen')
     ok(k['anyo'] == 2027 and not [x for x in mal if x not in dud] and len(mal) <= 3, f'Imagen: se lee bien ({len(mal)} fallos, todos avisados)')

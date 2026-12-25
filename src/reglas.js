@@ -8,6 +8,7 @@ const PARAM = [
   ['maxMes', 'Máximo de guardias de una persona al mes', 4, 15, 1, 'Acuerdo, art. 10: 9.'],
   ['vacMinDias', 'Días mínimos de cada periodo de vacaciones', 1, 30, 1, 'Acuerdo, art. 16: 7.'],
   ['separacionRefuerzos', 'Días mínimos entre dos refuerzos de una persona', 0, 120, 1, 'Criterio de reparto: 60.'],
+  ['parejasAnyos', 'Parejas de Navidad: años sin hacer «el otro día»', 0, 2, 1, 'Quien hace Nochebuena no hace Navidad, y quien hace Nochevieja no hace Año Nuevo, durante estos años. Ejemplo: A hace Nochebuena de 2027. Con 2 años no hace Navidad hasta 2030; con 1 año, puede hacerla en 2029; desactivada, ya en 2028. De serie, 2. Con menos años, los calendarios generados quedan con menos avisos de días negros. Es una preferencia: nunca cuenta como fallo. Más detalle abajo, en «Preferencias».', ['Desactivada', '1 año', '2 años']],
   ['refNegros', 'Refuerzos en días negros', 0, 1, 1, 'En los cuadrantes del servicio no hay ninguno. Con «Sí» deja de contar como fallo, aunque el generador sigue sin ponerlos. El 19 y el 20 de marzo nunca los hay.', ['No', 'Sí']],
 ];
 function vistaReglas() {

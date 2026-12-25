@@ -59,6 +59,7 @@ comprobar "Pruebas del motor (reglas, casos conocidos y generador)" --lenta --pi
 comprobar "El motor y el auditor independiente coinciden" --pista "Uno de los dos cuenta mal: compara el caso a mano con documentos/reglas.md antes de tocar nada" python3 validador/comparar.py
 comprobar "El corregido de 2027 no incumple nada (auditor independiente)" --pista "node scripts/generar-2027.js lo regenera" python3 validador/auditar.py datos/cpbv-2027-recomendado.json --previo datos/cpbv-2026.json
 comprobar "El de cambios mínimos cumple las normas (auditor independiente)" python3 validador/auditar.py datos/cpbv-2027-minimos.json --previo datos/cpbv-2026.json
+comprobar "Ningún comentario // a mitad de línea se traga código" --pista "Cambia ese // por /* */: en una línea larga, todo lo que va detrás queda dentro del comentario" python3 comprobaciones/comentarios-que-tragan-codigo.py
 comprobar "Cada regla del motor está en el auditor, la ayuda y una prueba" --pista "Añádela donde falte (AGENTS.md: una regla nueva entra en cinco sitios) o, si no hace falta, anótalo con su motivo en comprobaciones/reglas-excepciones.txt" python3 comprobaciones/reglas-en-todos-los-sitios.py
 comprobar "index.html está al día con src/ y datos/" --pista "node scripts/construir.js" node scripts/construir.js --comprobar
 comprobar "Lee el texto de un PDF (turnos, refuerzos y turnos de Fallas)" --pista "node --test tests/lectura-texto.test.js" node --test tests/lectura-texto.test.js

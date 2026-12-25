@@ -8,6 +8,7 @@
 - Tras tocar `src/` o `datos/`: `node scripts/construir.js`. `index.html` se genera, no se edita a mano.
 
 ## Trampas del código
+- Nunca `//` a mitad de una línea de JavaScript con código detrás: se traga el resto de la línea. Usa `/* */`. `verificar` lo busca (`comprobaciones/comentarios-que-tragan-codigo.py`).
 - `validador/` es un auditor escrito aparte, a propósito, sin mirar `src/motor.js`. No los unifiques ni copies código de uno a otro: su valor es que se equivoquen por separado. Si discrepan, decide con `documentos/reglas.md` y un caso contado a mano.
 - Cambiar un peso, el orden de las llamadas a `rnd()` o los pasos del generador cambia los calendarios de 2027. Si los datos ya se han repartido, no los regeneres sin avisar.
 - Los calendarios `cpbv-2026`, `cpbv-2027-aprobado`, `cpbv-2027-decreto-1770` y las propuestas son transcripciones de documentos oficiales: no se corrigen aunque tengan errores.
@@ -27,7 +28,8 @@
 - Un dato que no se lee con seguridad se enseña para confirmarlo. No se rellena en silencio.
 - Refuerzos: todos los días de mayo a septiembre y algo más que el aprobado en enero y febrero. Con eso, 18 personas se quedan sin refuerzo en un cuatrimestre como mínimo (33 en año bisiesto).
 - Regla de dos años: un día negro, un festivo o la cremà no le vuelven a tocar al mismo turno en los dos años siguientes. Se decide antes que nada, en `planificar`, mirando varios años por delante; el generador solo rellena alrededor.
-- Lo generado sale limpio o explica por qué no: si ninguna semilla llega a cero avisos, la aplicación sigue buscando, y `negrosForzados` dice cuándo el año anterior lo hace imposible.
+- Lo generado sale limpio o explica por qué no: si ninguna semilla llega a cero avisos, la aplicación sigue buscando, salvo por los avisos de días negros, que decide `planificar` y buscar más no cambia. `negrosForzados` dice cuándo el año anterior lo hace imposible (`'siempre'`, `'vacaciones'`) o solo se evitaría saltándose la regla de parejas (`'parejas'`).
+- Navidad (24, 25 y 31 de diciembre y 1 y 6 de enero siguientes): ningún turno hace dos días negros. Es norma desde el 25/12/2026, por indicación del usuario; `planificar` no la rompe nunca y `generar` deja libre al final de diciembre el turno que el plan pone el 1 de enero siguiente.
 - En ordenador la web no cambia por el móvil: lo del móvil va por debajo de 820 px y en `src/movil.js`.
 - `sw.js` pide siempre primero la versión de internet. No lo cambies a «primero lo guardado»: la gente se quedaría con calendarios viejos.
 - Las reglas, su fuente y los supuestos están en `documentos/reglas.md`. Una regla nueva entra ahí, en el motor, en el auditor, en `src/ayuda.js` y en una prueba. `verificar` comprueba los tres últimos por el código de la regla; las ausencias antiguas, pendientes de decidir, están en `comprobaciones/reglas-excepciones.txt`.

@@ -14,13 +14,14 @@ Fuente principal: Acuerdo sobre condiciones de trabajo del personal empleado pú
 | Periodos de vacaciones | El mismo número para cada turno | README del servicio |
 | Noche de Fallas | Se pagan 9 h, sean cuales sean las trabajadas. El acuerdo no fija la hora de inicio ni cuántos turnos refuerzan: lo decide la Jefatura. No van quienes trabajan esa noche ni quienes entran al día siguiente | Art. 18 |
 | Sin refuerzos el 19 ni el 20 de marzo | Ningún refuerzo por subíndice esos dos días. Así nadie de un turno que va a Fallas se queda sin ir por reforzar | Así vienen los firmados de 2026 y 2027; indicación del usuario, 22/12/2026 |
+| Navidad: ningún turno hace dos días negros en la misma Navidad | Navidad va del 23 de diciembre al 8 de enero: Nochebuena, Navidad y Nochevieja de un año, y Año Nuevo y Reyes del siguiente. Con cinco días y seis turnos, cada turno hace uno como mucho y uno se libra. Cuenta también a quien refuerza uno de esos días (si se permiten refuerzos en días negros) y su turno hace otro. El generador acepta antes un aviso (guardia la víspera de unas vacaciones, repetir un día negro del año anterior, volver a los 2 o 3 días) que romperla; si con las vacaciones de Navidad elegidas no hay forma, sale como fallo y la aplicación lo explica | Indicación del usuario, 25/12/2026 (antes era criterio de reparto) |
 | Sin refuerzos en los días negros | Ningún refuerzo por subíndice el 1 y 6 de enero ni el 24, 25 y 31 de diciembre. Se puede dejar de exigir en Reglas («Refuerzos en días negros»): entonces no cuenta como fallo, aunque el generador sigue sin ponerlos | Nota de las propuestas recibidas («los hay todos los días en que algún turno está de vacaciones, salvo los días negros») y firmados de 2026 y 2027; indicación del usuario, 22/12/2026 |
 
 ## Equidad (criterios de reparto)
 | Criterio | Fuente |
 |---|---|
 | Refuerzos repartidos «equitativamente a lo largo del año»: uno por cuatrimestre y persona, hasta donde deja la temporada forestal. Con refuerzo diario de mayo a septiembre faltan 18 como mínimo (33 en año bisiesto), y no se repiten las personas de un año a otro | Art. 8.2.a |
-| Días negros: 1 y 6 de enero, 19 de marzo, 24, 25 y 31 de diciembre. A un turno no le vuelve a tocar el mismo día en los dos años siguientes, ni hace dos en la misma Navidad | Lista: art. 9.2. Criterio: reparto del servicio |
+| Días negros: 1 y 6 de enero, 19 de marzo, 24, 25 y 31 de diciembre. A un turno no le vuelve a tocar el mismo día en los dos años siguientes (lo de dos en la misma Navidad es norma: ver arriba) | Lista: art. 9.2. Criterio: reparto del servicio |
 | Quien hizo de más un año hace de menos el siguiente. Se suman los años cargados | Criterios de reparto, confirmado el 21/12/2026 |
 | No salir de guardia el mismo día que empiezan las vacaciones | UGT y criterios de reparto |
 | Mismos días de vacaciones para todos | Criterios de reparto |
@@ -39,7 +40,7 @@ Fuente principal: Acuerdo sobre condiciones de trabajo del personal empleado pú
 | Tipo de 2026: en sus días de descanso del bloque, el turno no hace guardias ni refuerzos | Decisión del usuario, 21/12/2026; así es en el de 2026 |
 | Tipo de 2026: el orden de los bloques es rígido, como el del servicio, y la revisión avisa si un día no lo sigue. El orden de los turnos lo elige el programa | Decisión del usuario, 21/12/2026 |
 | Tipo de 2026: el turno que está fuera del bloque (descanso o vacaciones) no va a Fallas (`fallas-fuera`). Como el 18, el 19 y el 20 trabajan tres turnos, solo quedan dos libres: para que vayan tres, va también el que sale de guardia, y el aviso de `fallas-salida` es inevitable | Decisión del usuario, 21/12/2026 |
-| Preferencia, no cuenta como fallo: quien hace Nochebuena o Navidad no hace ninguno de los dos en los dos años siguientes; lo mismo con Nochevieja y Año Nuevo. Se procura sin descuadrar los días negros, que importan más | Petición del usuario, 21/12/2026 |
+| Preferencia, no cuenta como fallo: quien hace Nochebuena o Navidad no hace ninguno de los dos en los dos años siguientes; lo mismo con Nochevieja y Año Nuevo. Los años se eligen en «Reglas» (`parejasAnyos`): 2 de serie, 1 o desactivada (25/12/2026). Con 2 años, al generar varios años suele quedar algún aviso de días negros inevitable; con 1, menos; desactivada, ninguno en las pruebas de diez años. Cuidado: el generador procura no romper parejas y, a veces, para respetarlas en los años siguientes, deja un aviso de días negros | Petición del usuario, 21/12/2026 |
 
 ## Supuestos (cambiables en la aplicación)
 - **Días rojos:** sábados, domingos, los seis días negros, el 20 de marzo y todo día que sea festivo en el cuadrante **o** en la lista del decreto. No coinciden del todo: el cuadrante de 2027 pinta el 25 de marzo y el 24 de junio, que no están en la lista; y el de 2026 no pinta el 22 de enero (San Vicente Mártir), que sí está en la lista de su decreto.

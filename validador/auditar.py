@@ -89,8 +89,9 @@ from datetime import date, datetime, timedelta
 TURNOS = "ABCDEF"
 SUBS = [f"{i}{j}" for i in range(1, 6) for j in range(1, 4)]
 NORMAS = ["cobertura", "jornada", "descanso12", "maximo-mes", "descanso-semanal",
-          "vac-sin-guardias", "vac-periodos", "fallas", "fallas-refuerzo", "ref-negros"]
-EQUIDAD = ["negro-repetido", "navidad-doble", "negros-acumulado", "vispera-vacaciones",
+          "vac-sin-guardias", "vac-periodos", "fallas", "fallas-refuerzo", "ref-negros",
+          "navidad-doble"]  # norma desde el 25/12/2026 (antes, criterio de reparto)
+EQUIDAD = ["negro-repetido", "negros-acumulado", "vispera-vacaciones",
            "vac-iguales", "ref-cuatrimestre", "ref-separacion", "ref-rojos",
            "rojos-acumulado", "ritmo", "crema", "fallas-fuera", "fallas-salida", "bloque-descanso", "bloque-orden",
            "festivo-repetido", "findes-seguidos", "ref-temporada", "ref-vacaciones", "ref-descanso32", "turno-corto"]
@@ -590,7 +591,10 @@ def auditar(cal, prev=None, prev2=None, antiguos=()):
 
     # ---------- parejas: Nochebuena-Navidad y Año Nuevo-Nochevieja ----------
     PAREJAS = [((12, 24), (12, 25), "Nochebuena", "Navidad"), ((1, 1), (12, 31), "Año Nuevo", "Nochevieja")]
-    for ant in [c for c in (prev, prev2) if c]:
+    # Años que mira (reglas.parejasAnyos): 2 de serie, 1, o 0 si está desactivada.
+    v = cal.reglas.get("parejasAnyos", 2)
+    anos_par = int(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and v in (0, 1) else 2  # otro valor: 2, lo de serie
+    for ant in [c for c in (prev, prev2) if c][:anos_par]:
         for a, b, na, nb in PAREJAS:
             for (m, d), (mo, do), nd, no in (((a, b, na, nb)), ((b, a, nb, na))):
                 hoy, otro = date(cal.anyo, m, d), date(ant.anyo, mo, do)
